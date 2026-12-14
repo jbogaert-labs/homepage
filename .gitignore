@@ -1,0 +1,18 @@
+.venv
+.venv/
+.venv-*/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+frontend/dist/
+frontend/dist.new/
+frontend/dist.vorige/
+*.db
+.env
+*.egg-info/
+e2e/test-results/
+e2e/playwright-report/
+# Documentation site: build output, and the screenshot the Pages workflow copies in.
+/site/
+/website/assets/dashboard.png

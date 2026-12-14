@@ -1,0 +1,32 @@
+[Unit]
+Description=homepage worker (monitoring-checks)
+After=network-online.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=homepage
+Group=homepage
+WorkingDirectory=/opt/homepage/backend
+EnvironmentFile=/etc/homepage/homepage.env
+ExecStart=/opt/homepage/.venv/bin/python -m app.monitoring.worker
+Restart=always
+RestartSec=5
+# Nodig voor ping.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/opt/homepage /etc/homepage
+# Kopie van de back-up buiten de container (zie README, "De homepage zelf"); "-" = mag ontbreken.
+ReadWritePaths=-/mnt/homepage-backup
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target
