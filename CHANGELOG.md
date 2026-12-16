@@ -14,6 +14,24 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-16
+
+Release notes: [docs/releases/v0.10.0.md](docs/releases/v0.10.0.md).
+
+### Added
+- Installer v2 (`curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash`): requirements table, port checks for
+  the web interface and syslog, a choice of default language, optional HTTPS with a self-signed certificate
+  (`--https`, `--renew-cert`), and restoring an account that cannot sign in (`--reset-admin`).
+- The `web` image serves https on port 443 when a certificate is mounted in `/etc/homepage-tls`.
+- Backend translations: error messages, Attention, the setup check, exposure, the emergency plan, terminal messages,
+  `homepage-beheer` and alerts to ntfy and web push follow the language of the page (or the default language).
+  Catalogue in `backend/app/vertalingen/en.json`; `backend/scripts/i18n_backend.py` lists missing texts.
+
+### Changed
+- Dates and times follow the chosen language instead of always Belgian Dutch.
+- About 70 more windows of the web interface are translated (English and Dutch). The remaining ones follow in the
+  next release.
+
 ## [0.9.0] - 2026-12-14
 
 First public release. Release notes: [docs/releases/v0.9.0.md](docs/releases/v0.9.0.md). Everything built before
@@ -88,5 +106,6 @@ lists below are what changed while preparing the public release.
 - Unsafe API requests that a browser marks as `Sec-Fetch-Site: cross-site` are refused, on top of the existing
   custom-header check.
 
-[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/jbogaert-labs/homepage/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/jbogaert-labs/homepage/releases/tag/v0.9.0
