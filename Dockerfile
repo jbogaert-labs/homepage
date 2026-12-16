@@ -38,7 +38,7 @@ CMD ["api"]
 
 FROM nginx:1.29-alpine AS web
 COPY --from=frontend /src/frontend/dist /opt/homepage/frontend/dist
-COPY deploy/nginx.conf deploy/nginx-map.conf deploy/nginx-headers.conf /opt/homepage/deploy/
+COPY deploy/nginx.conf deploy/nginx-map.conf deploy/nginx-headers.conf deploy/nginx-tls.conf /opt/homepage/deploy/
 COPY deploy/docker/web-entrypoint.sh /docker-entrypoint.d/40-homepage.sh
 RUN chmod 755 /docker-entrypoint.d/40-homepage.sh && rm -f /etc/nginx/conf.d/default.conf
-EXPOSE 80
+EXPOSE 80 443
