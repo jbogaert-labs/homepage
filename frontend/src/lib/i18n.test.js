@@ -58,12 +58,12 @@ test('elk venster en menu heeft een naam (en uitleg) in elke taal', async () => 
 
 // Client-apps-bundel 14/12: welke vensters hun tekst nog vast in het Nederlands hebben. Deze lijst mag alleen krimpen:
 // een nieuw venster gebruikt t() vanaf het begin. Vertaal je er een, haal het dan hier weg.
-const NOG_TE_VERTALEN = 94
+const NOG_TE_VERTALEN = 40
 
 test('vensters zonder vertaling: de lijst groeit niet', () => {
   const src = new URL('./', import.meta.url)
   const todo = readdirSync(src).filter((x) => x.endsWith('.svelte'))
-    .filter((x) => !/from '\.\/i18n\.js'/.test(readFileSync(new URL(x, src), 'utf8')))
+    .filter((x) => !/\bt\('/.test(readFileSync(new URL(x, src), 'utf8')))
   assert.ok(todo.length <= NOG_TE_VERTALEN,
     `${todo.length} vensters zonder t() (max ${NOG_TE_VERTALEN}); een nieuw venster moet t() gebruiken:\n${todo.join(', ')}`)
 })
