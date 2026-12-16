@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import { ask } from './dialog.svelte.js'
+  import { dateLocale } from './i18n.js'
 
   // ClusterForge beheert een deel van het dashboard: een groep per cluster, een tegel per cluster en per node.
   let { service, onchanged } = $props()
@@ -70,7 +71,7 @@
       busy = false
     }
   }
-  const when = (iso) => (iso ? new Date(iso).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '')
+  const when = (iso) => (iso ? new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '')
 </script>
 
 {#if st}

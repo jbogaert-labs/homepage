@@ -6,6 +6,7 @@
   import { dash } from './dash.svelte.js'
   import CopyCmd from './CopyCmd.svelte'
   import ProefPlan from './ProefPlan.svelte'
+  import { dateLocale } from './i18n.js'
 
   // net → check van buitenaf: een gratis Cloudflare Worker bekijkt de gekozen tegels vanuit het netwerk van Cloudflare.
   // Het dashboard vraagt hem elke minuut om de tegels met het oudste resultaat; de Worker belt zelf nooit naar hier.
@@ -46,7 +47,7 @@
     return poll(load, 30000)
   })
 
-  const hhmm = (ts) => (ts ? new Date(ts).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) : '')
+  const hhmm = (ts) => (ts ? new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) : '')
   const suffixes = () => domains.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
   const host = (url) => { try { return new URL(url).host } catch { return url || '' } }
 

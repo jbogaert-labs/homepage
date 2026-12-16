@@ -1,6 +1,7 @@
 <script>
   import { api } from './api.js'
   import { ask } from './dialog.svelte.js'
+  import { dateLocale } from './i18n.js'
 
   // ⚿ → authentik: wie al via een groep binnenkwam (ronde 5 nr. 3). De eerste keer per groep en naam gaf een melding;
   // vergeten = de volgende login geeft er weer een.
@@ -33,7 +34,7 @@
       await load()
     } catch (e) { error = e.message }
   }
-  const when = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '?')
+  const when = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '?')
 </script>
 
 {#if duur}

@@ -1,6 +1,7 @@
 <script>
   import { api, withReauth } from './api.js'
   import CopyCmd from './CopyCmd.svelte'
+  import { dateLocale } from './i18n.js'
 
   // ⚿ → authentik → forward-auth via NPM (backend/app/routers/forwardauth.py): NPM vraagt Authentik of je aangemeld
   // bent en geeft je naam door; met het geheim hieronder gelooft het dashboard dat en meldt je meteen aan.
@@ -64,11 +65,11 @@
       die past wint). Een alleen-lezen account maakt er een kijker van, zonder 2FA; een beheerder heeft 2FA nodig.</label>
     <textarea id="fw-g" rows="2" bind:value={groups} placeholder="homepage-kijkers=huisgenoot"></textarea>
     {#if geweigerd}
-      <p class="hint">{geweigerd.name} kwam via Authentik binnen ({new Date(geweigerd.at).toLocaleString('nl-BE')}), maar is aan
+      <p class="hint">{geweigerd.name} kwam via Authentik binnen ({new Date(geweigerd.at).toLocaleString(dateLocale())}), maar is aan
         geen account gekoppeld. Ben jij dat?
         <button type="button" class="mini" onclick={koppel}>koppel {geweigerd.name} aan {cfg.me}</button></p>
     {/if}
-    {#if cfg.last}<p class="hint">Laatst aangemeld: {cfg.last.name} als {cfg.last.user}{cfg.last.group ? ` (groep ${cfg.last.group})` : ''}, {new Date(cfg.last.at).toLocaleString('nl-BE')}</p>{/if}
+    {#if cfg.last}<p class="hint">Laatst aangemeld: {cfg.last.name} als {cfg.last.user}{cfg.last.group ? ` (groep ${cfg.last.group})` : ''}, {new Date(cfg.last.at).toLocaleString(dateLocale())}</p>{/if}
     {#if msg}<p class="ok">{msg}</p>{/if}
     <div class="row foot">
       <button class="btn">Opslaan</button>

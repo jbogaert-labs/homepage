@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Instellingen → Meldingen (ntfy), plugin ntfy, volgens het centrale meldingsysteem (8/12): alleen de eigen meldingen
   // van de homepage (beveiliging, API-sleutels, tokens), elk als probleem met een vaste ID en een "Opgelost". Diensten
@@ -58,7 +59,7 @@
   const voorbeeld = () => run(() => api('/ntfy/voorbeeld', { method: 'POST' }),
     'Dagoverzicht van de voorbije 24 uur verstuurd (als voorbeeld).')
 
-  const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
 </script>
 
 <Modal title="ntfy" {onclose} guard={unsaved}>

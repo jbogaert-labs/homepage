@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import CopyCmd from './CopyCmd.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Clusterstatus van Proxmox: quorum, nodes, Proxmox-versie per node, stemmen en QDevice, HA-resources en replicatie.
   let data = $state(null)
@@ -30,7 +31,7 @@
     const m = Math.round((Date.now() - new Date(ts).getTime()) / 60000)
     return m < 60 ? `${Math.max(m, 0)} min geleden` : `${Math.floor(m / 60)} u geleden`
   }
-  const sync = (t) => (t ? new Date(t * 1000).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '—')
+  const sync = (t) => (t ? new Date(t * 1000).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '—')
   const release = (v) => (v || '').split('.').slice(0, 2).join('.')
   // Welke releases (8.2, 8.3) afwijken van wat de meeste nodes draaien.
   function odd(c) {

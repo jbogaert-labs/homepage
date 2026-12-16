@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api } from './api.js'
+  import { dateLocale } from './i18n.js'
 
   // net → firewall: welk slot er voor het dashboard staat (Cloudflare Access of Authentik), en welke IP's en poorten
   // het dashboard echt gebruikt, voor een strakke regel tussen de VLAN's in OPNsense.
@@ -14,7 +15,7 @@
   })
 
   const ACCESS = { 'cloudflare-access': 'Cloudflare Access', authentik: 'Authentik (forward-auth in NPM)' }
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   const SCOPE = { 'ander netwerk': 'via de router', 'zelfde netwerk': 'zelfde netwerk', internet: 'internet', zelf: 'zelf', onbekend: '?' }
   let last = $derived(where?.seen?.last)
   // Overal zonder login (⚿ → van buitenaf → Aanmelden): dan is er van buitenaf geen loginscherm.

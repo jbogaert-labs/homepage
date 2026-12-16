@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api, OUTSIDE, withReauth } from './api.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Verschijnt als iets van buitenaf uit staat (de server antwoordde "buiten:<functie>"): voor één uur aanzetten,
   // of naar de instellingen. zonder: van buitenaf zonder login; dan gaat het niet aan (zonderlogin.py).
@@ -21,7 +22,7 @@
     try {
       const r = await withReauth(() => api(`/outside/features/${feature}`, { method: 'PUT', body: { mode: 'uur' } }))
       const f = r.features.find((x) => x.key === feature)
-      done = `Staat aan tot ${new Date(f.until).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}. Probeer het opnieuw.`
+      done = `Staat aan tot ${new Date(f.until).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}. Probeer het opnieuw.`
     } catch (e) { error = e.message }
   }
 </script>

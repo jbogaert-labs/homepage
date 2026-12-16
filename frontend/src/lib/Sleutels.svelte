@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Plugin API-sleutels en verbruik (Jonas, 2026-12-08): per dienst de sleutel (alleen de laatste 4 tekens), geldig of
   // niet, het verbruik vandaag en deze maand tegenover het quotum, en de vervaldatum. Alleen lezen: de sleutels zelf
@@ -56,9 +57,9 @@
   const KEYS = [['brevo_key', 'Brevo API-sleutel', 'api.brevo.com, v3'], ['tmdb_key', 'TMDB-sleutel', 'v3-sleutel of v4-leestoken'],
     ['anthropic_admin_key', 'Anthropic admin-sleutel', 'sk-ant-admin…, alleen voor de kosten']]
 
-  const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
-  const date = (iso) => iso ? new Date(iso).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
-  const n = (x) => (x ?? 0).toLocaleString('nl-BE')
+  const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const date = (iso) => iso ? new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+  const n = (x) => (x ?? 0).toLocaleString(dateLocale())
   const days = (iso) => iso ? Math.floor((new Date(iso) - Date.now()) / 86400000) : null
   const STATUS = { ok: 'geldig', geweigerd: 'geweigerd', fout: 'fout', 'geen sleutel': 'geen sleutel', 'nog niet gebruikt': 'nog niet gebruikt' }
   const lvl = (s) => s === 'ok' ? 'ok' : (s === 'geweigerd' ? 'err' : (s === 'fout' || s === 'geen sleutel' ? 'warn' : ''))

@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api } from './api.js'
+  import { dateLocale } from './i18n.js'
 
   // Klok en weer bovenaan (ronde 3 nr. 8): één regel, alleen als het aan staat (Instellingen → Weergave).
   let cfg = $state(null)
@@ -18,8 +19,8 @@
     return () => { clearInterval(tick); clearInterval(weer); window.removeEventListener('hp:klokweer', changed) }
   })
 
-  const time = $derived(now.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }))
-  const date = $derived(now.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' }))
+  const time = $derived(now.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }))
+  const date = $derived(now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }))
   const nu = $derived(cfg?.weer ? cfg.nu : null)
 </script>
 

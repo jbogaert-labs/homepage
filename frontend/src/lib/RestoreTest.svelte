@@ -3,6 +3,7 @@
   import { api, poll, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import ProefPlan from './ProefPlan.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Hersteltest van back-ups: één keer per maand een CT uit PBS terugzetten, opstarten en weer weggooien.
   // "proef" toont wat ▶ nu testen zou doen, zonder iets te doen; "alleen proef" doet dat ook voor de maandelijkse test.
@@ -56,7 +57,7 @@
   function toggle(v) {
     form.only = form.only.includes(v) ? form.only.filter((x) => x !== v) : [...form.only, v]
   }
-  const when = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '—')
+  const when = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '—')
   const dur = (s) => (s == null ? '' : s < 90 ? `${s} s` : `${Math.round(s / 60)} min`)
   let last = $derived(data?.history?.[0])
 </script>

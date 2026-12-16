@@ -3,6 +3,7 @@
   import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
   import Tabs from './Tabs.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Configuratiewijzigingen: elke nacht een kopie van OPNsense, NPM, Proxmox en gekozen bestanden, met een diff.
   let { onclose, initialItem = null } = $props()
@@ -88,7 +89,7 @@
   }
 
   const stamp = (ts) => new Date(ts).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   const lineClass = (l) => (l.startsWith('+++') || l.startsWith('---') ? 'h' : l.startsWith('@@') ? 'at' : l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : '')
   let groups = $derived.by(() => {
     const g = {}

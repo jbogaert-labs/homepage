@@ -3,6 +3,7 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import ProefPlan from './ProefPlan.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Zelfherstel voor één service: "als hij N checks na elkaar down is, voer deze actie uit", met een limiet per uur.
   // "proef" toont wat een regel zou doen (welke machine, welke call of welk commando), zonder iets uit te voeren.
@@ -98,7 +99,7 @@
     if (proef?.key === 'form') proef = null
   }
 
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   // Rood: mislukt, of de limiet van een echte regel. Wat een proefregel deed of liet, blijft neutraal.
   const bad = (t) => !!t && (t.startsWith('mislukt') || (t.startsWith('limiet') && !t.includes('(proef)')))
   let valid = $derived(form.pick === 'ssh' ? form.host_id && /^[A-Za-z0-9@._:-]+$/.test(form.name.trim()) : form.pick !== '')

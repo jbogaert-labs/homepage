@@ -5,6 +5,7 @@
   import ApiCallEditor from './ApiCallEditor.svelte'
   import { ask } from './dialog.svelte.js'
   import Window from './Window.svelte'
+  import { dateLocale } from './i18n.js'
 
   // API-beheer: alle API's per categorie, met hun adres, aanmelding, sleutels en eigen calls, en welke tegels ze
   // gebruiken. Sjablonen voor bekende apps, en het in één keer instellen van veel tegels.
@@ -77,7 +78,7 @@
     } catch (e) { error = e.message } finally { busy = false }
   }
   const kb = (n) => n > 1e6 ? `${(n / 1e6).toFixed(0)} MB` : `${Math.max(1, Math.round(n / 1e3))} kB`
-  const when = (s) => new Date(s).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const when = (s) => new Date(s).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
   let sel = $derived(data?.apis.find((a) => a.id === selId) || null)
 
@@ -89,7 +90,7 @@
     if (t.never) return 'verloopt nooit'
     const d = daysLeft(t)
     if (d === null) return 'vervaldatum onbekend'
-    const day = new Date(t.expires).toLocaleDateString('nl-BE')
+    const day = new Date(t.expires).toLocaleDateString(dateLocale())
     return d <= 0 ? `verlopen op ${day}` : `verloopt op ${day} (over ${Math.max(1, Math.round(d))} dagen)`
   }
   let kinds = $derived(Object.fromEntries((data?.kinds || []).map((k) => [k.name, k])))

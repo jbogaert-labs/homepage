@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { api } from './api.js'
   import { KIND, dur, hm, rel } from './cronfmt.js'
+  import { dateLocale } from './i18n.js'
 
   // Wanneer loopt wat: per machine een tijdlijn, zware jobs (back-ups, syncs, verify, gc) gemarkeerd,
   // en een lijst van jobs die tegelijk op dezelfde opslag of machine inhakken.
@@ -42,7 +43,7 @@
   })
   let maxBusy = $derived(Math.max(1, ...(data?.busy || [0])))
   const label = (d) => (d.getHours() === 0 || hours > 48
-    ? d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric' }) + (d.getHours() ? ` ${d.getHours()}u` : '')
+    ? d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric' }) + (d.getHours() ? ` ${d.getHours()}u` : '')
     : `${String(d.getHours()).padStart(2, '0')}:00`)
 </script>
 

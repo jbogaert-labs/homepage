@@ -3,12 +3,13 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   let { onclose, ondone } = $props()
   let items = $state([])
   let error = $state('')
 
-  const fmt = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const fmt = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
 
   async function load() {
     items = await api('/revisions')

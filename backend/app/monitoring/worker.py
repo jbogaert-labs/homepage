@@ -449,6 +449,9 @@ class Worker:
                 self.job("checkhooks", self.hooks_round, quiet=True)
                 if time.monotonic() - last_minute > 60:
                     last_minute = time.monotonic()
+                    # De standaardtaal (Weergave → Taal) voor wat de worker naar buiten stuurt: app/i18n.py.
+                    from ..i18n import standaard_taal
+                    self.job("taal", standaard_taal, quiet=True)
                     self.job("minute", self.minute)
                 if time.monotonic() - last_periodic > PERIODIC:
                     last_periodic = time.monotonic()

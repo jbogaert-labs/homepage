@@ -3,6 +3,7 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   let { keys = [], hosts = [], onclose, onchanged } = $props()
 
@@ -64,7 +65,7 @@
   const PIN = { vast: 'vast', los: 'elk IP', anders: 'ander IP', geen: '—', fout: 'fout' }
   let pinRows = $derived(hosts.map((h) => ({ h, r: pin.hosts?.[h.id] })))
   let loose = $derived(pinRows.filter(({ r }) => r && (r.state === 'los' || r.state === 'anders')).map(({ h }) => h.id))
-  const when = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '')
+  const when = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '')
 
   async function copy(k) {
     try { await navigator.clipboard.writeText(k.public_key); copied = k.id } catch { copied = null }

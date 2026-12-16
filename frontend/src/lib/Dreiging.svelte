@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Plugin Dreigingsfeeds (Jonas, 2026-12-08): tellers uit abuse.ch, Spamhaus DROP en de Tor-exitlijst, en of je
   // publieke IP erop staat. Backend: backend/app/routers/dreiging.py.
@@ -32,8 +33,8 @@
   }, 'Bewaard.')
   const wis = () => run(() => api('/dreiging/settings', { method: 'PUT', body: { feeds: aan, melden, abusech_key: '' } }))
   const flip = (f) => { aan = aan.includes(f) ? aan.filter((x) => x !== f) : [...aan, f] }
-  const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
-  const n = (x) => x?.toLocaleString('nl-BE')
+  const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const n = (x) => x?.toLocaleString(dateLocale())
   const unsaved = () => !!d && (!!key.trim() || melden !== d.instellingen.melden || aan.join() !== d.instellingen.feeds.join())
 </script>
 

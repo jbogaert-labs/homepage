@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api } from './api.js'
+  import { dateLocale } from './i18n.js'
 
   // Vorige storingen van een service met hun notities: bij een nieuwe storing zie je meteen wat toen hielp.
   let { service, down = false } = $props()
@@ -22,7 +23,7 @@
     } catch (e) { error = e.message }
   }
 
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   let downs = $derived((data?.items || []).filter((i) => i.level === 'err'))
   let noted = $derived(downs.filter((i) => i.note))
 </script>

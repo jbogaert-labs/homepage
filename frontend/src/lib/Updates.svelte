@@ -5,6 +5,7 @@
   import Modal from './Modal.svelte'
   import ProefPlan from './ProefPlan.svelte'
   import Tabs from './Tabs.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Openstaande updates: nodes en PBS via hun API, machines en containers via SSH, Docker via Portainer.
   // Installeren kan hier ook: eerst een snapshot, dan apt, dan kijken of de services nog leven; terugdraaien met één klik.
@@ -108,7 +109,7 @@
                    ok: 'gelukt', fout: 'mislukt', services_down: 'services down', teruggedraaid: 'teruggedraaid',
                    terugdraaien: 'terugdraaien…', terugdraaien_mislukt: 'terugdraaien mislukt' }
   const KIND = { node: 'node', pbs: 'PBS', host: 'machine', ct: 'container', docker: 'docker' }
-  const when = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : 'nog nooit')
+  const when = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : 'nog nooit')
   let shown = $derived((data?.targets || []).filter((t) => !onlyOpen || t.count || t.error))
   let chosen = $derived(Object.keys(picked).filter((k) => picked[k]))
   let installable = $derived(shown.filter((t) => t.count && plans[t.key]?.can))

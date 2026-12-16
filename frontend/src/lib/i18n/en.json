@@ -330,5 +330,11 @@
  "reauth.uitleg": "Confirm with your 2FA code. The dashboard then asks nothing for 15 minutes.",
  "plugin.experimental": "Experimental",
  "plugin.experimental.title": "Not stable yet: only tested with simulated responses, not against the real service.",
- "over.sponsor_url": "Sponsor on GitHub (https; empty = default)"
+ "over.sponsor_url": "Sponsor on GitHub (https; empty = default)",
+ "api.mislukt": "Failed (error {status})",
+ "buiten.functie.terminal": "the terminal",
+ "buiten.functie.updates": "installing updates",
+ "buiten.functie.acties": "actions",
+ "buiten.functie.downloads": "downloading configurations, diagnostics and the emergency plan",
+ "buiten.gaat_niet": "From outside, {functie} is not available right now."
 }

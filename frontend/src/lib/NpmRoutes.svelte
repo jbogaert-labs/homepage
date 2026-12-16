@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api, poll } from './api.js'
+  import { dateLocale } from './i18n.js'
 
   // Checks rechtstreeks naar de server achter NPM (zonder DNS): per tegel hoe de check loopt, aan/uit, firewall.
   let data = $state(null)
@@ -50,7 +51,7 @@
     }
   }
 
-  const when = (iso) => (iso ? new Date(iso).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) : '')
+  const when = (iso) => (iso ? new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) : '')
   let walled = $derived((data?.blocked || []).filter((b) => !b.refused))
   let refused = $derived((data?.blocked || []).filter((b) => b.refused))
   let rows = $derived((data?.rows || []).filter((r) => !filter || `${r.name} ${r.host} ${r.to || r.why || ''}`.toLowerCase().includes(filter.toLowerCase())))

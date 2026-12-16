@@ -4,6 +4,7 @@
   import { bytes } from './format.js'
   import Modal from './Modal.svelte'
   import Nightly from './Nightly.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Capaciteit: opslag met voorspelling, en CPU/RAM/schijf van alle nodes en VM's/CT's.
   let { onclose } = $props()
@@ -156,7 +157,7 @@
       </tbody>
     </table>
     <p class="hint small">Bij VM's meldt Proxmox geen schijfgebruik, alleen bij containers.
-      {#if data.sampled_at}Laatste meting {new Date(data.sampled_at).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}.{/if}</p>
+      {#if data.sampled_at}Laatste meting {new Date(data.sampled_at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}.{/if}</p>
     {/if}
   {:else}
     <p class="hint">laden…</p>

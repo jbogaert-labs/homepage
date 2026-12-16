@@ -3,6 +3,7 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Runbooks: een opgeslagen reeks stappen over meerdere machines (bv. "alles netjes afsluiten"), met één knop en de
   // uitvoer per stap. Een stap is een commando op een SSH-host uit de terminal.
@@ -21,7 +22,7 @@
 
   const hostName = (id) => hosts.find((h) => h.id === id)?.name || `host ${id}`
   const STATUS = { bezig: 'bezig…', klaar: 'klaar', fout: 'mislukt', gestopt: 'gestopt', onderbroken: 'onderbroken (de homepage herstartte)' }
-  const when = (t) => (t ? new Date(t).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '')
+  const when = (t) => (t ? new Date(t).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '')
 
   async function load() {
     try {

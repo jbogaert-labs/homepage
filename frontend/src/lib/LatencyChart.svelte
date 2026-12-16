@@ -1,4 +1,5 @@
 <script>
+  import { dateLocale } from './i18n.js'
   // Latency over tijd: gemiddelde als lijn, min-max als band, tijdvakken met fouten als rode strook onderaan.
   let { points = [], bucketSeconds = 60 } = $props()
 
@@ -41,10 +42,10 @@
   const fmtTime = (ts) => {
     const d = new Date(ts)
     return bucketSeconds >= 86400
-      ? d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })
+      ? d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
       : bucketSeconds >= 3600
-        ? d.toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-        : d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
+        ? d.toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+        : d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
   }
   const fmtMs = (v) => (v == null ? '—' : v < 10 ? `${v.toFixed(1)} ms` : `${Math.round(v)} ms`)
 

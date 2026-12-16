@@ -3,6 +3,7 @@
   import { api } from './api.js'
   import { dash } from './dash.svelte.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Plugin Certificaten en domein (Jonas, 2026-12-08): geldige certificaten uit de CT-logs (crt.sh), alarm bij een
   // onbekende uitgever, en de vervaldatum van het domein (RDAP, uit Gezondheid). Backend: backend/app/routers/certdomein.py.
@@ -26,7 +27,7 @@
   const split = (s) => s.split(',').map((x) => x.trim()).filter(Boolean)
   const vernieuw = () => run(() => api('/certdomein/vernieuwen', { method: 'POST' }))
   const bewaar = () => run(() => api('/certdomein/settings', { method: 'PUT', body: { domeinen: split(domeinen), uitgevers: split(uitgevers), melden } }), 'Bewaard.')
-  const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
   const unsaved = () => !!d && (domeinen !== d.instellingen.domeinen.join(', ') || uitgevers !== d.instellingen.uitgevers.join(', ') || melden !== d.instellingen.melden)
 </script>
 

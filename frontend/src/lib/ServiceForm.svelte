@@ -5,6 +5,7 @@
   import { ask } from './dialog.svelte.js'
   import { iconIsMono, iconUrl } from './icons.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   // service = bestaande service, of null voor een nieuwe in groupId.
   let { service = null, groupId, groups, services = [], onclose, onsaved } = $props()
@@ -191,7 +192,7 @@
     } catch (e) { proef = { ok: false, error: e.message } }
   }
   const proefText = (p) => p.ok
-    ? `✓ werkt${p.latency_ms != null ? ` (${Math.round(p.latency_ms)} ms)` : ''}${p.status_code ? ` · HTTP ${p.status_code}` : ''}${p.cert_expires ? ` · certificaat tot ${new Date(p.cert_expires).toLocaleDateString('nl-BE')}` : ''}${p.note ? ` · ${p.note}` : ''}`
+    ? `✓ werkt${p.latency_ms != null ? ` (${Math.round(p.latency_ms)} ms)` : ''}${p.status_code ? ` · HTTP ${p.status_code}` : ''}${p.cert_expires ? ` · certificaat tot ${new Date(p.cert_expires).toLocaleDateString(dateLocale())}` : ''}${p.note ? ` · ${p.note}` : ''}`
     : `✕ ${p.error || 'mislukt'}`
 
   let hookTest = $state(null)

@@ -6,6 +6,7 @@
   import TaalKeuze from './TaalKeuze.svelte'
   import { applyWall, shrink } from './wall.js'
   import { applyThema } from './thema.js'
+  import { dateLocale } from './i18n.js'
 
   // Instellingen → Weergave: een eigen achtergrond (uploaden of van een adres), met of zonder de effecten van aiverslag
   // erboven. Geldt voor elk toestel. Of de effecten bewegen, blijft per toestel (Effecten in het menu).
@@ -138,7 +139,7 @@
     }, 400)
   }
 
-  const when = (iso) => new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const when = (iso) => new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 </script>
 
 <Modal title="weergave" {onclose}>

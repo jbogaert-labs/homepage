@@ -4,6 +4,7 @@
   import { ask, askText } from './dialog.svelte.js'
   import { dash } from './dash.svelte.js'
   import ProefPlan from './ProefPlan.svelte'
+  import { dateLocale } from './i18n.js'
 
   // net → publiek: per naam of iemand op internet erbij kan, en welke login ervoor staat (Cloudflare Access, Authentik,
   // een toegangslijst in NPM). Het dashboard leest alleen: oplossen doe je in Cloudflare of NPM, of je markeert een naam
@@ -65,7 +66,7 @@
     ['bewust', (r) => r.state === 'bewust'], ['in orde', (r) => r.level === 'ok'],
     ['overig', (r) => r.level === 'muted' || (r.level === 'info' && r.state !== 'bewust')]]
 
-  const when = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '—')
+  const when = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '—')
   const hay = (r) => [r.name, ...(r.dns || []).map((d) => d.to), r.npm?.target || ''].join(' ').toLowerCase()
   let rows = $derived(data?.rows || [])
   let counts = $derived(Object.fromEntries(FILTERS.map(([k, f]) => [k, f ? rows.filter(f).length : rows.length])))

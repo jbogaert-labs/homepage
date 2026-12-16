@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Plugin Blootstelling WAN (Jonas, 2026-12-08): wat Shodan InternetDB over je publieke IP weet (open poorten, CVE's,
   // tags). De worker kijkt één keer per dag; een nieuwe poort of CVE is een melding (ook via ntfy). Backend:
@@ -26,7 +27,7 @@
   }
   const vernieuw = () => run(() => api('/wan/vernieuwen', { method: 'POST' }))
   const bewaar = () => run(() => api('/wan/settings', { method: 'PUT', body: { ip: ip.trim(), melden } }), 'Bewaard.')
-  const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
 </script>
 
 <Modal title="blootstelling WAN" {onclose} guard={() => !!d && (ip.trim() !== (d.instellingen.ip || '') || melden !== d.instellingen.melden)}>

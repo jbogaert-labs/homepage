@@ -6,6 +6,7 @@
   import { ask, askText } from './dialog.svelte.js'
   import { bytes, date } from './format.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Bestanden op een host, zoals WinSCP: bladeren, slepen vanaf de pc om te uploaden, downloaden (een map als zip),
   // hernoemen, verwijderen, rechten en kleine tekstbestanden bewerken. Zelfde login en hostsleutel als de terminal.
@@ -852,7 +853,7 @@
     <dl class="props">
       <dt>pad</dt><dd>{join(path, props.e.name)}</dd>
       <dt>soort</dt><dd>{props.e.type === 'dir' ? 'map' : props.e.type === 'link' ? `symlink naar ${props.e.target ?? '?'}${props.e.broken ? ' (bestaat niet)' : ''}` : props.e.type === 'file' ? 'bestand' : 'speciaal bestand'}</dd>
-      {#if props.e.type === 'file'}<dt>grootte</dt><dd>{bytes(props.e.size)} ({props.e.size.toLocaleString('nl-BE')} bytes)</dd>{/if}
+      {#if props.e.type === 'file'}<dt>grootte</dt><dd>{bytes(props.e.size)} ({props.e.size.toLocaleString(dateLocale())} bytes)</dd>{/if}
       <dt>gewijzigd</dt><dd>{props.e.mtime ? date(props.e.mtime) : '—'}</dd>
       <dt>eigenaar</dt><dd>{props.e.owner}:{props.e.group}</dd>
     </dl>

@@ -330,5 +330,11 @@
  "reauth.uitleg": "Bevestig met je 2FA-code. Daarna vraagt het dashboard 15 minuten niets meer.",
  "plugin.experimental": "Experimental",
  "plugin.experimental.title": "Nog niet stabiel: alleen getest met nagebootste antwoorden, niet met de echte dienst.",
- "over.sponsor_url": "Sponsor on GitHub (https; leeg = standaard)"
+ "over.sponsor_url": "Sponsor on GitHub (https; leeg = standaard)",
+ "api.mislukt": "Mislukt (fout {status})",
+ "buiten.functie.terminal": "de terminal",
+ "buiten.functie.updates": "updates installeren",
+ "buiten.functie.acties": "acties",
+ "buiten.functie.downloads": "configuraties, diagnose en noodplan downloaden",
+ "buiten.gaat_niet": "Van buitenaf gaat {functie} nu niet."
 }

@@ -2,6 +2,7 @@
   import { onMount, untrack } from 'svelte'
   import { api } from './api.js'
   import { ask } from './dialog.svelte.js'
+  import { dateLocale } from './i18n.js'
 
   // Apparaten op het netwerk (ARP en DHCP van OPNsense). Onbekende staan bovenaan; geef ze een naam.
   let data = $state(null)
@@ -66,7 +67,7 @@
             <b>{d.name || d.hostname || '—'}</b>{#if !d.known}<span class="tag">nieuw</span>{/if}
             {#if d.name && d.hostname && d.hostname !== d.name}<small class="m"> {d.hostname}</small>{/if}
           {/if}
-          <small class="m block"><span class="mip">{d.ip || ''} ·{' '}</span>{d.intf || ''} · sinds {new Date(d.first_seen).toLocaleDateString('nl-BE')}</small>
+          <small class="m block"><span class="mip">{d.ip || ''} ·{' '}</span>{d.intf || ''} · sinds {new Date(d.first_seen).toLocaleDateString(dateLocale())}</small>
         </td>
         <td class="mono">{d.ip || '—'}</td>
         <td><span class="mono">{d.mac}</span><small class="m block">{#if d.private}<span class="pv" title={PRIVATE}>privé-adres</span>{#if d.vendor} · {d.vendor}{/if}{:else}{d.vendor || 'onbekende fabrikant'}{/if}</small></td>

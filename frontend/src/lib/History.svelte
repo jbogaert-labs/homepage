@@ -3,6 +3,7 @@
   import { api } from './api.js'
   import Modal from './Modal.svelte'
   import Tabs from './Tabs.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Tijdlijn (storingen, herstarts, back-ups, updates, wijzigingen) en het weekrapport.
   let { onclose, tab: startTab = 'timeline' } = $props()
@@ -54,8 +55,8 @@
     }
   }
 
-  const day = (ts) => new Date(ts).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })
-  const time = (ts) => new Date(ts).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
+  const day = (ts) => new Date(ts).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
+  const time = (ts) => new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
   let days = $derived.by(() => {
     const out = []
     for (const it of items) {
@@ -95,7 +96,7 @@
   const pct = (v) => (v == null ? '—' : v >= 99.995 ? '100%' : `${v.toFixed(2)}%`)
   const lvl = (v) => (v == null ? '' : v < 99 ? 'e' : v < 99.9 ? 'w' : 'g')
   const range = (r) => {
-    const f = (d) => new Date(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })
+    const f = (d) => new Date(d).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
     return `${f(r.start)} – ${f(r.end)}`
   }
 </script>

@@ -1,4 +1,5 @@
 <script>
+  import { dateLocale } from './i18n.js'
   // Proefmodus: wat een actie zou doen, zonder het te doen. Per stap de machine, via SSH of welke API, als wie,
   // het commando of de call, en wat er gebeurt als die stap mislukt. Het plan komt van de backend (app/proef.py).
   let { plan, onclose = null } = $props()
@@ -9,7 +10,7 @@
   const mark = (ok) => (ok === true ? '✓' : ok === false ? '✕' : '?')
   const when = (ts) => {
     const d = new Date(ts)
-    return isNaN(d) ? '' : d.toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+    return isNaN(d) ? '' : d.toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   }
 </script>
 

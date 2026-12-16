@@ -9,6 +9,7 @@
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
   import Tabs from './Tabs.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Beveiliging: waar je ingelogd bent, wat er gebeurd is (auditlog), je wachtwoord en wat er van buitenaf mag.
 
@@ -221,7 +222,7 @@
       if (!r.nu && !r.sessie) window.dispatchEvent(new Event('hp:unauth'))
     } catch (e) { error = e.message }
   }
-  const until = (ts) => new Date(ts).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
+  const until = (ts) => new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
   const ACCESS = { 'cloudflare-access': 'Cloudflare Access', authentik: 'Authentik' }
 
   async function revoke(s) {
@@ -303,7 +304,7 @@
     } catch (err) { error = err.message }
   }
 
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   function ago(ts) {
     const m = Math.round((Date.now() - new Date(ts).getTime()) / 60000)
     if (m < 6) return 'nu actief'

@@ -11,6 +11,7 @@
   import { ask } from './dialog.svelte.js'
   import { bytes } from './format.js'
   import { dash } from './dash.svelte.js'
+  import { dateLocale } from './i18n.js'
 
   // Gezondheid van de hardware en van de homepage zelf: schijven (SMART, ZFS), temperaturen en throttling,
   // vergeten snapshots, vervaldatum van domeinen, en of de worker, de back-up en de kopie buiten de container in orde zijn.
@@ -64,9 +65,9 @@
   const LEVEL = { ok: 'in orde', warn: 'opletten', err: 'probleem', unknown: 'onbekend' }
   // Waarom de syslog-ontvanger regels niet bewaarde (AppState "syslog", loss.why).
   const LOSS = { vol: 'wachtrij vol terwijl de database weg was: nieuwe UDP-regels vielen weg', geweigerd: 'geweigerd door de database', gestopt: 'niet weggeschreven bij het stoppen' }
-  const num = (n) => (n ?? 0).toLocaleString('nl-BE')
+  const num = (n) => (n ?? 0).toLocaleString(dateLocale())
   const age = (h) => h == null ? '—' : h >= 8760 ? `${(h / 8760).toFixed(1)} jaar` : h >= 720 ? `${Math.round(h / 720)} maanden` : `${Math.round(h / 24)} dagen`
-  const day = (s) => s ? new Date(s).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
+  const day = (s) => s ? new Date(s).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
   const behind = (h) => h < 48 ? `${h} u` : `${Math.floor(h / 24)} dagen`
   let running = $derived(new Set(data?.running || []))
   let hosts = $derived(data?.hardware?.hosts || [])
@@ -410,7 +411,7 @@
         {/if}
         {#if rtTables.length}
           <details class="small tbls"><summary class="dim">{rt.dump} · {rtTables.length} tabellen nagekeken{rt.timescaledb ? ` · TimescaleDB ${rt.timescaledb}` : ''}{rt.postgresql ? ` · PostgreSQL ${rt.postgresql}` : ''}</summary>
-            {#each rtTables as [t, n]}<p class="dim small row2"><span>{t}</span><span>{n.toLocaleString('nl-BE')}</span></p>{/each}
+            {#each rtTables as [t, n]}<p class="dim small row2"><span>{t}</span><span>{n.toLocaleString(dateLocale())}</span></p>{/each}
           </details>
         {/if}
         {#each (sc.backups || []).slice(0, 5) as b}<p class="dim small">{b.name} · {bytes(b.size)} · {ago(b.at)}</p>{/each}

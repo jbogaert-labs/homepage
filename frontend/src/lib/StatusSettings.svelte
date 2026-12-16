@@ -3,6 +3,7 @@
   import CopyCmd from './CopyCmd.svelte'
   import Modal from './Modal.svelte'
   import { allTags, serviceMatches, tagKey } from './tags.js'
+  import { dateLocale } from './i18n.js'
 
   // ⚙ → Openbare statuspagina: welke tegels op /status staan, zonder login (BACKLOG ronde 1 nr. 2).
   let { services = [], onclose } = $props()
@@ -65,7 +66,7 @@
       uitlegMsg = r.uitleg ? `Uitleg bij ${x.name} bewaard.` : `Uitleg bij ${x.name} weg.`
     } catch (err) { error = err.message }
   }
-  const when = (t) => new Date(t).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const when = (t) => new Date(t).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
 
   async function save(e) {
     e?.preventDefault()

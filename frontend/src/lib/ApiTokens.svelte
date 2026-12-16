@@ -2,6 +2,7 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import CopyCmd from './CopyCmd.svelte'
+  import { dateLocale } from './i18n.js'
 
   // ⚿ → API-tokens (ronde 27 nr. 2, backend/app/apitokens.py): voor een extensie of script, zonder Authentik en
   // zonder browser. Alleen lezen: een token ziet wat een kijker ziet.
@@ -18,7 +19,7 @@
   api('/layout').then((r) => (pages = r.pages || [])).catch(() => {})
   const pageName = (id) => pages.find((p) => p.id === id)?.name ?? `#${id}`
   const curl = (tok) => `curl -s -H "Authorization: Bearer ${tok}" ${location.origin}/api/overzicht?delen=status`
-  const when = (t) => (t ? new Date(t).toLocaleString('nl-BE') : '—')
+  const when = (t) => (t ? new Date(t).toLocaleString(dateLocale()) : '—')
 
   async function load() {
     try { tokens = await api(alle ? '/tokens?alle=1' : '/tokens'); error = '' } catch (e) { error = e.message }

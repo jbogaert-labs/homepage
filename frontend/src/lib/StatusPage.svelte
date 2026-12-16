@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import Card from './Card.svelte'
+  import { dateLocale } from './i18n.js'
 
   // De openbare statuspagina op /status (BACKLOG ronde 1 nr. 2): zonder login, alleen wat je in ⚙ → Statuspagina koos.
   let data = $state(null)
@@ -32,7 +33,7 @@
   const OVERALL = { ok: 'Alles werkt', storing: 'Storing', onderhoud: 'Onderhoud bezig' }
   const STATE = { up: 'werkt', down: 'storing', onderhoud: 'onderhoud', onbekend: 'onbekend' }
   const dayClass = (d) => (d == null ? 'none' : d >= 0.999 ? 'g' : d >= 0.95 ? 'o' : 'r')
-  const dayLabel = (back) => (back === 0 ? 'vandaag' : new Date(Date.now() - back * 86400000).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }))
+  const dayLabel = (back) => (back === 0 ? 'vandaag' : new Date(Date.now() - back * 86400000).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }))
   // Secties (ronde 5 nr. 6): tegels met dezelfde sectie samen, in de volgorde waarin ze eerst voorkomen.
   const secties = $derived.by(() => {
     const out = []
@@ -43,10 +44,10 @@
     }
     return out
   })
-  const at = (t) => new Date(t).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const at = (t) => new Date(t).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   // Gepland onderhoud (ronde 7 nr. 1): "zo 6/12 03:00 – 04:00", met de datum van het einde als het een andere dag is.
-  const day = (t) => new Date(t).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'numeric' })
-  const hm = (t) => new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
+  const day = (t) => new Date(t).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'numeric' })
+  const hm = (t) => new Date(t).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
   const span = (x) => `${day(x.van)} ${hm(x.van)} – ${day(x.tot) === day(x.van) ? '' : `${day(x.tot)} `}${hm(x.tot)}`
   const dur = (s) => (s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 360) / 10} u` : `${Math.round(s / 86400)} dagen`)
 </script>

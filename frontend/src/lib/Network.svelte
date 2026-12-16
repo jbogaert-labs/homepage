@@ -11,6 +11,7 @@
   import Firewall from './Firewall.svelte'
   import Exposure from './Exposure.svelte'
   import NetMap from './NetMap.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Internet: publiek IP, WAN-gateways (OPNsense), Cloudflare-tunnels en Wake-on-LAN; wat publiek is (welke namen van
   // buitenaf bereikbaar zijn); en de apparaten op het LAN.
@@ -51,7 +52,7 @@
     } catch (e) { msg = `✕ ${e.message}` }
   }
 
-  const when = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '—')
+  const when = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '—')
   function ago(ts) {
     if (!ts) return ''
     const m = Math.round((Date.now() - new Date(ts).getTime()) / 60000)

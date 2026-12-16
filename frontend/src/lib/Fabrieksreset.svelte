@@ -5,6 +5,7 @@
   import Modal from './Modal.svelte'
   import { forgetWall } from './wall.js'
   import { forgetThema } from './thema.js'
+  import { dateLocale } from './i18n.js'
 
   // Instellingen → Fabrieksreset: alles wissen en terug naar de eerste start. Eerst een back-up aanbieden, dan de
   // zin WIS ALLES laten typen, dan nog eens vragen. Alleen thuis (de server weigert het van buitenaf hoe dan ook).
@@ -21,9 +22,9 @@
     try { info = await api('/fabrieksreset') } catch (e) { error = e.message }
   })
 
-  const n = (x) => Number(x || 0).toLocaleString('nl-BE')
-  const when = (iso) => new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-  const mb = (b) => (b / 1048576).toLocaleString('nl-BE', { maximumFractionDigits: 1 }) + ' MB'
+  const n = (x) => Number(x || 0).toLocaleString(dateLocale())
+  const when = (iso) => new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const mb = (b) => (b / 1048576).toLocaleString(dateLocale(), { maximumFractionDigits: 1 }) + ' MB'
 
   // Binair, dus niet via api(): zelf ophalen en als bestand bewaren. Vraagt de server een verse 2FA: één keer vragen.
   async function getBackup() {

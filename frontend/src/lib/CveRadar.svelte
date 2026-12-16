@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Plugin CVE-radar (Jonas, 2026-12-08): actief misbruikte lekken (CISA KEV) voor je merken, met EPSS en een link
   // naar NVD. Backend: backend/app/routers/cveradar.py.
@@ -34,7 +35,7 @@
   })
   let merkLijst = $derived([...new Set((d?.data?.rijen || []).map((r) => r.merk))].sort())
   const pct = (x) => x == null ? '' : `${(x * 100).toFixed(1)}%`
-  const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
   const unsaved = () => !!d && (merken !== d.instellingen.merken.join(', ') || melden !== d.instellingen.melden)
 </script>
 

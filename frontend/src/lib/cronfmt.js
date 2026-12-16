@@ -1,4 +1,5 @@
 // Gedeelde opmaak voor de cronweergave.
+import { dateLocale } from './i18n.js'
 export const KIND = {
   cron: 'cron', timer: 'timer', periodic: 'periodiek', 'pve-backup': 'back-up', 'pve-repl': 'replicatie',
   'pbs-sync': 'pbs sync', 'pbs-verify': 'verify', 'pbs-prune': 'prune', 'pbs-gc': 'gc',
@@ -25,12 +26,12 @@ export function rel(ts, now = Date.now()) {
   const day = new Date(t)
   const today = new Date(now)
   const diff = Math.round((new Date(day.toDateString()) - new Date(today.toDateString())) / 86400000)
-  const hm = day.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
+  const hm = day.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
   if (diff === 0) return `vandaag ${hm}`
   if (diff === 1) return `morgen ${hm}`
   if (diff === -1) return `gisteren ${hm}`
-  if (Math.abs(diff) < 7) return `${day.toLocaleDateString('nl-BE', { weekday: 'short' })} ${hm}`
-  return `${day.toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit' })} ${hm}`
+  if (Math.abs(diff) < 7) return `${day.toLocaleDateString(dateLocale(), { weekday: 'short' })} ${hm}`
+  return `${day.toLocaleDateString(dateLocale(), { day: '2-digit', month: '2-digit' })} ${hm}`
 }
 
 export function dur(s) {
@@ -40,8 +41,8 @@ export function dur(s) {
   return `${Math.floor(s / 3600)} u ${Math.round((s % 3600) / 60)} min`
 }
 
-export const hm = (ts) => new Date(ts).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
-export const full = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '—')
+export const hm = (ts) => new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+export const full = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '—')
 
 export function wsUrl(path) {
   return `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/api${path}`

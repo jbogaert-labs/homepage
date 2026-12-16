@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
+  import { dateLocale } from './i18n.js'
 
   // Gepland onderhoud: vooraf vastleggen wanneer een service of groep in onderhoud gaat (eenmalig of herhalend).
   // Met `service` alleen de vensters van die service (en zijn groep); zonder alles, met een keuze van het doel.
@@ -76,7 +77,7 @@
   function day(i) {
     form.weekdays = form.weekdays.includes(i) ? form.weekdays.filter((d) => d !== i) : [...form.weekdays, i]
   }
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 </script>
 
 <div class="mw">
@@ -90,7 +91,7 @@
       <div class="what">
         <b>{w.name}</b>{#if !service || w.group_id}<small> · {w.group_id ? `groep ${w.target}` : w.target}</small>{/if}
         <small class="block">{w.text}
-          {#if w.active_until}<span class="on"> · loopt nu, tot {new Date(w.active_until).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}</span>
+          {#if w.active_until}<span class="on"> · loopt nu, tot {new Date(w.active_until).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}</span>
           {:else if w.next}<span> · volgende: {when(w.next)}</span>
           {:else if !w.enabled}<span> · uit</span>{/if}</small>
       </div>

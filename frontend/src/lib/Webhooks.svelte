@@ -3,6 +3,7 @@
   import { api, withReauth } from './api.js'
   import { ask, askText } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Webhooks: Proxmox, PBS, Uptime Kuma, Home Assistant en andere tools sturen hun meldingen naar het meldingencentrum.
   let { onclose, services = [] } = $props()
@@ -91,7 +92,7 @@
       document.removeEventListener('focusin', pick)
     }
   }
-  const ago = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : 'nog nooit')
+  const ago = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : 'nog nooit')
 </script>
 
 <Modal title="curl -X POST /api/hooks" {onclose} wide>

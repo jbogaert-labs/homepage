@@ -3,6 +3,7 @@
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
   import { plug } from './plugins.svelte.js'
+  import { dateLocale } from './i18n.js'
 
   // Tegels opruimen in bulk: alles in het archief (weg in ClusterForge) en wat al dagen down is. Aanvinken, één keer
   // bevestigen, weg. Een ClusterForge-tegel blijft daarna weg bij de sync (onderaan terug te zetten).
@@ -35,7 +36,7 @@
   }
 
   const REASON = { archief: 'archief', container: 'container weg', down: 'down', dubbel: 'dubbel' }
-  const when = (t) => (t ? new Date(t).toLocaleDateString('nl-BE', { dateStyle: 'short' }) : '')
+  const when = (t) => (t ? new Date(t).toLocaleDateString(dateLocale(), { dateStyle: 'short' }) : '')
 
   async function load() {
     try {

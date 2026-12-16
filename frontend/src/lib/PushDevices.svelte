@@ -3,6 +3,7 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Meldingen op je gsm (web push): dit toestel aanmelden en de toestellen beheren. Het dashboard stuurt zelf,
   // via de pushdienst van de browser (Google, Apple, Mozilla); geen extra app of account.
@@ -139,7 +140,7 @@
     await load()
   }
 
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
 </script>
 
 <Modal title="Meldingen op je gsm" {onclose}>

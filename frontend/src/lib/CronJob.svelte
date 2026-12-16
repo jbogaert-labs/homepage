@@ -4,6 +4,7 @@
   import Modal from './Modal.svelte'
   import { KIND, STATUS, STATUS_HINT, dur, full, rel, wsUrl } from './cronfmt.js'
   import { ask } from './dialog.svelte.js'
+  import { dateLocale } from './i18n.js'
 
   // Eén job: schema in gewone taal, de volgende keren, runs met uitvoer, nu uitvoeren met live uitvoer,
   // bewaken (wrapper) en meldingen aan/uit.
@@ -83,7 +84,7 @@
   // In de tijdzone van de machine, zoals het schema zelf.
   const tz = (ts) => {
     const o = { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
-    try { return new Date(ts).toLocaleString('nl-BE', { ...o, timeZone: job.tz || undefined }) } catch { return new Date(ts).toLocaleString('nl-BE', o) }
+    try { return new Date(ts).toLocaleString(dateLocale(), { ...o, timeZone: job.tz || undefined }) } catch { return new Date(ts).toLocaleString(dateLocale(), o) }
   }
 </script>
 

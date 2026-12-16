@@ -7,6 +7,7 @@
   import NewServiceForm from './NewServiceForm.svelte'
   import RunSteps from './RunSteps.svelte'
   import Tabs from './Tabs.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Nieuwe service in één keer: proxy host en certificaat in NPM, DNS in Cloudflare (of een tunnelregel), de naam in
   // AdGuard, een tegel met check en de CT/VM in de back-up. En het omgekeerde: een service opruimen.
@@ -67,7 +68,7 @@
   const STATUS = { bezig: 'bezig', klaar: 'klaar', gestopt: 'gestopt', onderbroken: 'onderbroken', ongedaan: 'ongedaan gemaakt' }
   const when = (ts) => {
     const d = new Date(ts)
-    return isNaN(d) ? '' : d.toLocaleString('nl-BE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+    return isNaN(d) ? '' : d.toLocaleString(dateLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
   }
 </script>
 

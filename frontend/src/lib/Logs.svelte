@@ -5,6 +5,7 @@
   import LogRules from './LogRules.svelte'
   import LogSetup from './LogSetup.svelte'
   import Window from './Window.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Logviewer: alle syslog-regels van je machines, met zoeken, filters en live meekijken.
   let { open = false, initial = null, onclose } = $props()
@@ -164,8 +165,8 @@
 
   const fmt = (ts) => {
     const d = new Date(ts)
-    const time = d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-    return range === '1h' || range === '24h' ? time : `${d.toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit' })} ${time}`
+    const time = d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    return range === '1h' || range === '24h' ? time : `${d.toLocaleDateString(dateLocale(), { day: '2-digit', month: '2-digit' })} ${time}`
   }
   const sevClass = (s) => (s <= 3 ? 'e' : s === 4 ? 'w' : s >= 7 ? 'd' : '')
 
@@ -180,12 +181,12 @@
   <div class="cols">
     <aside>
       <button class="hb" class:on={!host} onclick={() => (host = null)}>
-        <b>alle machines</b><small>{hostsError && !hosts.length ? 'aantal onbekend' : `${hosts.reduce((a, h) => a + h.count, 0).toLocaleString('nl-BE')} regels / 24 u`}</small>
+        <b>alle machines</b><small>{hostsError && !hosts.length ? 'aantal onbekend' : `${hosts.reduce((a, h) => a + h.count, 0).toLocaleString(dateLocale())} regels / 24 u`}</small>
       </button>
       {#each hosts as h (h.host)}
         <button class="hb" class:on={host === h.host} onclick={() => (host = host === h.host ? null : h.host)}>
           <b>{#if h.docker}<span class="dk" title="Docker-container (Portainer)">▣</span> {/if}{h.host}</b>
-          <small>{h.count.toLocaleString('nl-BE')}{#if h.errors}&nbsp;·&nbsp;<span class="e">{h.errors} fouten</span>{/if}</small>
+          <small>{h.count.toLocaleString(dateLocale())}{#if h.errors}&nbsp;·&nbsp;<span class="e">{h.errors} fouten</span>{/if}</small>
         </button>
       {:else}
         {#if !hostsError}<p class="hint">Nog geen logs ontvangen. Kies <b>machines toevoegen</b>.</p>{/if}

@@ -1,5 +1,5 @@
 <script>
-  import { t } from './i18n.js'
+  import { t, dateLocale } from './i18n.js'
   import { bolt, boom, sparkle } from './fx.js'
   import { api } from './api.js'
   import { dash } from './dash.svelte.js'
@@ -17,7 +17,7 @@
   let bell = $state()
   let top = $state(56)
 
-  const fmt = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const fmt = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   let unread = $derived(dash.notif.unread)
 
   async function load() {

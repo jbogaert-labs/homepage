@@ -17,6 +17,7 @@
   import Incidents from './Incidents.svelte'
   import Maintenance from './Maintenance.svelte'
   import PushMonitor from './PushMonitor.svelte'
+  import { dateLocale } from './i18n.js'
 
   // Mini dashboard van één service: gegevens van de integratie en de monitoring-historiek.
   let { service, groups = [], onclose, onedit, onchanged, onterminal, onfiles = null, oncleanup = null } = $props()
@@ -92,8 +93,8 @@
 
   const pct = (v) => (v == null ? '—' : `${(Math.floor(v * 1000) / 10).toFixed(1)}%`)
   const ms = (v) => (v == null ? '—' : v < 10 ? `${v.toFixed(1)} ms` : `${Math.round(v)} ms`)
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
-  const hhmm = (ts) => (ts ? new Date(ts).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) : '?')
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
+  const hhmm = (ts) => (ts ? new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) : '?')
   function ago(ts) {
     const m = Math.round((Date.now() - new Date(ts).getTime()) / 60000)
     if (m < 60) return `${m} min`
