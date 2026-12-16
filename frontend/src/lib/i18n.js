@@ -22,7 +22,11 @@ export function translate(dict, fallback, key, vars) {
 }
 
 export const t = (key, vars) => translate(state.dict, state.fallback, key, vars)
+/** Voor de tests (node --test, zonder Vite): een woordenboek rechtstreeks zetten. */
+export function useDict(code, dict, fallback = {}) { Object.assign(state, { lang: code, dict, fallback }) }
 export const lang = () => state.lang
+// Een vaste tabel in een module (die laadt voor initI18n): de vertaling pas bij het lezen. { sleutel: 'i18n.sleutel' }.
+export const lazy = (keys) => new Proxy(keys, { get: (o, k) => (typeof k === 'string' && Object.hasOwn(o, k) ? t(o[k]) : o[k]) })
 /** Voor toLocaleString: Nederlands zoals in België (zoals het dashboard altijd deed), de rest zoals de taal zelf. */
 export const dateLocale = () => (state.lang === 'nl' ? 'nl-BE' : state.lang === 'en' ? 'en-GB' : state.lang)
 
