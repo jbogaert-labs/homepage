@@ -116,7 +116,6 @@
  "taal.standaard_volgen": "default of this installation ({naam})",
  "taal.standaard": "Default language of this installation",
  "taal.herladen": "Reloading…",
- "taal.niet_alles": "Not every window is translated yet: what is missing is still shown in Dutch.",
  "alg.laden": "Loading…",
  "alg.bezig": "Working…",
  "alg.bewaren": "Save",
@@ -3058,5 +3057,7 @@
  "sec.huidig": "Current password",
  "sec.nieuw": "New password (at least 12 characters)",
  "sec.nog_eens": "Again",
- "sec.wijzigen": "Change password"
+ "sec.wijzigen": "Change password",
+ "modal.weggooien_vraag": "Discard your changes in this window?",
+ "modal.weggooien": "Discard"
 }

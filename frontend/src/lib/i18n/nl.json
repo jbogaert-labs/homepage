@@ -116,7 +116,6 @@
  "taal.standaard_volgen": "standaard van deze installatie ({naam})",
  "taal.standaard": "Standaardtaal van deze installatie",
  "taal.herladen": "Even herladen…",
- "taal.niet_alles": "Nog niet elk venster is vertaald: wat nog ontbreekt, staat in het Nederlands.",
  "alg.laden": "Laden…",
  "alg.bezig": "Bezig…",
  "alg.bewaren": "Bewaren",
@@ -3058,5 +3057,7 @@
  "sec.huidig": "Huidig wachtwoord",
  "sec.nieuw": "Nieuw wachtwoord (minstens 12 tekens)",
  "sec.nog_eens": "Nog eens",
- "sec.wijzigen": "Wachtwoord wijzigen"
+ "sec.wijzigen": "Wachtwoord wijzigen",
+ "modal.weggooien_vraag": "Je wijzigingen in dit venster weggooien?",
+ "modal.weggooien": "Weggooien"
 }
