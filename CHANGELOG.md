@@ -14,6 +14,23 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-17
+
+Release notes: [docs/releases/v0.10.1.md](docs/releases/v0.10.1.md).
+
+### Changed
+- The whole interface is now bilingual (English and Dutch), including the welcome screen after installation or a
+  factory reset, the terminal and file browser, updates, health, security and audit log, API management, the tile
+  editor, the search bar, exposure, the check from outside, logs, timeline and weekly report, appearance and the
+  remaining settings windows. The note "not every window is translated yet" is gone.
+- The SSH terminal opens its websocket with the page language, so its messages follow the chosen language.
+
+### Fixed
+- Self-healing marked a failed attempt red only when the server answered in Dutch.
+- Cancelling the 2FA confirmation was not recognised in the emergency plan and cron job windows when the page was in
+  English.
+- The status page settings used a local variable that hid the translation function.
+
 ## [0.10.0] - 2026-12-16
 
 Release notes: [docs/releases/v0.10.0.md](docs/releases/v0.10.0.md).
