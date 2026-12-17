@@ -123,9 +123,9 @@
       {/each}
     </div>
     <div class="foot">
-      <button class="lnk" onclick={() => go('history')} title="Alles wat er gebeurde: storingen, herstarts, back-ups">tijdlijn (archief)</button>
-      <button class="lnk" onclick={() => go('webhooks')} title="Meldingen van Proxmox, PBS, Uptime Kuma, ... ontvangen">webhooks</button>
-      <button class="lnk" onclick={() => go('webpush')} title="Meldingen op je gsm, ook als het dashboard dicht is (web push)">op je gsm</button>
+      <button class="lnk" onclick={() => go('history')} title={t('notif.tl_t')}>{t('notif.tl')}</button>
+      <button class="lnk" onclick={() => go('webhooks')} title={t('notif.wh_t')}>webhooks</button>
+      <button class="lnk" onclick={() => go('webpush')} title={t('notif.push_t')}>{t('notif.push')}</button>
     </div>
   </div>
 {/if}
