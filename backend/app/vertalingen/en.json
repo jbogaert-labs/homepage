@@ -3465,5 +3465,18 @@
  "niet van het dashboard zelf": "not from the dashboard itself",
  "onbekend adres {0}: zonder login werkt alleen op een IP of op een naam waarop je al eens met login binnenkwam": "unknown address {0}: without login only works on an IP or on a name where you came in with a login before",
  "van buitenaf": "from outside",
- "Zonder login kan je dit van buitenaf niet wijzigen. Thuis wel.": "Without login you cannot change this from outside. At home you can."
+ "Zonder login kan je dit van buitenaf niet wijzigen. Thuis wel.": "Without login you cannot change this from outside. At home you can.",
+ "{\"pve50\": {\"power\": \"sensor.pve50_power\", \"energy\": \"sensor.pve50_energy\"}, ...}; energy is optioneel": "{\"pve50\": {\"power\": \"sensor.pve50_power\", \"energy\": \"sensor.pve50_energy\"}, ...}; energy is optional",
+ "{\"Accept\": \"application/json\"} (niet geheim)": "{\"Accept\": \"application/json\"} (not secret)",
+ "gebruiker $U bestaat nog niet": "user $U does not exist yet",
+ "token $U!$T bestaat nog niet": "token $U!$T does not exist yet",
+ "remote $R bestaat nog niet": "remote $R does not exist yet",
+ "sync-job $J bestaat nog niet": "sync job $J does not exist yet",
+ "{0}   # als: {1}": "{0}   # as: {1}",
+ "Remote {0} op {1}": "Remote {0} on {1}",
+ "Sync-job {0} op {1}": "Sync job {0} on {1}",
+ "wordt vervangen, een sync die het oude gebruikt werkt pas weer na stap 2": "is replaced, a sync that uses the old one only works again after step 2",
+ "wordt overschreven met dit adres en het nieuwe token": "is overwritten with this address and the new token",
+ "blijft zoals hij is, uur en datastores worden niet aangepast": "stays as it is, time and datastores are not changed",
+ "{0} ({1}) van {2}, {3}: {4}": "{0} ({1}) of {2}, {3}: {4}"
 }

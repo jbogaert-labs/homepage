@@ -58,7 +58,8 @@ test('elk venster en menu heeft een naam (en uitleg) in elke taal', async () => 
 
 // Client-apps-bundel 14/12: welke vensters hun tekst nog vast in het Nederlands hebben. Deze lijst mag alleen krimpen:
 // een nieuw venster gebruikt t() vanaf het begin. Vertaal je er een, haal het dan hier weg.
-const NOG_TE_VERTALEN = 40
+// Alleen nog vensters zonder eigen tekst (Card, Lazy, WindowHost, RestoreTestWindow).
+const NOG_TE_VERTALEN = 4
 
 test('vensters zonder vertaling: de lijst groeit niet', () => {
   const src = new URL('./', import.meta.url)
