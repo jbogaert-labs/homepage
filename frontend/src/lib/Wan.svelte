@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte'
-  import { api } from './api.js'
+  import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
   import { dateLocale, t } from './i18n.js'
 
@@ -26,7 +26,8 @@
     try { d = await fn(); ok = done } catch (e) { error = e.message } finally { busy = false }
   }
   const vernieuw = () => run(() => api('/wan/vernieuwen', { method: 'POST' }))
-  const bewaar = () => run(() => api('/wan/settings', { method: 'PUT', body: { ip: ip.trim(), melden } }), t('alg.bewaard'))
+  const bewaar = () => run(() => withReauth(() => api('/wan/settings', { method: 'PUT', body: { ip: ip.trim(), melden } })),
+    t('alg.bewaard'))
   const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
 </script>
 

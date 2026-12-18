@@ -14,6 +14,30 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+### Fixed
+- Very long alert texts (from a webhook, a syslog line or a service's error message) could keep the API and the worker
+  busy for seconds to minutes on installations that are not in Dutch. Translation of backend text is now bounded, and
+  alerts from webhooks and syslog are shown as they were received.
+- Docker images are now also tagged with the release tag including the `v` (`v0.10.2` next to `0.10.2`), as the docs,
+  `.env` and *About & updates* already told you to pin.
+- Badges and the Atom feed of the status page follow the language (`?taal=` or the default language) instead of being
+  Dutch only.
+- The notifications panel and the "Reconnect" button of the file editor were still Dutch only.
+- Docs: the Docker commands in *Updating* and *Backup* use `/opt/homepage` (the installer's directory), the FAQ no
+  longer says that not every window is translated, and two links that only worked for the maintainer are gone.
+
+### Security
+- Turning ntfy off, sending it to another server or topic, raising its threshold, turning security alerts off or
+  changing the quiet hours now asks for a fresh 2FA code and leaves an alert, like turning a webhook off. The same
+  goes for turning WAN alerts off or pointing them at another IP.
+- The cooldown of a log rule now counts per sender IP instead of per host name in the message, so a sender cannot
+  bypass it by changing names. When a host name arrives from a different IP than before, the alert shows that IP.
+
+### Changed
+- A release now requires `ruff check` to pass. The backend passes it again.
+- The ntfy plugin description no longer assumes ClusterForge.
+- New `CONTRIBUTING.md` with the development setup, the checks and the language conventions.
+
 ## [0.10.1] - 2026-12-17
 
 Release notes: [docs/releases/v0.10.1.md](docs/releases/v0.10.1.md).
@@ -123,6 +147,7 @@ lists below are what changed while preparing the public release.
 - Unsafe API requests that a browser marks as `Sec-Fetch-Site: cross-site` are refused, on top of the existing
   custom-header check.
 
-[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/jbogaert-labs/homepage/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/jbogaert-labs/homepage/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/jbogaert-labs/homepage/releases/tag/v0.9.0

@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte'
-  import { api } from './api.js'
+  import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
   import { dateLocale, t } from './i18n.js'
 
@@ -50,7 +50,8 @@
                    nacht_van: nacht(nacht_van), nacht_tot: nacht(nacht_tot), min_prio: +min_prio, dagoverzicht }
     if (token.trim()) body.token = token.trim()
     else if (wisToken) body.token = ''
-    cfg = await api('/ntfy', { method: 'PUT', body })
+    // Iets dat meldingen minder ver laat reiken (uitzetten, ander topic, hogere drempel) vraagt een verse 2FA.
+    cfg = await withReauth(() => api('/ntfy', { method: 'PUT', body }))
     saved = snap(cfg)
     token = ''; wisToken = false
   }, t('alg.bewaard'))

@@ -46,6 +46,14 @@ EIGEN = frozenset({
 })
 # Lange antwoorden met vooral logregels of meetpunten: niet doorlopen (daar staat geen tekst van de backend in).
 OVERSLAAN = ("/api/logs", "/api/metrics", "/api/monitoring/history", "/api/bestanden", "/api/files")
+# Sjablonen alleen proberen op tekst tot zo lang. Een sjabloon met meerdere (.*?) na elkaar probeert bij een tekst die
+# net niet past alle combinaties: dat groeit met een macht van de lengte (1.000 tekens: seconden, 4.000: minuten) en
+# houdt de event loop bezet. Tot 300 tekens is het slechtste geval enkele milliseconden. Langere tekst wordt nog wel
+# per zin vertaald (elke zin apart, met dezelfde grens).
+SJABLOON_MAX = 300
+# Meldingen met tekst van buitenaf (een webhook, een syslog-regel): titel en inhoud niet vertalen. Die tekst komt niet
+# van de backend, en wie ze stuurt, bepaalt anders hoeveel rekenwerk de vertaling kost.
+EXTERNE_BRONNEN = frozenset({"webhook", "syslog"})
 
 
 @lru_cache(maxsize=8)
@@ -69,7 +77,7 @@ def _catalogus(code: str) -> tuple[dict[str, str], dict[str, list]]:
         if len(re.findall(r"[A-Za-zÀ-ÿ]", "".join(vast))) < 4:
             continue
         rx = ""
-        for i, d in enumerate(delen):
+        for i in range(len(delen)):
             rx += re.escape(vast[i // 2]) if i % 2 == 0 else "(.*?)"
         nodig = max(vast, key=len)
         patroon = (re.compile(rx + r"\Z", re.S), list(delen[1::2]), vert, nodig)
@@ -84,7 +92,8 @@ def _vertaal(s: str, code: str, diepte: int = 0, delen: bool = True) -> str | No
         return exact[s]
     if diepte > 3:
         return None
-    for sleutel in dict.fromkeys((s[:4], s[:3], s[:2], s[:1], "")):
+    sleutels = dict.fromkeys((s[:4], s[:3], s[:2], s[:1], "")) if len(s) <= SJABLOON_MAX else ()
+    for sleutel in sleutels:
         for rx, nummers, vert, nodig in sjablonen.get(sleutel, ()):
             if nodig not in s:
                 continue
@@ -93,8 +102,9 @@ def _vertaal(s: str, code: str, diepte: int = 0, delen: bool = True) -> str | No
                 continue
             waarden = {n: (_vertaal(g, code, diepte + 1) or g) for n, g in zip(nummers, m.groups())}
             # {1|s}: meervoud in de vertaling ("dag{1}" met "en" → "day{1|s}"): de tekst als {1} niet leeg is.
-            uit = re.sub(r"(?<!\{)\{(\w+)\|([^{}]*)\}", lambda x: x.group(2) if waarden.get(x.group(1)) else "", vert)
-            uit = re.sub(r"(?<!\{)\{(\w+)\}(?!\})", lambda x: waarden.get(x.group(1), x.group(0)), uit)
+            uit = re.sub(r"(?<!\{)\{(\w+)\|([^{}]*)\}", lambda x, w=waarden: x.group(2) if w.get(x.group(1)) else "",
+                         vert)
+            uit = re.sub(r"(?<!\{)\{(\w+)\}(?!\})", lambda x, w=waarden: w.get(x.group(1), x.group(0)), uit)
             return uit.replace("{{", "{").replace("}}", "}")
     # Samengestelde tekst (zinnen achter elkaar, regels, "a · b"): de stukken apart, elk met of zonder het
     # scheidingsteken ervoor of erachter (zo staan zinsdelen als "Laatste fout: {0}. " in de catalogus).
@@ -159,6 +169,11 @@ def _tr(s: str, code: str) -> str:
     return s
 
 
+def tr_melding(s, bron: str | None, taal: str | None = None):
+    """tr() voor de titel of inhoud van een melding: tekst van buitenaf (EXTERNE_BRONNEN) blijft zoals ze is."""
+    return s if bron in EXTERNE_BRONNEN else tr(s, taal)
+
+
 def tr_diep(obj, taal: str | None = None, *, alles: bool = False):
     """Een JSON-structuur met alle tekst van de backend vertaald. Zonder alles: geen losse woorden en geen EIGEN-velden."""
     code = taal or huidige()
@@ -173,6 +188,9 @@ def tr_diep(obj, taal: str | None = None, *, alles: bool = False):
                 return o
             return tr(o, code)
         if isinstance(o, dict):
+            if o.get("source") in EXTERNE_BRONNEN:
+                return {k: v if k in ("title", "body") else walk(v, k if isinstance(k, str) else None)
+                        for k, v in o.items()}
             return {k: walk(v, k if isinstance(k, str) else None) for k, v in o.items()}
         if isinstance(o, (list, tuple)):
             return [walk(v, veld) for v in o]
@@ -223,7 +241,7 @@ async def standaard_taal(db=None) -> str:
             async with get_maker()() as s:
                 st = await s.get(AppState, taal_router.STATE_KEY)
         zet_standaard(taal_router.standaard((st.value or {}) if st else {}))
-    except Exception:  # database nog niet klaar: de instelling uit de omgeving
+    except Exception:  # noqa: BLE001 - database nog niet klaar: de instelling uit de omgeving
         _std["ts"] = time.monotonic()
         return standaard_cached()
     return _std["code"]

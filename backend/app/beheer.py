@@ -31,11 +31,11 @@ from .models import ApiToken, AuditLog, HerstelVerzoek, Session, User
 
 
 # Wat dit commando toont, in de standaardtaal van de installatie (HOMEPAGE_TAAL; de tekst in de code is Nederlands).
-def print(*args, **kwargs):  # noqa: A001
+def print(*args, **kwargs):
     builtins.print(*(tr(a) if isinstance(a, str) else a for a in args), **kwargs)
 
 
-def input(prompt: str = "") -> str:  # noqa: A001
+def input(prompt: str = "") -> str:
     return builtins.input(tr(prompt))
 
 
@@ -195,7 +195,7 @@ async def fabrieksreset(ja: bool) -> int:
         print("geschiedenis, meldingen, instellingen, de achtergrond en het account. De dagelijkse back-ups en")
         print("/etc/homepage blijven. Maak eerst een back-up als je wil terug kunnen (homepage-backup).")
         # De CLI wacht hier op de beheerder; er draait niets anders in deze event loop.
-        if input(f"Typ {ZIN} om verder te gaan: ").strip().upper() != ZIN:  # noqa: ASYNC250
+        if input(f"Typ {ZIN} om verder te gaan: ").strip().upper() != ZIN:
             print("Niets gewist.")
             return 1
     async with get_maker()() as db:
