@@ -12,6 +12,10 @@ fi
 
 case "${1:-api}" in
   api)
+    # Verandert de migratieversie (een nieuw image), dan eerst een volledige kopie in /var/backups/homepage
+    # (voor-update-*.dump), zoals install.sh op Debian. Mislukt die, dan niet migreren: de container stopt met de
+    # reden in docker compose logs api. Eenmalig zonder kopie: HOMEPAGE_MIGRATIE_ZONDER_KOPIE=1.
+    python -m app.health.dockerbackup voor-migratie
     alembic upgrade head
     echo "Setup-code voor het eerste account (setup code for the first account): $(cat "$CONF/setup-token")"
     # Alleen bereikbaar in het netwerk van compose (de web-container zet X-Forwarded-For zelf).

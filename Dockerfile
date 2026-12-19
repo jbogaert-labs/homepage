@@ -28,6 +28,12 @@ COPY backend/ ./
 COPY frontend/src/lib/i18n/ /app/frontend/src/lib/i18n/
 COPY --from=frontend /src/frontend/dist/index.html /app/frontend/dist/index.html
 COPY deploy/docker/app-entrypoint.sh /usr/local/bin/homepage-entrypoint
+# De back-up en de maandelijkse test, dezelfde scripts als de timers op Debian: de worker start ze in Docker zelf
+# (app/health/dockerbackup.py).
+COPY --chmod=755 deploy/homepage-backup.sh /usr/local/sbin/homepage-backup
+COPY --chmod=755 deploy/homepage-backuptest.sh /usr/local/sbin/homepage-backuptest
+COPY --chmod=755 deploy/herstelfouten.sh /usr/local/sbin/homepage-herstelfouten
+COPY --chmod=755 deploy/dumpinfo.sh /usr/local/sbin/homepage-dumpinfo
 RUN printf 'versie=%s\ncommit=%s\nkanaal=docker\ndatum=%s\n' "$VERSION" "$COMMIT" "$BUILD_DATE" > /app/versie
 USER homepage
 EXPOSE 8000 5514/udp 5514/tcp

@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from .. import logring
 from ..cron.scan import CRON_EVERY, run_scan as cron_scan
 from ..db import get_engine
+from ..health import dockerbackup
 from ..health.diskguard import GUARD_EVERY, run_diskguard
 from ..health.domains import DOMAINS_EVERY, run_domains
 from ..health.scan import HEALTH_EVERY, run_health, settings as health_settings
@@ -522,6 +523,8 @@ class Worker:
                     self.job("beat", self.beat)
                     self.job("planned", lambda: self.step("gepland onderhoud", planned.apply))
                     self.job("restoretest", self.restoretest)
+                    # Alleen in Docker: de nachtelijke dump en de maandelijkse test (op Debian doen timers dat).
+                    self.job("dockerbackup", lambda: dockerbackup.run(self.maker), quiet=True)
                     self.job("config_copy", self.config_copy)
                     self.job("noodplan", self.noodplan_job)
                     self.job("auto_updates", self.auto_updates)

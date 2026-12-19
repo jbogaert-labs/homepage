@@ -14,6 +14,23 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+### Added
+- Docker: the worker now makes the nightly database dump (03:30, the 5 newest are kept) in the `backups` volume and
+  tests once a month that it restores, like the timers on Debian. A new installation has its first dump within a
+  minute, so the red "No recent backup" alert no longer appears on every Docker installation.
+- Docker: before an update that changes the database, the `api` container makes a full copy
+  (`voor-update-*.dump`) and does not migrate if that fails. `HOMEPAGE_MIGRATIE_ZONDER_KOPIE=1` skips it once.
+- `HOMEPAGE_DB_IMAGE` in `.env` picks another TimescaleDB or PostgreSQL image; *Updating* describes both paths.
+
+### Changed
+- Docker: *Attention*, alerts and *Health* show `docker compose` commands instead of `systemctl`.
+- Docker: the backup docs describe a restore that works with TimescaleDB and keeps files owned by the dashboard user.
+
+### Security
+- `compose.yaml`: the app containers (api, worker, syslog) run read-only, with `no-new-privileges` and all
+  capabilities dropped (only `NET_RAW` stays in the bounding set so `ping` can start); the database and nginx get
+  `no-new-privileges`.
+
 ## [0.10.2] - 2026-12-19
 
 Release notes: [docs/releases/v0.10.2.md](docs/releases/v0.10.2.md).

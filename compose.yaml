@@ -13,22 +13,43 @@ x-app: &app
     HOMEPAGE_COOKIE_SECURE: ${HOMEPAGE_COOKIE_SECURE:-auto}
   volumes:
     - config:/etc/homepage
+    # De nachtelijke dumps (de worker maakt ze) en de kopie voor elke update (de api, voor de migraties).
     - backups:/var/backups/homepage
+    # Wat er naast de volumes geschreven wordt: tijdelijke bestanden (een geüploade back-up tot 2 GB, dus geen tmpfs)
+    # en de toestand van de syslog-ontvanger. De rest van het image is alleen-lezen.
+    - /tmp
+    - /var/lib/homepage-syslog
+  # Alleen-lezen, geen extra rechten: de app draait als gebruiker homepage (uid 1000) en heeft geen enkele capability
+  # nodig. NET_RAW blijft in de begrenzing staan omdat ping (iputils) die als file capability heeft: zonder start ping
+  # niet. Met no-new-privileges krijgt ping hem toch niet en gebruikt het een gewone ICMP-socket (ping_group_range).
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  cap_add:
+    - NET_RAW
   depends_on:
     db:
       condition: service_healthy
 
 services:
   db:
-    image: timescale/timescaledb:2.32.1-pg17
+    # Een andere versie van TimescaleDB of PostgreSQL: HOMEPAGE_DB_IMAGE in .env (docs/updating.md). Dit bestand wordt
+    # bij elke update overschreven, .env niet.
+    image: ${HOMEPAGE_DB_IMAGE:-timescale/timescaledb:2.32.1-pg17}
     restart: unless-stopped
+    # PostgreSQL en nginx starten als root en wisselen zelf naar hun eigen gebruiker; meer rechten krijgen ze niet.
+    security_opt:
+      - no-new-privileges:true
     environment:
       POSTGRES_USER: homepage
       POSTGRES_DB: homepage
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       TIMESCALEDB_TELEMETRY: "off"
     volumes:
-      - db:/var/lib/postgresql/data
+      # PostgreSQL 18 en nieuwer verwachten het volume op /var/lib/postgresql: HOMEPAGE_DB_DATA (docs/updating.md).
+      - db:${HOMEPAGE_DB_DATA:-/var/lib/postgresql/data}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U homepage -d homepage"]
       interval: 5s
@@ -66,6 +87,8 @@ services:
   web:
     image: ${HOMEPAGE_WEB_IMAGE:-ghcr.io/jbogaert-labs/homepage-web}:${HOMEPAGE_VERSION:-latest}
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       HOMEPAGE_NPM_IP: ${HOMEPAGE_NPM_IP:-}
       HOMEPAGE_LAN_OPEN: ${HOMEPAGE_LAN_OPEN:-}
