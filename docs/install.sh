@@ -9,7 +9,7 @@
 #   3. new install: checks that the ports are free (web interface, syslog) and lets you choose others when they are not;
 #   4. new install: asks the default language (English or Dutch);
 #   5. asks to serve the dashboard over HTTPS with a self-signed certificate made with openssl;
-#   6. downloads compose.yaml (branch main) to /opt/homepage;
+#   6. downloads compose.yaml of the matching release (the version pinned in .env, else the latest) to /opt/homepage;
 #   7. creates /opt/homepage/.env with random secrets (mode 600), unless it already exists;
 #   8. runs "docker compose pull" and "docker compose up -d";
 #   9. new install: shows the setup code for the first account; update: offers to restore an account that cannot
@@ -33,7 +33,8 @@
 #   HOMEPAGE_TLS_NAMES   extra host names or IP addresses for the certificate, comma separated
 #   NONINTERACTIVE=1     no questions: install Docker when it is missing, take the next free port
 #   HOMEPAGE_SKIP_CHECKS=1  continue when this machine is below the minimum requirements
-#   HOMEPAGE_RAW         base URL of the repository files (a fork or a mirror)
+#   HOMEPAGE_REPO        owner/repo for releases and compose.yaml (a fork; default jbogaert-labs/homepage)
+#   HOMEPAGE_RAW         base URL of the repository files (a mirror); skips the release lookup
 #
 # Everything runs inside main(), so a download that breaks off halfway does nothing.
 set -euo pipefail
@@ -48,6 +49,7 @@ MIN_DISK_MB=3072
 REC_DISK_MB=5120
 
 DOCS_URL="https://docs.jbogaert.be/homepage/"
+REPO="${HOMEPAGE_REPO:-jbogaert-labs/homepage}"
 
 say() { printf '==> %s\n' "$*"; }
 warn() { printf 'Warning: %s\n' "$*" >&2; }
@@ -268,6 +270,22 @@ choose_port() {
   done
 }
 
+# The release whose compose.yaml belongs to the images: the version pinned in .env (HOMEPAGE_VERSION), otherwise the
+# latest release on GitHub. Empty if GitHub cannot be reached; the caller then falls back to main.
+release_tag() {
+  local env_file=$1 pinned tag
+  pinned=$(as_root test -e "$env_file" && env_value "$env_file" HOMEPAGE_VERSION "" || true)
+  case "$pinned" in
+    "" | latest) ;;
+    v[0-9]*) printf '%s' "$pinned"; return 0 ;;
+    [0-9]*) printf 'v%s' "$pinned"; return 0 ;;
+  esac
+  tag=$(curl -fsSL --max-time 10 -H 'Accept: application/vnd.github+json' \
+    "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
+    sed -n 's/^ *"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+  case "$tag" in v[0-9]* | [0-9]*) printf '%s' "$tag" ;; esac
+}
+
 # The address of this machine on the network (for the URL and the certificate).
 host_address() {
   local host
@@ -323,14 +341,34 @@ ensure_openssl() {
   command -v openssl >/dev/null 2>&1
 }
 
-# Self-signed certificate in $dir/tls (homepage.crt, homepage.key), valid 10 years, with the host name, every IP
-# address of this machine and HOMEPAGE_TLS_NAMES as names. An existing certificate is kept (put your own there and
-# it stays), unless $2 is 1.
+# Self-signed certificate in $dir/tls (homepage.crt, homepage.key), valid 825 days (iPhone, iPad and macOS refuse a
+# longer one, https://support.apple.com/103769), with the host name, every IP address of this machine and
+# HOMEPAGE_TLS_NAMES as names. An existing certificate is kept (put your own there and it stays), unless $2 is 1, or it
+# is one this installer made (tls/.installer, or an older self-signed one of more than 825 days) that expires within
+# 30 days or is valid too long: then it is renewed and CERT_RENEWED=1 restarts the web container.
+CERT_DAYS=825
+CERT_RENEWED=0
+own_cert_due() {
+  local crt=$1 start end days
+  as_root test -e "$(dirname "$crt")/.installer" || [ "$(as_root openssl x509 -in "$crt" -noout -subject -nameopt RFC2253 2>/dev/null | sed 's/^subject=//')" = \
+    "$(as_root openssl x509 -in "$crt" -noout -issuer -nameopt RFC2253 2>/dev/null | sed 's/^issuer=//')" ] || return 1
+  as_root openssl x509 -in "$crt" -noout -checkend 2592000 >/dev/null 2>&1 || return 0
+  start=$(date -d "$(as_root openssl x509 -in "$crt" -noout -startdate 2>/dev/null | sed 's/^notBefore=//')" +%s 2>/dev/null) || return 1
+  end=$(date -d "$(as_root openssl x509 -in "$crt" -noout -enddate 2>/dev/null | sed 's/^notAfter=//')" +%s 2>/dev/null) || return 1
+  days=$(((end - start) / 86400))
+  [ "$days" -gt "$CERT_DAYS" ]
+}
+
 make_certificate() {
   local dir=$1 renew=$2 tmpdir=$3 host fqdn san ip name
   if [ "$renew" != 1 ] && as_root test -s "$dir/tls/homepage.crt" && as_root test -s "$dir/tls/homepage.key"; then
-    say "Keeping the existing certificate in $dir/tls"
-    return 0
+    if command -v openssl >/dev/null 2>&1 && own_cert_due "$dir/tls/homepage.crt"; then
+      say "The self-signed certificate expires soon or is valid too long for Apple devices: making a new one"
+      CERT_RENEWED=1
+    else
+      say "Keeping the existing certificate in $dir/tls"
+      return 0
+    fi
   fi
   ensure_openssl || die "openssl is needed for HTTPS. Install it, or run the command again with --no-https."
   host=$(hostname -s 2>/dev/null || hostname)
@@ -352,7 +390,7 @@ make_certificate() {
     fi
   done
   IFS=$IFS_OLD
-  openssl req -x509 -newkey rsa:3072 -sha256 -nodes -days 3650 \
+  openssl req -x509 -newkey rsa:3072 -sha256 -nodes -days "$CERT_DAYS" \
     -keyout "$tmpdir/homepage.key" -out "$tmpdir/homepage.crt" \
     -subj "/CN=$host" -addext "subjectAltName=$san" \
     -addext "keyUsage=digitalSignature,keyEncipherment" -addext "extendedKeyUsage=serverAuth" \
@@ -360,6 +398,7 @@ make_certificate() {
   as_root install -d -m 750 "$dir/tls"
   as_root install -m 644 "$tmpdir/homepage.crt" "$dir/tls/homepage.crt"
   as_root install -m 600 "$tmpdir/homepage.key" "$dir/tls/homepage.key"
+  as_root touch "$dir/tls/.installer"
   rm -f "$tmpdir/homepage.key"
   say "Made a self-signed certificate for: ${san//,/, }"
 }
@@ -405,7 +444,7 @@ wait_until_up() {
 }
 
 main() {
-  local raw=${HOMEPAGE_RAW:-https://raw.githubusercontent.com/jbogaert-labs/homepage/main}
+  local raw=${HOMEPAGE_RAW:-} tag
   local dir=${HOMEPAGE_DIR:-/opt/homepage}
   local https=${HOMEPAGE_HTTPS:-ask} renew_cert=0 only_admin=0
   local docker_root=/var/lib/docker new_install=0 port syslog_port taal host tmpdir sudo_hint="" https_port="" arg code
@@ -487,10 +526,25 @@ main() {
     fi
   fi
 
+  # compose.yaml of the same release as the images (not main): a pinned version keeps its own compose file.
+  if [ -z "$raw" ]; then
+    tag=$(release_tag "$dir/.env")
+    if [ -n "$tag" ]; then
+      raw="https://raw.githubusercontent.com/$REPO/$tag"
+    else
+      warn "could not look up the latest release on GitHub; using compose.yaml from main."
+      raw="https://raw.githubusercontent.com/$REPO/main"
+    fi
+  fi
   say "Downloading compose.yaml from $raw"
   curl -fsSL "$raw/compose.yaml" -o "$tmpdir/compose.yaml" || die "could not download $raw/compose.yaml"
   grep -q '^services:' "$tmpdir/compose.yaml" || die "$raw/compose.yaml is not a compose file."
   as_root install -d -m 755 "$dir"
+  # Keep the previous file (compose.yaml is rewritten on every run: keep your own changes in another file).
+  if as_root test -e "$dir/compose.yaml" && ! as_root cmp -s "$tmpdir/compose.yaml" "$dir/compose.yaml"; then
+    as_root cp -p "$dir/compose.yaml" "$dir/compose.yaml.previous"
+    say "Kept the previous compose.yaml as compose.yaml.previous"
+  fi
   as_root install -m 644 "$tmpdir/compose.yaml" "$dir/compose.yaml"
 
   if [ "$new_install" = 1 ]; then
@@ -516,7 +570,8 @@ main() {
   say "Starting homepage (database, API, worker, syslog, web interface${https_port:+, https})"
   (cd "$dir" && as_root docker compose up -d --remove-orphans </dev/null)
   # A new certificate: nginx reads it only after a restart.
-  [ "$renew_cert" != 1 ] || [ -z "$https_port" ] || (cd "$dir" && as_root docker compose restart web >/dev/null 2>&1) || true
+  { [ "$renew_cert" = 1 ] || [ "$CERT_RENEWED" = 1 ]; } && [ -n "$https_port" ] &&
+    { (cd "$dir" && as_root docker compose restart web >/dev/null 2>&1) || true; }
 
   host=$(host_address)
   port=$(env_value "$dir/.env" HTTP_PORT 8080)

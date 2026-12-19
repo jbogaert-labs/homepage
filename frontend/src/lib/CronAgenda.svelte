@@ -2,7 +2,7 @@
   import { untrack } from 'svelte'
   import { api } from './api.js'
   import { KIND, dur, hm, rel } from './cronfmt.js'
-  import { dateLocale, lang, t } from './i18n.js'
+  import { dateLocale, lang, t, tHtml } from './i18n.js'
 
   // Wanneer loopt wat: per machine een tijdlijn, zware jobs (back-ups, syncs, verify, gc) gemarkeerd,
   // en een lijst van jobs die tegelijk op dezelfde opslag of machine inhakken.
@@ -65,7 +65,7 @@
             {rel(c.at)}:
             <button class="lnk" onclick={() => onjob(c.a)}>{c.a_name}</button> {t('agenda.en')}
             <button class="lnk" onclick={() => onjob(c.b)}>{c.b_name}</button>
-            {@html t('agenda.tegelijk', { duur: dur(c.overlap_s), op: c.on_label })}
+            {@html tHtml('agenda.tegelijk', { duur: dur(c.overlap_s), op: c.on_label })}
           </div>
         {/each}
         <small>{t('agenda.schuif')}</small>

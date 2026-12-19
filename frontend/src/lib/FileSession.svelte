@@ -6,7 +6,7 @@
   import { ask, askText } from './dialog.svelte.js'
   import { bytes, date } from './format.js'
   import Modal from './Modal.svelte'
-  import { dateLocale, t } from './i18n.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Bestanden op een host, zoals WinSCP: bladeren, slepen vanaf de pc om te uploaden, downloaden (een map als zip),
   // hernoemen, verwijderen, rechten en kleine tekstbestanden bewerken. Zelfde login en hostsleutel als de terminal.
@@ -665,7 +665,7 @@
   {#if info && listing}
     <div class="bar">
       <span class="grp">
-        <button class="mini" onclick={goBack} disabled={!back.length} title="Terug (Alt+←)">←</button>
+        <button class="mini" onclick={goBack} disabled={!back.length} title={`${t('alg.terug')} (Alt+←)`}>←</button>
         <button class="mini" onclick={goForward} disabled={!fwd.length} title="Vooruit (Alt+→)">→</button>
         <button class="mini" onclick={up} disabled={path === '/'} title={t('fs.hoger')}>↑</button>
         <button class="mini" onclick={() => go(info.home)} title={t('fs.thuismap', { u: info.user, h: info.home })}>⌂</button>
@@ -781,7 +781,7 @@
     <div class="center">
       {#if hostkey}
         <div class="hk card">
-          <p>{@html t('ts.eerste', { naam: host.name, host: host.host })}</p>
+          <p>{@html tHtml('ts.eerste', { naam: host.name, host: host.host })}</p>
           <code class="fp">{hostkey.alg} {hostkey.fp}</code>
           <p class="hint">{t('fs.vingerafdruk')}
             <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code>.</p>

@@ -5,7 +5,7 @@
   import Modal from './Modal.svelte'
   import { forgetWall } from './wall.js'
   import { forgetThema } from './thema.js'
-  import { dateLocale, t } from './i18n.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Instellingen → Fabrieksreset: alles wissen en terug naar de eerste start. Eerst een back-up aanbieden, dan de
   // zin WIS ALLES laten typen, dan nog eens vragen. Alleen thuis (de server weigert het van buitenaf hoe dan ook).
@@ -106,7 +106,7 @@
       <li>{t('reset.w4')}</li>
       <li>{t('reset.w5')}</li>
     </ul>
-    <p class="hint small">{@html t('reset.blijft', { dir: info.backup_dir })}</p>
+    <p class="hint small">{@html tHtml('reset.blijft', { dir: info.backup_dir })}</p>
 
     <h3 class="h">{t('reset.stap1')}</h3>
     {#if info.laatste_backup}

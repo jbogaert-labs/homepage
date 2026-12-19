@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { api, outsideName, withReauth } from './api.js'
   import Modal from './Modal.svelte'
-  import { dateLocale, t } from './i18n.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Verschijnt als iets van buitenaf uit staat (de server antwoordde "buiten:<functie>"): voor één uur aanzetten,
   // of naar de instellingen. zonder: van buitenaf zonder login; dan gaat het niet aan (zonderlogin.py).
@@ -30,10 +30,10 @@
 {#if feature}
   <Modal title={t('outside.titel')} onclose={() => (feature = null)}>
     {#if zonder}
-      <p>{@html t('outside.zonder', { functie: outsideName(feature) })}</p>
+      <p>{@html tHtml('outside.zonder', { functie: outsideName(feature) })}</p>
       <p class="hint">{@html t('outside.zonder_tip')}</p>
     {:else}
-      <p>{@html t('outside.met', { functie: outsideName(feature) })}</p>
+      <p>{@html tHtml('outside.met', { functie: outsideName(feature) })}</p>
     {/if}
     {#if done}
       <p class="ok">✓ {done}</p>

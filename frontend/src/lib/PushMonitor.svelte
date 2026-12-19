@@ -57,7 +57,7 @@
   let slug = $derived((service.name || 'tegel').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'tegel')
   let curl = $derived(`curl -fsS -m 10 "${url}?status=up&msg=OK"`)
   let cron = $derived(`${when} /path/to/script.sh && curl -fsS -m 10 "${url}?status=up" || curl -fsS -m 10 "${url}?status=down&msg=fout"`)
-  let ha = $derived(`rest_command:\n  push_${slug}:\n    url: "${url}?status=up&msg=OK"\n    method: get\n# in een automatisering: action: rest_command.push_${slug}`)
+  let ha = $derived(`rest_command:\n  push_${slug}:\n    url: "${url}?status=up&msg=OK"\n    method: get\n# ${t('push.ha_automatisering')}: action: rest_command.push_${slug}`)
 </script>
 
 <div class="pm">

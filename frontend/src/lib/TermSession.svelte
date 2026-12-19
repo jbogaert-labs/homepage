@@ -7,7 +7,7 @@
   import { onMount } from 'svelte'
   import { outsideMessage, requestReauth, signalOutside } from './api.js'
   import { ask } from './dialog.svelte.js'
-  import { t, lang } from './i18n.js'
+  import { t, lang, tHtml } from './i18n.js'
 
   // Eén SSH-sessie: xterm.js in de browser, de shell zelf loopt via de WebSocket van de API.
   // Zoals PuTTY: selecteren = kopiëren, rechtsklik = plakken, middenklik = de laatste selectie plakken.
@@ -224,7 +224,7 @@
   {#if toast}<div class="toast">{toast}</div>{/if}
   {#if hostkey}
     <div class="hk card">
-      <p>{@html t('ts.eerste', { naam: host.name, host: host.host })}</p>
+      <p>{@html tHtml('ts.eerste', { naam: host.name, host: host.host })}</p>
       <code class="fp">{hostkey.alg} {hostkey.fp}</code>
       <p class="hint">{@html t('ts.uitleg')}</p>
       <div class="row">

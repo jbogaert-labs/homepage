@@ -14,6 +14,48 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-19
+
+Release notes: [docs/releases/v0.11.0.md](docs/releases/v0.11.0.md).
+
+### Added
+- *Manage → Crash log*: every error with a traceback from the API, the worker and the syslog receiver in one place,
+  masked. Export as JSON (the secrets the dashboard knows are removed too), clear, switch off and choose how many to
+  keep. One click opens a bug report on GitHub with the version, the installation and the kind of error filled in.
+- *About & updates*: installed and latest version side by side, a live update log while the self-update runs, a clear
+  warning for ClusterForge clusters and a link to the crash log.
+- Docker: a nightly backup of the database in the `backups` volume (the 5 newest are kept), made by the worker with
+  the same script as on Debian, and a healthcheck for the worker on its heartbeat.
+- A CI workflow on every push and pull request (ruff, frontend tests, svelte-check, build, docs, scripts, images) and
+  Dependabot.
+
+### Changed
+- The installers download `compose.yaml` of the release that matches the images (the version pinned in `.env`, else
+  the latest release) instead of `main`, and keep the previous file as `compose.yaml.previous`.
+- "Your own public IP counts as home" is off by default; existing installations keep their setting.
+- The self-signed certificate of the Docker installer is valid 825 days (Apple devices refuse longer ones) and is
+  renewed by the installer when it is about to expire.
+- Docker images know their own repository, so *About & updates* finds the releases.
+- Without `TZ` in `.env`, compose uses UTC instead of Europe/Brussels.
+
+### Fixed
+- A webhook with an unexpected JSON body (a `heartbeat` or `monitor` that is not an object) gave an error and the
+  alert was lost.
+- *Can't sign in?* showed a command that does not exist in Docker; it now shows `docker compose exec api python -m
+  app.beheer`.
+- *What's new* pointed Docker users to `homepage-terugzetten`.
+- The Docker restore steps in *Backup* were incomplete (the `api` container did not exist yet, and `secret.key` ended up
+  owned by root).
+- A few texts were still Dutch only.
+- The self-update, bootstrap and rollback scripts no longer add a `safe.directory` line to root's `.gitconfig` on every
+  run.
+
+### Security
+- A request whose real source is unknown counts as outside: the Docker gateway address (an IPv6 connection to a
+  container without IPv6, or Docker Desktop) and a trusted reverse proxy that did not pass on `X-Forwarded-For`.
+- Names, addresses and paths in translated texts with markup are escaped (`tHtml`); a test keeps it that way.
+- The release check also refuses Tailscale/CGNAT addresses, IPv6 ULA and internal host names in release notes.
+
 ## [0.10.2] - 2026-12-19
 
 Release notes: [docs/releases/v0.10.2.md](docs/releases/v0.10.2.md).

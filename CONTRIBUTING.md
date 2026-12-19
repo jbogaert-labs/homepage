@@ -39,7 +39,8 @@ cd frontend && npm test && npm run check
 pip install -r docs/requirements.txt && mkdocs build --strict    # only when you changed docs/
 ```
 
-A release only goes out when `ruff check` passes (see `.github/workflows/release.yml`).
+`.github/workflows/ci.yml` runs these checks (plus a build of the images) on every push and pull request; a release
+only goes out when `ruff check` passes (see `.github/workflows/release.yml`).
 
 ## Language
 
@@ -49,7 +50,8 @@ A release only goes out when `ruff check` passes (see `.github/workflows/release
 - **Frontend texts live in `frontend/src/lib/i18n/<language>.json`**, accessed with `t('key')`. `en.json` and
   `nl.json` must have exactly the same keys; `npm test` checks that. Don't put literal text in a component.
 - **Text from outside** (webhook bodies, syslog lines, names you typed) is never translated.
-- Variables in a translated text that ends up in `{@html}` must be escaped first.
+- A translated text with markup goes through `tHtml('key', { ... })` in `{@html}`: it escapes the variables. `npm test`
+  refuses `{@html t('key', { ... })}`.
 - Docs come in pairs: `page.md` (English) and `page.nl.md` (Dutch).
 
 Comments in the code sometimes refer to "ronde N nr. M": those are items from an internal backlog and can be ignored.

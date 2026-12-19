@@ -68,3 +68,21 @@ test('vensters zonder vertaling: de lijst groeit niet', () => {
   assert.ok(todo.length <= NOG_TE_VERTALEN,
     `${todo.length} vensters zonder t() (max ${NOG_TE_VERTALEN}); een nieuw venster moet t() gebruiken:\n${todo.join(', ')}`)
 })
+
+test('tHtml escapet variabelen, de opmaak van de vertaling blijft', async () => {
+  const { useDict, tHtml, escHtml } = await import('./i18n.js')
+  useDict('en', { 'x.a': 'If <b>{naam}</b> fails' })
+  assert.equal(tHtml('x.a', { naam: '<img src=x onerror=alert(1)>' }), 'If <b>&lt;img src=x onerror=alert(1)&gt;</b> fails')
+  assert.equal(escHtml(`a&b"'`), 'a&amp;b&quot;&#39;')
+})
+
+test('geen {@html t(...)} met variabelen: altijd tHtml (CONTRIBUTING.md)', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs')
+  const dir = new URL('.', import.meta.url)
+  const bad = []
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.svelte'))) {
+    const src = readFileSync(new URL(f, dir), 'utf8')
+    for (const m of src.matchAll(/\{@html t\('[^']*', \{/g)) bad.push(`${f}: ${m[0]}`)
+  }
+  assert.deepEqual(bad, [])
+})

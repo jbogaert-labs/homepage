@@ -2,7 +2,7 @@
   import { api } from './api.js'
   import { bytes } from './format.js'
   import CopyCmd from './CopyCmd.svelte'
-  import { t } from './i18n.js'
+  import { t, tHtml } from './i18n.js'
 
   // Eén node 's nachts uit: welke VM's en CT's waarheen, of het past en wat het bespaart. Alleen advies.
   let hours = $state(8)
@@ -61,7 +61,7 @@
               <li>{t('nightly.verhuis', { node: c.node })}
                 {#each c.moves as m (m.vmid)}<CopyCmd cmd={m.command} />{/each}</li>
             {/if}
-            <li>{@html t('nightly.rtc', { node: c.node, uit: `${pad(start)}:00`, aan: `${pad(wake)}:00` })}
+            <li>{@html tHtml('nightly.rtc', { node: c.node, uit: `${pad(start)}:00`, aan: `${pad(wake)}:00` })}
               <CopyCmd cmd={cron} />
               {t('nightly.wol')}</li>
             <li>{#if data.quorum_left}{t('nightly.quorum_ok', { node: c.node, n: data.nodes - 1, totaal: data.nodes })}{:else}{t('nightly.quorum_weg', { node: c.node })}{/if}</li>

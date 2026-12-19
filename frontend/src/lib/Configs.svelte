@@ -3,7 +3,7 @@
   import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
   import Tabs from './Tabs.svelte'
-  import { dateLocale, t } from './i18n.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Configuratiewijzigingen: elke nacht een kopie van OPNsense, NPM, Proxmox en gekozen bestanden, met een diff.
   let { onclose, initialItem = null } = $props()
@@ -111,7 +111,7 @@
   {#if tab === 'lijst'}
     {#if !data}<p class="hint">{t('alg.laden')}</p>
     {:else if !data.items.length}
-      <p class="hint">{@html t('cfg.geen', { uur: data.settings.hour })}</p>
+      <p class="hint">{@html tHtml('cfg.geen', { uur: data.settings.hour })}</p>
     {:else}
       <div class="split">
         <div class="list">

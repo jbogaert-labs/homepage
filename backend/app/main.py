@@ -35,6 +35,7 @@ from . import plugins
 from .routers import klokweer, statuspagina, zoekmachine
 from .routers import clusterforge as clusterforge_router
 from .routers import apitokens as apitokens_router
+from .routers import crashlog as crashlog_router
 
 log = logging.getLogger("homepage.api")
 
@@ -72,11 +73,14 @@ async def lifespan(_: FastAPI):
     await _startup()
     # De API bewaakt de worker (en omgekeerd, zie monitoring/watchdog.py).
     watch = asyncio.create_task(watchdog.api_loop(get_maker())) if get_settings().watchdog else None
+    # Eigen logregels en crashes elke minuut in de database (Beheer → Crashlog), zoals worker en syslog.
+    flush = asyncio.create_task(logring.flush_loop(get_maker(), "api"))
     yield
-    if watch:
-        watch.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await watch
+    for task in (watch, flush):
+        if task:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
     # Open bestandenvensters: hun SSH-verbindingen sluiten en halve uploads opruimen.
     from . import bestanden as files
     await files.close_all()
@@ -192,6 +196,7 @@ app.include_router(zoekmachine.router)
 app.include_router(apitokens_router.router)
 app.include_router(overupdates.router)
 app.include_router(taal.router)
+app.include_router(crashlog_router.router)
 
 
 @app.middleware("http")

@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api, poll } from './api.js'
-  import { t } from './i18n.js'
+  import { t, tHtml } from './i18n.js'
 
   // Netwerkkaart: internet → OPNsense → Proxmox-nodes → CT/VM → services, met NPM ertussen.
   // Klik op een node, CT/VM, OPNsense of NPM en je ziet wat er allemaal mee uitvalt.
@@ -85,7 +85,7 @@
 
   {#if sel && hit}
     <div class="impact">
-      <span>{@html t('netmap.valt', { naam: sel.name, g: hit.guests.size, s: hit.services.size, up: hit.up })}</span>
+      <span>{@html tHtml('netmap.valt', { naam: sel.name, g: hit.guests.size, s: hit.services.size, up: hit.up })}</span>
       <button class="mini" onclick={() => (sel = null)}>✕</button>
     </div>
   {/if}
