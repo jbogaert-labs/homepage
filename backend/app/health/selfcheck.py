@@ -57,6 +57,21 @@ RESTORE_LOG = "backuptest.log"
 RESTORE_STALE = timedelta(days=40)
 RESTORE_RUN = "systemctl start homepage-backuptest"
 RESTORE_STATUS = {"1": "ok", "0": "fout", "overgeslagen": "overgeslagen"}
+
+
+def commands() -> dict:
+    """De commando's om de worker, de syslog-ontvanger en de back-up na te kijken, voor deze installatie: op Debian
+    systemd, in Docker docker compose (op de host, in de map van compose.yaml; app/health/dockerbackup.py)."""
+    from . import dockerbackup as dk
+
+    if dk.in_docker():
+        return {"worker": "docker compose ps worker; docker compose logs --tail 50 worker",
+                "syslog": "docker compose ps syslog; docker compose logs --tail 50 syslog",
+                "backup": dk.CMD_LOGS, "backup_run": dk.CMD_BACKUP, "backuptest": dk.CMD_TEST, "docker": True}
+    return {"worker": "systemctl status homepage-worker; journalctl -u homepage-worker -n 50",
+            "syslog": "systemctl status homepage-syslog",
+            "backup": "systemctl status homepage-backup.timer homepage-backup.service",
+            "backup_run": "systemctl start homepage-backup", "backuptest": RESTORE_RUN, "docker": False}
 KEY_STALE = ("secret.key veranderde nadat je de wachtzin instelde: met de sleutel in de kopie buiten de container zijn "
              "de nieuwe back-ups onleesbaar. Stel de wachtzin opnieuw in (hw → homepage zelf).")
 README = """Kopie van de homepage-database, gemaakt door de homepage zelf.
@@ -137,8 +152,7 @@ async def check_worker(db: AsyncSession) -> dict:
     alerted = bool(flag and flag.value.get("down"))
     if hb and not status["ok"] and not alerted:
         notify(db, "De worker van de homepage draait niet",
-               f"{status['why']}. Checks, meldingen en back-up-kopieën staan stil.\n"
-               "Op de container: systemctl status homepage-worker; journalctl -u homepage-worker -n 50",
+               f"{status['why']}. Checks, meldingen en back-up-kopieën staan stil.\nKijk na: {commands()['worker']}",
                level="err", source="homepage")
         await _set_flag(db, flag, True)
     elif status["ok"] and alerted:
@@ -476,7 +490,7 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     if stale and not alerts.get("stale"):
         notify(db, "Geen recente back-up van de homepage",
                (f"Laatste: {latest['name']}" if latest else f"Geen enkele dump in {s.backup_dir}") +
-               "\nKijk na: systemctl status homepage-backup.timer homepage-backup.service", level="err",
+               f"\nKijk na: {commands()['backup']}", level="err",
                source="homepage")
     alerts["stale"] = stale
     # Melden alleen als de instelling te krap is (blijft zo tot je ze aanpast); druk op een moment staat in Aandacht.
@@ -492,7 +506,7 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
         notify(db, "Back-up van de homepage lukt niet terug te zetten",
                f"{restore['dump'] or 'De nieuwste dump'}: {restore['why'] or 'onbekende fout'}\n" +
                (f"Wat pg_restore schreef: {s.backup_dir / RESTORE_LOG}. " if restore.get("log") else "") +
-               f"Opnieuw proberen: {RESTORE_RUN}",
+               f"Opnieuw proberen: {commands()['backuptest']}",
                level="err", source="homepage")
         alerts["restore"] = restore["at"]
     elif restore["status"] == "ok" and alerts.get("restore"):

@@ -2383,6 +2383,7 @@
  "hl.draait_niet": "not running",
  "hl.leven": "started {a}, last sign of life {b}",
  "hl.op_container": "On the container",
+ "hl.op_host": "On the host, in the folder of compose.yaml",
  "hl.nodes_lbl": "nodes of the dashboard",
  "hl.n_nodes": "{n} node(s)",
  "hl.klok": "clock",

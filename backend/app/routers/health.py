@@ -111,6 +111,8 @@ async def overview(user: User = Depends(current_user), db: AsyncSession = Depend
     return {"nodes": nodes, "settings": cfg, "hardware": hardware, "snapshots": snaps, "domains": domains, "selfcheck": selfc,
             "worker": worker, "syslog": syslog, "offsite_key": {"set": bool(key.get("blob")), "at": key.get("at")},
             "offsite_dir": str(get_settings().offsite_dir),
+            # Op Debian systemctl, in Docker docker compose: de frontend toont het commando dat hier werkt.
+            "commands": sc.commands(),
             "running": [k for k in _tasks if _running(k)],
             "summary": summ}
 

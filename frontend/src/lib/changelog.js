@@ -4,6 +4,20 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 296,
+    datum: '2026-12-19',
+    titel: 'Docker: nachtelijke back-up, maandelijkse test en een kopie voor elke update',
+    items: [
+      'In Docker maakt de worker nu zelf elke nacht om 03:30 een dump van de database in het volume backups (de 5 nieuwste blijven), en test hij elke 1e van de maand of die terug te zetten is. Een nieuwe installatie heeft binnen een minuut haar eerste dump, en de rode melding "Geen recente back-up" verdwijnt.',
+      'Voor een update die de database verandert, maakt de container api eerst een volledige kopie (voor-update-*.dump). Mislukt die, dan migreert hij niet.',
+      'Aandacht, meldingen en Gezondheid tonen in Docker de docker compose-commando\'s in plaats van systemctl.',
+      'compose.yaml is strenger: de app-containers zijn alleen-lezen en draaien zonder extra rechten (no-new-privileges, cap_drop). Een andere versie van TimescaleDB of PostgreSQL kies je met HOMEPAGE_DB_IMAGE in .env.',
+    ],
+    instellen: [
+      'Niets verplicht. Bewaar een kopie van de dumps en van secret.key buiten de host: de stappen staan in de documentatie onder Back-up.',
+    ],
+  },
+  {
     nr: 295,
     datum: '2026-12-14',
     titel: 'Sponsor en koffie in Over & updates, label Experimental bij plugins',

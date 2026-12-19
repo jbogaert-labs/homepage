@@ -76,6 +76,8 @@
   let sc = $derived(data?.selfcheck || {})
   let rx = $derived(data?.syslog)
   let rt = $derived(sc.restore || {})
+  // De commando's voor deze installatie (systemctl op Debian, docker compose in Docker): routers/health.py.
+  let cmds = $derived(data?.commands || {})
   let rtTables = $derived(Object.entries(rt.tables || {}))
   let s = $derived(data?.summary)
   // Tabbladen met een teller: oranje opletten, rood probleem.
@@ -346,7 +348,7 @@
       <div class="host lv-{data?.worker?.ok ? 'ok' : 'err'}">
         <div class="hh"><b>worker</b><span class="right"><span class="pill lv-{data?.worker?.ok ? 'ok' : 'err'}">{data?.worker?.ok ? t('hl.draait') : t('hl.draait_niet')}</span></span></div>
         <p class="small">{data?.worker?.ok ? t('hl.leven', { a: ago(data.worker.started), b: ago(data.worker.at) }) : data?.worker?.why}</p>
-        {#if !data?.worker?.ok}<p class="dim small">{t('hl.op_container')}: <code>systemctl status homepage-worker</code></p>{/if}
+        {#if !data?.worker?.ok}<p class="dim small">{t(cmds.docker ? 'hl.op_host' : 'hl.op_container')}: <code>{cmds.worker || 'systemctl status homepage-worker'}</code></p>{/if}
       </div>
       {#if data?.nodes?.nodes?.length}
         <!-- Ronde 31 nr. 2: de nodes van het dashboard (een cluster van ClusterForge): versie, sleutel en client secret. -->
@@ -386,7 +388,7 @@
           {#if rx.down_since}<p class="small w">{t('hl.wacht_db', { tijd: ago(rx.down_since), n: num(rx.backlog) })}</p>{/if}
           {#if rx.loss}<p class="small w">{t('hl.loss', { n: num(rx.loss.n), a: ago(rx.loss.since), b: ago(rx.loss.at) })}{LOSS[rx.loss.why] ? ` (${LOSS[rx.loss.why]})` : ''}</p>{/if}
           {#if rx.last_error}<p class="dim small">{t('hl.db_fout', { tijd: ago(rx.last_error.since) })}{rx.last_error.until ? `, ${t('hl.opgelost', { tijd: ago(rx.last_error.until) })}` : ''}: {rx.last_error.error}</p>{/if}
-          {#if !rx.ok}<p class="dim small">{t('hl.op_container')}: <code>systemctl status homepage-syslog</code></p>{/if}
+          {#if !rx.ok}<p class="dim small">{t(cmds.docker ? 'hl.op_host' : 'hl.op_container')}: <code>{cmds.syslog || 'systemctl status homepage-syslog'}</code></p>{/if}
         {/if}
       </div>
       <div class="host lv-{!sc.checked_at ? 'unknown' : sc.stale || sc.verified?.ok === false || rt.status === 'fout' ? 'err' : rt.status === 'overgeslagen' ? 'warn' : 'ok'}">
@@ -404,7 +406,7 @@
         {:else if rt.status === 'overgeslagen'}
           <p class="small w">{t('hl.rt_skip', { tijd: ago(rt.at) })} — {rt.why}</p>
         {:else if sc.checked_at}
-          <p class="dim small">{t('hl.rt_nog')}: <code>systemctl start homepage-backuptest</code></p>
+          <p class="dim small">{t('hl.rt_nog')}: <code>{cmds.backuptest || 'systemctl start homepage-backuptest'}</code></p>
         {/if}
         {#if rtTables.length}
           <details class="small tbls"><summary class="dim">{rt.dump} · {t('hl.tabellen', { n: rtTables.length })}{rt.timescaledb ? ` · TimescaleDB ${rt.timescaledb}` : ''}{rt.postgresql ? ` · PostgreSQL ${rt.postgresql}` : ''}</summary>

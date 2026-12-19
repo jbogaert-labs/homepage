@@ -379,7 +379,7 @@ def syslog_items(rx: dict | None, fix: dict) -> list[dict]:
         out.append(item("syslog", "warn", "homepage", "De syslog-ontvanger draait niet",
                         f"{rx['why'][:1].upper()}{rx['why'][1:]}. Zonder ontvanger komen er geen logregels binnen en "
                         "werken de meldingsregels niet. Draait hij wel, dan kan hij misschien niet in de database "
-                        "schrijven (schijf vol?). In de container: systemctl status homepage-syslog.", fix))
+                        f"schrijven (schijf vol?). Kijk na: {sc.commands()['syslog']}.", fix))
     loss = rx.get("loss")
     if loss:
         n = loss["n"]
@@ -398,7 +398,7 @@ async def homepage(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     if not worker["ok"]:
         out.append(item("worker", "err", "homepage", "De worker van het dashboard draait niet",
                         f"Zonder worker geen checks, meldingen of back-ups: {worker['why']}. "
-                        "In de container: systemctl status homepage-worker.", fix))
+                        f"Kijk na: {sc.commands()['worker']}.", fix))
     hourly = await rollup.lag(db, now)
     # Nieuwe code gebouwd, maar API of worker niet herstart (codeversie.py): nieuwe knoppen geven 404 en fixes in de
     # backend werken nog niet.
@@ -479,7 +479,7 @@ def _restore(r: dict, now: datetime, fix: dict) -> list[dict]:
         return [item("selfrestore", "err", "homepage", "De back-up van het dashboard lukt niet terug te zetten",
                      f"{r.get('dump') or 'De nieuwste dump'}: {r.get('why') or 'onbekende fout'}. " +
                      (f"Wat pg_restore schreef, staat in {sc.RESTORE_LOG} bij de back-ups. " if r.get("log") else "") +
-                     f"Opnieuw proberen: {sc.RESTORE_RUN}.", fix,
+                     f"Opnieuw proberen: {sc.commands()['backuptest']}.", fix,
                      sig=r.get("at"), since=r.get("at"))]
     since = r.get("last_ok") or r.get("missing_since")
     days = (now - _aware(datetime.fromisoformat(since))).days if since else 0
@@ -487,8 +487,8 @@ def _restore(r: dict, now: datetime, fix: dict) -> list[dict]:
         skipped = f"De laatste keer overgeslagen: {r.get('why')}. " if r.get("status") == "overgeslagen" else ""
         return [item("selfrestore", "warn", "homepage",
                      f"De back-up van het dashboard is al {_days(days)} niet op een testdatabase teruggezet",
-                     f"{skipped}Dat gebeurt elke 1e van de maand om 04:15 (homepage-backuptest.timer). Op de "
-                     f"container: {sc.RESTORE_RUN}", fix, sig=since)]
+                     f"{skipped}Dat gebeurt elke 1e van de maand om 04:15. Nu testen: {sc.commands()['backuptest']}",
+                     fix, sig=since)]
     if r.get("status") == "overgeslagen":
         return [item("selfrestore", "warn", "homepage", "Test van de back-up van het dashboard overgeslagen",
                      str(r.get("why") or ""), fix, sig=r.get("at"))]
