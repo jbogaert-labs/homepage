@@ -794,9 +794,7 @@ def vertaal(bl: list[tuple]) -> list[tuple]:
     out = []
     for b in bl:
         kind = b[0]
-        if kind in ("h1", "h2", "h3"):
-            out.append((kind, t(b[1]), *b[2:]))
-        elif kind in ("p", "meta"):
+        if kind in ("h1", "h2", "h3", "p", "meta"):
             out.append((kind, t(b[1]), *b[2:]))
         elif kind in ("ul", "ol"):
             out.append((kind, [t(i) for i in b[1]], *b[2:]))

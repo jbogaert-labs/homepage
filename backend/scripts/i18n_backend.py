@@ -101,7 +101,7 @@ def main() -> int:
     print(f"{len(code)} teksten in de code, {len(code) - len(weg)} in {a.taal}.json, {len(weg)} niet "
           f"(commando's, scripts en namen horen er niet in).")
     if a.nieuw:
-        Path(a.nieuw).write_text(json.dumps({k: "" for k in weg}, ensure_ascii=False, indent=1), encoding="utf-8")
+        Path(a.nieuw).write_text(json.dumps(dict.fromkeys(weg, ""), ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"→ {a.nieuw}")
     return 1 if fout else 0
 

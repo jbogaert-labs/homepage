@@ -28,7 +28,7 @@ passwords cannot be decrypted).
 The nightly timers do not run in Docker. Back up the database and the config volume yourself, for example from cron:
 
 ```bash
-cd ~/homepage
+cd /opt/homepage    # Windows: cd $env:USERPROFILE\homepage (or your HOMEPAGE_DIR)
 docker compose exec -T db pg_dump -U homepage -Fc homepage > homepage-$(date +%F).dump
 docker compose cp api:/etc/homepage/secret.key ./secret.key   # once, keep it somewhere safe
 ```

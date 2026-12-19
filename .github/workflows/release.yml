@@ -1,6 +1,7 @@
 # Runs in the public repository when a release is published in the GitHub web interface (Releases → Draft a new
 # release → choose the tag → Publish). No workflow here creates a release.
-# - check: the release has notes (docs/releases/vX.Y.Z.md or "## [X.Y.Z]" in CHANGELOG.md) without internal addresses
+# - check: the release has notes (docs/releases/vX.Y.Z.md or "## [X.Y.Z]" in CHANGELOG.md) without internal addresses,
+#   and the backend passes ruff check
 # - image: ghcr.io/jbogaert-labs/homepage (API) and homepage-web (nginx + frontend), amd64 and arm64
 # - docs: docs/ + mkdocs.yml to GitHub Pages (https://docs.jbogaert.be/homepage/)
 name: release
@@ -42,6 +43,14 @@ jobs:
             echo "::error::internal addresses in the release notes"
             exit 1
           fi
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: lint (ruff, the version pinned in requirements-dev.lock)
+        working-directory: backend
+        run: |
+          pip install "$(grep -E '^ruff==' requirements-dev.lock)"
+          ruff check .
 
   image:
     needs: check
@@ -71,7 +80,10 @@ jobs:
         id: meta
         with:
           images: ${{ steps.name.outputs.image }}
+          # Both 0.10.1 and v0.10.1: the semver pattern drops the v, while the docs, env.example and the app
+          # (About & updates) tell you to pin HOMEPAGE_VERSION to the tag with the v.
           tags: |
+            type=raw,value=${{ github.event.release.tag_name }}
             type=semver,pattern={{version}},value=${{ github.event.release.tag_name }}
             type=semver,pattern={{major}}.{{minor}},value=${{ github.event.release.tag_name }}
             type=semver,pattern={{major}},value=${{ github.event.release.tag_name }},enable=${{ !startsWith(github.event.release.tag_name, 'v0.') }}

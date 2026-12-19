@@ -841,7 +841,7 @@
         <button class="btn" onclick={() => save()} disabled={editor.saving || editor.text === editor.orig}>{editor.saving ? `${t('alg.bewaren')}…` : `${t('alg.bewaren')} (Ctrl+S)`}</button>
       {/if}
       {#if !info && phase === 'fout'}
-        <button class="btn alt" onclick={reconnectEditor}>Opnieuw verbinden</button>
+        <button class="btn alt" onclick={reconnectEditor}>{t('term.opnieuw')}</button>
       {/if}
       <button class="btn alt" onclick={closeEditor}>{t('alg.sluiten')}</button>
       <span class="hint end">{editor.mixed ? `${t('fs.gemengd', { x: editor.eol === 'crlf' ? 'CRLF' : 'LF' })} · ` : editor.eol === 'crlf' ? `${t('fs.crlf')} · ` : ''}{bytes(editor.size)}{editor.text !== editor.orig ? ` · ${t('fs.niet_bewaard')}` : ''}</span>
