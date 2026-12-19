@@ -14,6 +14,10 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-19
+
+Release notes: [docs/releases/v0.10.2.md](docs/releases/v0.10.2.md).
+
 ### Fixed
 - Very long alert texts (from a webhook, a syslog line or a service's error message) could keep the API and the worker
   busy for seconds to minutes on installations that are not in Dutch. Translation of backend text is now bounded, and
@@ -147,7 +151,8 @@ lists below are what changed while preparing the public release.
 - Unsafe API requests that a browser marks as `Sec-Fetch-Site: cross-site` are refused, on top of the existing
   custom-header check.
 
-[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/jbogaert-labs/homepage/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/jbogaert-labs/homepage/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/jbogaert-labs/homepage/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/jbogaert-labs/homepage/releases/tag/v0.9.0
