@@ -8,7 +8,7 @@
   import NpmRoutes from './NpmRoutes.svelte'
   import ClusterForgeImport from './ClusterForgeImport.svelte'
   import ClusterForgeBeheer from './ClusterForgeBeheer.svelte'
-  import { t } from './i18n.js'
+  import { t, tHtml } from './i18n.js'
 
   // Gegevens en acties van de integratie in het mini dashboard.
   let { service, groups = [], onchanged } = $props()
@@ -98,7 +98,7 @@
     {:else}
       {#if pending}
         <form class="reauth" onsubmit={confirmCode}>
-          <span>{@html t('integ.bevestig', { x: pending.label })}</span>
+          <span>{@html tHtml('integ.bevestig', { x: pending.label })}</span>
           <!-- svelte-ignore a11y_autofocus -->
           <input bind:value={code} inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" autofocus />
           <button class="mini">{t('integ.bevestig_k')}</button>

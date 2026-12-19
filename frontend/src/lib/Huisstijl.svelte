@@ -54,7 +54,7 @@
       msg = ok
     } catch (e) { error = e.message } finally { busy = false }
   }
-  const save = () => run(() => api('/huisstijl', { method: 'PUT', body: { accent, titel: titel.trim() } }), 'Opgeslagen.')
+  const save = () => run(() => api('/huisstijl', { method: 'PUT', body: { accent, titel: titel.trim() } }), t('wg.opgeslagen'))
   const reset = () => run(() => api('/huisstijl', { method: 'PUT', body: { accent: null, titel: titel.trim() } }), 'Terug naar de gewone kleur.')
   const upload = (f) => run(async () => api('/huisstijl/logo', { method: 'POST', body: await shrink(f, 512, 500_000) }))
   const fetchUrl = () => run(() => api('/huisstijl/logo/url', { method: 'POST', body: { url: url.trim() } }))

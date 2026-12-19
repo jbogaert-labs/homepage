@@ -2,7 +2,7 @@
   import { onMount, untrack } from 'svelte'
   import { api } from './api.js'
   import { ask } from './dialog.svelte.js'
-  import { dateLocale, t } from './i18n.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Apparaten op het netwerk (ARP en DHCP van OPNsense). Onbekende staan bovenaan; geef ze een naam.
   let data = $state(null)
@@ -48,7 +48,7 @@
 
 {#if error}<p class="err">{error}</p>{/if}
 <div class="top">
-  {#if data}<span class="sum">{@html t('devices.online', { n: data.summary.online, totaal: data.summary.total })}
+  {#if data}<span class="sum">{@html tHtml('devices.online', { n: data.summary.online, totaal: data.summary.total })}
     {#if data.summary.unknown}<span class="w">· {t('devices.zonder_naam', { n: data.summary.unknown })}</span>{/if}</span>{/if}
   <input class="q" bind:value={q} placeholder={t('devices.zoeken')} />
   <button class="mini" disabled={busy === 'refresh'} onclick={refresh}>{busy === 'refresh' ? t('alg.bezig') : t('devices.ophalen')}</button>

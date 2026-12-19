@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api, poll } from './api.js'
-  import { dateLocale, t } from './i18n.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Checks rechtstreeks naar de server achter NPM (zonder DNS): per tegel hoe de check loopt, aan/uit, firewall.
   let data = $state(null)
@@ -67,7 +67,7 @@
   {#each data.errors as e}<p class="err">NPM: {e}</p>{/each}
   {#if data.enabled}
     <p class="sum">
-      {@html t('routes.tellers', { direct: data.counts.direct, npm: data.counts.npm, naam: data.counts.naam, wnpm: data.counts.npm ? 'warnc' : '', wnaam: data.counts.naam ? 'warnc' : '' })}
+      {@html tHtml('routes.tellers', { direct: data.counts.direct, npm: data.counts.npm, naam: data.counts.naam, wnpm: data.counts.npm ? 'warnc' : '', wnaam: data.counts.naam ? 'warnc' : '' })}
       {#if !data.at}{t('routes.zo_opgehaald')}{/if}
     </p>
     {#if walled.length}

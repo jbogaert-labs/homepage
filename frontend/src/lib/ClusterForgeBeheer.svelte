@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import { ask } from './dialog.svelte.js'
-  import { dateLocale, t } from './i18n.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // ClusterForge beheert een deel van het dashboard: een groep per cluster, een tegel per cluster en per node.
   let { service, onchanged } = $props()
@@ -76,7 +76,7 @@
 
 {#if st}
   <p class="hint">{t('cfb.uitleg', { min: Math.round(st.every / 60) })}</p>
-  {#if other}<p class="hint">{@html t('cfb.bron', { naam: other.name })}</p>{/if}
+  {#if other}<p class="hint">{@html tHtml('cfb.bron', { naam: other.name })}</p>{/if}
   <div class="row">
     <label class="lbl" for="cfb-page">{t('cfb.pagina')}</label>
     <select id="cfb-page" bind:value={pageId} disabled={busy}>

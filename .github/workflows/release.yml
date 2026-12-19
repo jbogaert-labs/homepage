@@ -39,7 +39,9 @@ jobs:
               on { print }' CHANGELOG.md > notes.md
           fi
           [ -s notes.md ] || { echo "::error::no release notes for $TAG (docs/releases/$TAG.md or CHANGELOG.md)"; exit 1; }
-          if grep -nE '(^|[^0-9])(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}' notes.md; then
+          # Ook 100.64.0.0/10 (Tailscale, CGNAT), IPv6 ULA en interne namen.
+          if grep -nE '(^|[^0-9])(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01])|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\.[0-9]{1,3}\.[0-9]{1,3}' notes.md \
+             || grep -niE '(^|[^0-9a-z:])f[cd][0-9a-f]{2}:[0-9a-f:]+|\.(lan|home\.arpa|internal|localdomain)\b' notes.md; then
             echo "::error::internal addresses in the release notes"
             exit 1
           fi
@@ -108,6 +110,7 @@ jobs:
           build-args: |
             VERSION=${{ github.event.release.tag_name }}
             COMMIT=${{ github.sha }}
+            REPO=${{ github.repository }}
             BUILD_DATE=${{ steps.datum.outputs.datum }}
           cache-from: type=gha,scope=${{ matrix.target }}
           cache-to: type=gha,mode=max,scope=${{ matrix.target }}

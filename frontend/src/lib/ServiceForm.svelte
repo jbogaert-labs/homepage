@@ -193,7 +193,7 @@
   }
   const proefText = (p) => p.ok
     ? `✓ werkt${p.latency_ms != null ? ` (${Math.round(p.latency_ms)} ms)` : ''}${p.status_code ? ` · HTTP ${p.status_code}` : ''}${p.cert_expires ? ` · certificaat tot ${new Date(p.cert_expires).toLocaleDateString(dateLocale())}` : ''}${p.note ? ` · ${p.note}` : ''}`
-    : `✕ ${p.error || 'mislukt'}`
+    : `✕ ${p.error || t('rb.mislukt')}`
 
   let hookTest = $state(null)
   async function testWebhook() {

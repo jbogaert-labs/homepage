@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
-  import { dateLocale, t } from './i18n.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Instellingen → Meldingen (ntfy), plugin ntfy, volgens het centrale meldingsysteem (8/12): alleen de eigen meldingen
   // van de homepage (beveiliging, API-sleutels, tokens), elk als probleem met een vaste ID en een "Opgelost". Diensten
@@ -70,7 +70,7 @@
     <label class="chk"><input type="checkbox" bind:checked={cfg.aan} /> {t('ntfy.gebruiken')}</label>
 
     {#if cfg.bron === 'clusterforge'}
-      <p class="good small">{@html t('ntfy.via_cf', { url: cfg.url, topic: cfg.topic })}</p>
+      <p class="good small">{@html tHtml('ntfy.via_cf', { url: cfg.url, topic: cfg.topic })}</p>
     {:else}
       <label class="lbl" for="nt-url">server</label>
       <input id="nt-url" type="url" placeholder="http://192.168.40.11" bind:value={cfg.url} />

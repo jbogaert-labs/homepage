@@ -22,6 +22,12 @@ export function translate(dict, fallback, key, vars) {
 }
 
 export const t = (key, vars) => translate(state.dict, state.fallback, key, vars)
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+/** Tekst veilig in HTML: < > & " ' als entiteit. */
+export const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ESC[c])
+/** Voor {@html}: de vertaling mag opmaak bevatten, de variabelen (namen, adressen, paden) worden ge-escaped. */
+export const tHtml = (key, vars) =>
+  t(key, vars && Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, escHtml(v)])))
 /** Voor de tests (node --test, zonder Vite): een woordenboek rechtstreeks zetten. */
 export function useDict(code, dict, fallback = {}) { Object.assign(state, { lang: code, dict, fallback }) }
 export const lang = () => state.lang

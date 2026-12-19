@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api } from './api.js'
-  import { dateLocale, t } from './i18n.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // net → firewall: welk slot er voor het dashboard staat (Cloudflare Access of Authentik), en welke IP's en poorten
   // het dashboard echt gebruikt, voor een strakke regel tussen de VLAN's in OPNsense.
@@ -50,13 +50,13 @@
     <p>{t('fw.zonder', { tijd: when(last.ts), ip: last.ip + (last.country ? ` · ${last.country}` : '') })} {bare ? t('fw.zonder_bare') : t('fw.zonder_login')}</p>
   {/if}
   {#if !last?.access}
-    <p class="hint">{@html t('fw.zet_slot', { x: bare ? t('fw.niet_bij') : t('fw.niet_zien') })}</p>
+    <p class="hint">{@html tHtml('fw.zet_slot', { x: bare ? t('fw.niet_bij') : t('fw.niet_zien') })}</p>
   {/if}
 </section>
 
 {#if data}
   <h3>{t('fw.gebruikt')}</h3>
-  <p class="hint">{@html t('fw.uitleg', { ip: data.own_ip ? ` (${data.own_ip})` : '' })}</p>
+  <p class="hint">{@html tHtml('fw.uitleg', { ip: data.own_ip ? ` (${data.own_ip})` : '' })}</p>
   <div class="scroll">
     <table class="tbl">
       <thead><tr><th>{t('fw.doel')}</th><th>{t('devices.poorten')}</th><th>{t('fw.door')}</th></tr></thead>

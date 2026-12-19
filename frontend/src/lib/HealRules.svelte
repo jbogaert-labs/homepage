@@ -3,7 +3,7 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import ProefPlan from './ProefPlan.svelte'
-  import { dateLocale, t } from './i18n.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Zelfherstel voor één service: "als hij N checks na elkaar down is, voer deze actie uit", met een limiet per uur.
   // "proef" toont wat een regel zou doen (welke machine, welke call of welk commando), zonder iets uit te voeren.
@@ -112,7 +112,7 @@
     <div class="rule" class:off={!r.enabled}>
       <span class="what">
         {#if r.dry_run}<span class="tag" title={t('heal.proef_t')}>{t('proef.tag')}</span>{/if}
-        {@html t('heal.als', { n: r.after, regel: r.describe, max: r.max_per_hour })}
+        {@html tHtml('heal.als', { n: r.after, regel: r.describe, max: r.max_per_hour })}
       </span>
       {#if r.last_at}<small class="res" class:e={bad(r.last_result)}>
         {t('hooks.laatst', { tijd: when(r.last_at) })}: {r.last_result}</small>{/if}

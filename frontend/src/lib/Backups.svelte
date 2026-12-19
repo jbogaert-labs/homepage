@@ -6,7 +6,7 @@
   import CopyCmd from './CopyCmd.svelte'
   import { ask } from './dialog.svelte.js'
   import ProefPlan from './ProefPlan.svelte'
-  import { t } from './i18n.js'
+  import { t, tHtml } from './i18n.js'
 
   // Back-updekking per VM/CT (job, kopieën per PBS, nieuwste, hersteltest) en een sync tussen twee PBS'en.
   let { onfix } = $props()
@@ -170,9 +170,9 @@
     {#if checked}
       {#each checked.notes as n}<p class="note" class:w={checked.level === 'warn'} class:e={checked.level === 'err'}>{n}</p>{/each}
       <ol class="steps">
-        <li>{@html t('bk.stap1', { bron: checked.source })}
+        <li>{@html tHtml('bk.stap1', { bron: checked.source })}
           {#each checked.commands.source as cmd}<CopyCmd {cmd} />{/each}</li>
-        <li>{@html t('bk.stap2', { doel: checked.target, bron: checked.source })}
+        <li>{@html tHtml('bk.stap2', { doel: checked.target, bron: checked.source })}
           {#each checked.commands.target as cmd}<CopyCmd {cmd} />{/each}</li>
         <li>{t('bk.stap3', { doel: checked.target })}</li>
       </ol>

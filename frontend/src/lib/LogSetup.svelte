@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
-  import { t } from './i18n.js'
+  import { t, tHtml } from './i18n.js'
 
   // Machines hun logs laten doorsturen: automatisch via een SSH-host, of het script zelf plakken.
   let { onclose } = $props()
@@ -45,7 +45,7 @@
 
 <Modal title="rsyslog --forward" {onclose} wide>
   {#if setup}
-    <p class="hint">{@html t('logsetup.luistert', { doel: setup.target || '?', poort: setup.port, allow: setup.allow })}</p>
+    <p class="hint">{@html tHtml('logsetup.luistert', { doel: setup.target || '?', poort: setup.port, allow: setup.allow })}</p>
     {#if !setup.target}
       <p class="err">{@html t('logsetup.geen_doel')}</p>
     {/if}
