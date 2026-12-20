@@ -25,6 +25,7 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 - Dutch interface: the save confirmation says "Opgeslagen." everywhere (it was "Bewaard." in some windows).
 
 ### Fixed
+- Cron jobs → run now: a WebSocket message that was not a JSON object stopped the running job.
 - Runbooks on a cluster: a run is executed by the API of one node, but every other node saw it as "not running in this
   process" and marked it *interrupted* as soon as you opened the runbook list through that node, while it kept running.
   Runs now record their node (migration 0042). Other nodes leave a running run alone until it has run longer than its
@@ -46,6 +47,11 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   from the message themselves.
 
 ### Security
+- Cron jobs: the scanner no longer stores the content of the scripts that jobs call (it read up to 20,000 characters
+  as root, often with passwords and tokens in them, and returned it in the job details). It only keeps the path and
+  finds the targets in memory; migration 0043 removes the stored content from existing jobs.
+- Cron jobs → live log: needs a real sign-in with a fresh 2FA code like the terminal, only follows machines from the
+  last scan, at most 2 at a time per user and 10 in total, for at most one hour.
 - rsyslog rollout: the script was written to the fixed path `/tmp/hp-rsyslog.sh` and then run as root, on a Proxmox
   node also in every container. Another user who created that file first had their own commands run as root. The
   script now stays in a shell variable; the manual command uses a private `mktemp -d` directory. The cron wrapper

@@ -319,6 +319,9 @@ async def test_scan_store_alerts_and_api(authed):
     assert jobs["sync.sh"]["last_status"] == "gestart" and jobs["sync.sh"]["when"] == "elke dag om 04:00"
     # Het script dat de job aanroept is gelezen: het doel staat erin.
     assert jobs["sync.sh"]["targets"][0]["ref"] == "gdrive" and jobs["sync.sh"]["script_path"] == "/root/sync.sh"
+    # Maar de inhoud wordt niet bewaard en niet teruggegeven (security review HP-03).
+    detail = (await authed.get(f"/api/cron/jobs/{jobs['sync.sh']['id']}")).json()
+    assert "script" not in detail["extra"] and "sync /data gdrive:backup" not in json.dumps(detail)
     assert jobs["back-up naar pbs-pi"]["target"] == "pve:thuis"
     assert jobs["garbage collection main"]["last_status"] == "fout"
     assert r["summary"]["fout"] == 2

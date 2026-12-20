@@ -15,7 +15,6 @@
   let busy = $state(false)
   let alias = $state('')
   let openRun = $state(null)
-  let showScript = $state(false)
   let live = $state(null) // { out, running, code, s }
   let liveEl = $state()
   let ws
@@ -123,8 +122,7 @@
 
     <pre class="cmd">{job.command}</pre>
     {#if job.script_path}
-      <button class="mini" onclick={() => (showScript = !showScript)}>{showScript ? '▾' : '▸'} script {job.script_path}</button>
-      {#if showScript}<pre class="cmd script">{job.extra?.script}</pre>{/if}
+      <span class="hint small">script {job.script_path}</span>
     {/if}
 
     <div class="row acts">
@@ -192,7 +190,6 @@
   .to small { color: var(--dim) }
   .cmd { margin: 12px 0 8px; padding: 10px 12px; background: #0c0c0c; border: 1px solid var(--line); border-radius: 8px;
          white-space: pre-wrap; word-break: break-all; font-size: 12px; color: var(--text) }
-  .script { max-height: 300px; overflow: auto; color: #bbb }
   .acts { margin: 12px 0 4px }
   .small { font-size: 12px; margin-top: 6px }
   .live { margin: 10px 0; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden }

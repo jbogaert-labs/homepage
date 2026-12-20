@@ -294,8 +294,12 @@ async def run_now(ws: WebSocket, job_id: int, db: AsyncSession = Depends(get_db)
                     msg = await ws.receive()
                     if msg["type"] == "websocket.disconnect":
                         return "weg"
-                    if msg.get("text") and json.loads(msg["text"]).get("t") == "stop":
-                        return "stop"
+                    # Een frame dat geen JSON-object is, negeren: anders brak de taak af en werd de job gestopt.
+                    try:
+                        if msg.get("text") and json.loads(msg["text"]).get("t") == "stop":
+                            return "stop"
+                    except (ValueError, AttributeError):
+                        continue
 
             t1, t2, t3 = asyncio.create_task(pump()), asyncio.create_task(stop()), asyncio.create_task(watch_session(ws, db, "terminal"))
             done, pending = await asyncio.wait({t1, t2, t3}, timeout=RUN_TIMEOUT, return_when=asyncio.FIRST_COMPLETED)
@@ -323,6 +327,11 @@ async def run_now(ws: WebSocket, job_id: int, db: AsyncSession = Depends(get_db)
         await ws.close()
 
 
+# Live meekijken: hoogstens zoveel tegelijk per gebruiker en in totaal, en hoogstens zo lang (security review HP-07).
+TAIL_PER_USER, TAIL_TOTAL, TAIL_TIMEOUT = 2, 10, 3600
+_tails: dict[int, int] = {}
+
+
 def _tail_script(units: list[str]) -> str:
     match = "SYSLOG_IDENTIFIER=CRON SYSLOG_IDENTIFIER=cron SYSLOG_IDENTIFIER=CROND SYSLOG_IDENTIFIER=hp-cron"
     if units:
@@ -336,7 +345,9 @@ def _tail_script(units: list[str]) -> str:
 async def tail(ws: WebSocket, target: str, db: AsyncSession = Depends(get_db)):
     """Live de cronlog van één machine: CRON, de wrapper en de diensten achter de eigen timers."""
     await ws.accept()
-    user, why = await _ws_user(ws, db, reauth=False)
+    # Zoals de terminal: een echte login met een verse 2FA (security review HP-07). De uitvoer van elke bewaakte job
+    # komt hier langs.
+    user, why = await _ws_user(ws, db)
     if user is None:
         await _send(ws, t="error", m=why)
         await ws.close(4401)
@@ -353,12 +364,30 @@ async def tail(ws: WebSocket, target: str, db: AsyncSession = Depends(get_db)):
         await _send(ws, t="error", m="Onbekende machine")
         await ws.close()
         return
+    # Alleen een machine uit de laatste scan: geen willekeurig containernummer op een host.
+    if target not in {t.get("key") for t in (await _state(db)).get("targets") or [] if isinstance(t, dict)}:
+        await _send(ws, t="error", m="Onbekende machine")
+        await ws.close()
+        return
+    if _tails.get(user.id, 0) >= TAIL_PER_USER or sum(_tails.values()) >= TAIL_TOTAL:
+        await _send(ws, t="error", m="Er kijken al te veel vensters live mee: sluit er eerst een")
+        await ws.close()
+        return
     h = await db.get(SshHost, int(parts[1]))
     if h is None:
         await _send(ws, t="error", m="Host niet gevonden")
         await ws.close()
         return
-    vmid = int(parts[3]) if len(parts) == 4 else None
+    _tails[user.id] = _tails.get(user.id, 0) + 1
+    try:
+        await _tail(ws, db, h, target, None if len(parts) == 2 else int(parts[3]))
+    finally:
+        _tails[user.id] -= 1
+        if _tails[user.id] <= 0:
+            _tails.pop(user.id, None)
+
+
+async def _tail(ws: WebSocket, db: AsyncSession, h: SshHost, target: str, vmid: int | None) -> None:
     units = [(j.extra or {}).get("unit") for j in (await db.execute(select(CronJob).where(
         CronJob.target == target, CronJob.kind == "timer", CronJob.system.is_(False),
         CronJob.removed_at.is_(None)))).scalars()]
@@ -381,7 +410,7 @@ async def tail(ws: WebSocket, target: str, db: AsyncSession = Depends(get_db)):
                     pass
 
             t1, t2, t3 = asyncio.create_task(pump()), asyncio.create_task(wait_close()), asyncio.create_task(watch_session(ws, db, "terminal"))
-            _, pending = await asyncio.wait({t1, t2, t3}, timeout=4 * 3600, return_when=asyncio.FIRST_COMPLETED)
+            _, pending = await asyncio.wait({t1, t2, t3}, timeout=TAIL_TIMEOUT, return_when=asyncio.FIRST_COMPLETED)
             for t in pending:
                 t.cancel()
             proc.close()
