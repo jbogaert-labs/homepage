@@ -42,10 +42,12 @@ def test_vaste_instellingen():
     assert kop.index("📖 Documentation") < kop.index("screenshots/dashboard.png")
 
 
-def test_geen_eigen_pages_workflow():
+def test_pages_alleen_bij_een_release():
+    """De docs gaan alleen naar Pages vanuit release.yml (bij een gepubliceerde release), nooit bij elke push."""
     for wf in (ROOT / ".github" / "workflows").glob("*.yml"):
         text = wf.read_text()
-        assert "upload-pages-artifact" not in text and "deploy-pages" not in text, wf.name
+        if wf.name != "release.yml":
+            assert "upload-pages-artifact" not in text and "deploy-pages" not in text, wf.name
 
 
 def test_geen_eigen_adressen():

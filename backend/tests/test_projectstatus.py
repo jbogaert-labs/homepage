@@ -19,7 +19,7 @@ TOKEN = "github_pat_leesrecht0123456789abcdef"
 
 def _pr(nr, title, merged=None, draft=False, created="2026-11-20T10:00:00Z"):
     return {"number": nr, "title": title, "merged_at": merged, "draft": draft, "created_at": created,
-            "user": {"login": "Jonasz1996"}, "html_url": f"https://github.com/x/pull/{nr}"}
+            "user": {"login": "octo-dev"}, "html_url": f"https://github.com/x/pull/{nr}"}
 
 
 class FakeGitHub:
@@ -29,9 +29,9 @@ class FakeGitHub:
         self.run_conclusion = "success"
         self.revoked = False
         self.repos = {
-            "Jonasz1996/homepage": {
+            "octo-dev/homepage": {
                 "release": {"tag_name": "v1.2.0", "name": "1.2.0", "published_at": "2026-11-28T12:00:00Z",
-                            "html_url": "https://github.com/Jonasz1996/homepage/releases/tag/v1.2.0"},
+                            "html_url": "https://github.com/octo-dev/homepage/releases/tag/v1.2.0"},
                 "closed": [_pr(55, "Accountherstel", "2026-11-23T22:00:00Z"), _pr(54, "Gesloten zonder merge"),
                            _pr(56, "Agenda", "2026-11-24T08:00:00Z")],
                 "open": [_pr(57, "Projectstatus"), _pr(58, "Proef", draft=True, created="2026-11-21T10:00:00Z")],
@@ -69,7 +69,7 @@ class FakeGitHub:
             return httpx.Response(200, json=r["deployments"])
         if rest == "deployments/7/statuses":
             return httpx.Response(200, json=[{"state": self.deploy_state, "created_at": "2026-11-28T12:10:00Z",
-                                              "log_url": "https://github.com/Jonasz1996/homepage/actions/runs/1"}])
+                                              "log_url": "https://github.com/octo-dev/homepage/actions/runs/1"}])
         if rest == "actions/runs":
             assert req.url.params["branch"] == "main"
             return httpx.Response(200, json={"workflow_runs": [{
@@ -89,7 +89,7 @@ def gh(monkeypatch):
     ps._CACHE.clear()
 
 
-async def _api(authed, repos="Jonasz1996/homepage, https://github.com/acme/vaultx.git", token=TOKEN, **config) -> int:
+async def _api(authed, repos="octo-dev/homepage, https://github.com/acme/vaultx.git", token=TOKEN, **config) -> int:
     r = await authed.post("/api/apis", json={"name": "GitHub", "category": "Overig", "kind": "projectstatus",
                                              "url": "https://api.github.com", "config": {"repos": repos, **config},
                                              "secrets": {"token": token} if token else {}})
@@ -98,7 +98,7 @@ async def _api(authed, repos="Jonasz1996/homepage, https://github.com/acme/vault
 
 
 async def _tile(authed, g, api) -> int:
-    sid = await _svc(authed, g, "link", "https://github.com/Jonasz1996", name="Projecten")
+    sid = await _svc(authed, g, "link", "https://github.com/octo-dev", name="Projecten")
     assert (await authed.post(f"/api/apis/{api}/tiles", json={"service_ids": [sid]})).json()["changed"] == 1
     return sid
 
@@ -116,10 +116,10 @@ def test_parse_repos():
 
 
 def test_github_url_as_address():
-    i = ProjectStatus("https://github.com/Jonasz1996/homepage", {}, {}, None)
-    assert i.base == "https://api.github.com" and i.repos == ["Jonasz1996/homepage"]
-    i = ProjectStatus("https://github.com/Jonasz1996", {}, {}, None)
-    assert i.owner == "Jonasz1996" and not i.repos
+    i = ProjectStatus("https://github.com/octo-dev/homepage", {}, {}, None)
+    assert i.base == "https://api.github.com" and i.repos == ["octo-dev/homepage"]
+    i = ProjectStatus("https://github.com/octo-dev", {}, {}, None)
+    assert i.owner == "octo-dev" and not i.repos
 
 
 async def test_tile_and_mini_dashboard(authed, gh):
@@ -144,7 +144,7 @@ async def test_tile_and_mini_dashboard(authed, gh):
 
     secs = {s["title"]: s for s in d["sections"]}
     home = secs["repo's"]["rows"][0]
-    assert home[0] == {"v": "Jonasz1996/homepage", "level": None, "href": "https://github.com/Jonasz1996/homepage"}
+    assert home[0] == {"v": "octo-dev/homepage", "level": None, "href": "https://github.com/octo-dev/homepage"}
     assert home[2]["v"].startswith("#56 Agenda")  # de nieuwste merge, niet de gesloten PR zonder merge
     assert home[3] == {"v": "2", "level": "warn"} and home[5] == {"v": "gelukt", "level": "ok"}
     prs = secs["open pull requests"]["rows"]
@@ -159,7 +159,7 @@ async def test_tile_and_mini_dashboard(authed, gh):
 
 async def test_one_repo_tile(authed, gh):
     g = await _group(authed)
-    sid = await _tile(authed, g, await _api(authed, repos="Jonasz1996/homepage", token=""))
+    sid = await _tile(authed, g, await _api(authed, repos="octo-dev/homepage", token=""))
     f = _fields((await authed.get("/api/widgets")).json()[str(sid)])
     assert f["release"]["value"].startswith("v1.2.0 · ")
     assert f["laatste merge"]["value"].startswith("#56 · ")
@@ -178,7 +178,7 @@ async def test_check_red_on_failed_uitrol_and_bad_token(authed, gh):
     fake.deploy_state = "failure"
     ps._CACHE.clear()
     out = await ic.check_api(db, await db.get(Service, sid), {"type": "api"}, http)
-    assert not out.ok and "Jonasz1996/homepage: uitrol production mislukt" in out.error
+    assert not out.ok and "octo-dev/homepage: uitrol production mislukt" in out.error
 
     fake.revoked = True
     ps._CACHE.clear()
@@ -191,7 +191,7 @@ async def test_alert_failed_off_and_unknown_repo(authed, gh):
     fake, http = gh
     fake.run_conclusion = "failure"
     g = await _group(authed)
-    sid = await _tile(authed, g, await _api(authed, repos="acme/vaultx, Jonasz1996/bestaatniet",
+    sid = await _tile(authed, g, await _api(authed, repos="acme/vaultx, octo-dev/bestaatniet",
                                              alert_failed="false"))
     f = _fields((await authed.get("/api/widgets")).json()[str(sid)])
     assert f["vaultx"]["level"] == "err" and "mislukt" in f["vaultx"]["value"]

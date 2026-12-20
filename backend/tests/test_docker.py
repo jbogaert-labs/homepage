@@ -87,8 +87,12 @@ def test_install_sh_shellcheck():
 
 
 def test_ghcr_workflow():
+    """Elke push naar main: images :main en :sha-… naar GHCR. Versietags doet alleen release.yml (bij een release)."""
     wf = yaml.safe_load((ROOT / ".github" / "workflows" / "docker.yml").read_text())
+    assert wf[True] == {"push": {"branches": ["main"]}, "workflow_dispatch": None}
     assert wf["permissions"]["packages"] == "write"
     stappen = wf["jobs"]["image"]["steps"]
+    meta = next(s for s in stappen if s.get("uses", "").startswith("docker/metadata-action"))
+    assert "semver" not in meta["with"]["tags"] and "latest" not in meta["with"]["tags"]
     push = next(s for s in stappen if s.get("uses", "").startswith("docker/build-push-action"))
-    assert "pull_request" in push["with"]["push"]
+    assert push["with"]["push"] is True

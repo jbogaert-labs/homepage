@@ -34,13 +34,24 @@ demo data.
 Run these before you open a pull request:
 
 ```bash
-cd backend && .venv/bin/ruff check .
+cd backend && .venv/bin/ruff check . && .venv/bin/pytest -q    # SQLite by default
 cd frontend && npm test && npm run check
+python3 .github/leakscan.py                                     # no internal addresses, own names or secrets
 pip install -r docs/requirements.txt && mkdocs build --strict    # only when you changed docs/
 ```
 
-`.github/workflows/ci.yml` runs these checks (plus a build of the images) on every push and pull request; a release
-only goes out when `ruff check` passes (see `.github/workflows/release.yml`).
+The backend tests use SQLite unless you point them at PostgreSQL with
+`HOMEPAGE_TEST_DATABASE_URL=postgresql+asyncpg://user:pass@127.0.0.1/homepage_test` (add
+`HOMEPAGE_TEST_SCHEMA=migraties` to build the schema from the migrations). The browser tests live in `e2e/`
+(Playwright); they need a running API with `HOMEPAGE_TAAL=nl` and a fresh database, see the `browser` job in
+`.github/workflows/ci.yml`.
+
+`.github/workflows/ci.yml` runs all of this (plus the nginx rules and a build of the images) on every push and pull
+request; `docker.yml` pushes the `:main` images after a merge, and `release.yml` the versioned images and the docs
+when a release is published.
+
+Test data uses made-up addresses: `192.168.40.x` and the other test networks listed in `.github/leakscan.py`.
+`BACKLOG.md` is the maintainer's working list.
 
 ## Language
 
@@ -54,7 +65,7 @@ only goes out when `ruff check` passes (see `.github/workflows/release.yml`).
   refuses `{@html t('key', { ... })}`.
 - Docs come in pairs: `page.md` (English) and `page.nl.md` (Dutch).
 
-Comments in the code sometimes refer to "ronde N nr. M": those are items from an internal backlog and can be ignored.
+Comments in the code sometimes refer to "ronde N nr. M": those are items from `BACKLOG.md`.
 
 ## Security
 
