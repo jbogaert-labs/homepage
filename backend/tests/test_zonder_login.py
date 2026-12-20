@@ -526,10 +526,13 @@ async def test_namen_overschrijven_de_stand_niet(authed):
 class WS:
     """Een websocket zonder cookie, op een eigen IP en adres."""
 
-    def __init__(self, path: str, ip: str = LAN, host: str = "192.168.50.156", origin: str | None = None):
+    def __init__(self, path: str, ip: str = LAN, host: str = "192.168.50.156", origin: str | None = None,
+                 cookie: str | None = None):
         self.to_app: asyncio.Queue = asyncio.Queue()
         self.from_app: asyncio.Queue = asyncio.Queue()
         headers = [(b"host", host.encode()), (b"origin", (origin or f"http://{host}").encode())]
+        if cookie:
+            headers.append((b"cookie", f"hp_session={cookie}".encode()))
         scope = {"type": "websocket", "path": path, "raw_path": path.encode(), "query_string": b"cols=80&rows=24",
                  "headers": headers, "scheme": "ws", "server": (host, 80), "client": (ip, 5000),
                  "subprotocols": [], "asgi": {"version": "3.0"}}
@@ -582,17 +585,43 @@ async def test_terminal_zonder_cookie(authed, sshd, monkeypatch):  # noqa: F811
 
 
 async def test_cronlog_meekijken_zonder_cookie(authed):
-    """Controleronde 20/12: de live cronlog (SSH met de bewaarde login) hoort bij de terminal. Thuis zonder login mag
-    het; van buitenaf zonder login nooit, ook niet als de terminal daar altijd aan staat."""
+    """De live cronlog (SSH met de bewaarde login, met de uitvoer van elke bewaakte job) vraagt zoals de terminal een
+    echte login met verse 2FA, thuis en van buitenaf (security review HP-07)."""
     await _mode(authed, "overal")
-    ws = WS("/api/cron/ws/tail/ssh:999")
+    assert (await authed.put("/api/outside/features/terminal", json={"mode": "aan"})).status_code == 200
+    for ip in (LAN, WAN):
+        ws = WS("/api/cron/ws/tail/ssh:999", ip=ip)
+        await ws.open()
+        assert await ws.json() == {"t": "error", "m": "reauth_required"}
+        await ws.close()
+
+
+async def test_cronlog_meekijken_alleen_gescande_machines_en_begrensd(authed, monkeypatch):
+    from app.routers import cron as cron_router
+
+    await _mode(authed, "uit")
+    cookie = authed.cookies.get("hp_session").strip('"')
+    agen, db = await _db()
+    from app.cron.scan import STATE_KEY
+
+    st = await ensure_state(db, STATE_KEY, {})
+    st.value = {"targets": [{"key": "ssh:999", "name": "pve"}]}
+    await db.commit()
+    await agen.aclose()
+    # Een containernummer dat de scan niet kent: geweigerd, ook op een bekende host.
+    ws = WS("/api/cron/ws/tail/ssh:999:ct:4242", cookie=cookie)
+    await ws.open()
+    assert await ws.json() == {"t": "error", "m": "Onbekende machine"}
+    await ws.close()
+    ws = WS("/api/cron/ws/tail/ssh:999", cookie=cookie)
     await ws.open()
     assert await ws.json() == {"t": "error", "m": "Host niet gevonden"}
     await ws.close()
-    assert (await authed.put("/api/outside/features/terminal", json={"mode": "aan"})).status_code == 200
-    ws = WS("/api/cron/ws/tail/ssh:999", ip=WAN)
+    # Te veel tegelijk open: geweigerd.
+    monkeypatch.setattr(cron_router, "_tails", dict.fromkeys(range(100, 110), 1))
+    ws = WS("/api/cron/ws/tail/ssh:999", cookie=cookie)
     await ws.open()
-    assert await ws.json() == {"t": "error", "m": "buiten:terminal"}
+    assert await ws.json() == {"t": "error", "m": "Er kijken al te veel vensters live mee: sluit er eerst een"}
     await ws.close()
 
 

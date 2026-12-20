@@ -95,9 +95,11 @@ async def scan_host(h: SshHost, login: Login, skip_cts: set[int]) -> list[dict]:
                     texts = [(p, t) for p, t in scripts.items() if p in j["command"] or
                              any(p.endswith("/" + s) for s in j.get("extra", {}).get("scripts", []))]
                     if texts:
+                        # Alleen in het geheugen, om doelen te vinden: de inhoud niet bewaren (daar staan vaak wachtwoorden
+                        # en tokens in, security review HP-03), alleen het pad.
                         j["extra"]["script_path"] = texts[0][0]
-                        j["extra"]["script"] = "\n".join(t for _, t in texts)[:20000]
-                        j["targets"] = links.extract(j)
+                        j["targets"] = links.extract(
+                            {**j, "extra": {**j["extra"], "script": "\n".join(t for _, t in texts)[:20000]}})
             return machines
     except SshFail as e:
         return [_machine(base, h.name, h, error=str(e))]
