@@ -19,6 +19,7 @@ from .. import outside
 from ..db import ensure_state, get_db
 from ..deps import audit, current_user
 from ..models import Achtergrond, AppState, User
+from ..uitgaand import blocked_message, checked_transport
 
 router = APIRouter(prefix="/api/achtergrond", tags=["weergave"])
 
@@ -144,8 +145,17 @@ async def _check_hop(request: httpx.Request) -> None:
         raise BlockedRedirect("doorverwijzing naar een adres dat niet mag")
 
 
-# Voor elke httpx-client die een adres uit _check_url ophaalt met follow_redirects.
+# Voor elke httpx-client die een adres uit _check_url ophaalt met follow_redirects. Samen met
+# transport=checked_transport(...): de hook weigert een verboden schrijfwijze meteen met een duidelijke fout, het
+# transport controleert wat de naam echt oplevert (HP-05, zie uitgaand.py).
 SAFE_HOOKS = {"request": [_check_hop]}
+
+
+def fetch_failed(e: httpx.HTTPError) -> HTTPException:
+    """Een fout bij het ophalen: een geweigerd adres (ook achter een naam of een doorverwijzing) als 400."""
+    if blocked_message(e):
+        return HTTPException(status.HTTP_400_BAD_REQUEST, "Dat adres kan niet: het wijst naar de container zelf of naar link-local")
+    return HTTPException(status.HTTP_502_BAD_GATEWAY, f"Ophalen lukte niet: {type(e).__name__}")
 
 
 # Het ophalen gaat via de container: van buitenaf hoort dat bij "acties" (anders kan wie het adres kent je LAN
@@ -157,7 +167,7 @@ async def from_url(data: UrlIn, request: Request, user: User = Depends(current_u
     try:
         # verify=False: de achtergrond staat vaak op een LAN-adres met een eigen certificaat; er komt alleen een
         # afbeelding binnen (soort en grootte gecontroleerd).
-        async with httpx.AsyncClient(timeout=15, follow_redirects=True, verify=False,  # noqa: S501
+        async with httpx.AsyncClient(timeout=15, follow_redirects=True, transport=checked_transport(verify=False),
                                      headers={"User-Agent": "homepage-dashboard"}, event_hooks=SAFE_HOOKS) as client:
             async with client.stream("GET", url) as r:
                 if r.status_code >= 400:
@@ -168,7 +178,7 @@ async def from_url(data: UrlIn, request: Request, user: User = Depends(current_u
                     if len(body) > MAX_URL:
                         raise HTTPException(413, "Te groot (meer dan 12 MB)")
     except httpx.HTTPError as e:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Ophalen lukte niet: {type(e).__name__}") from None
+        raise fetch_failed(e) from None
     if not body:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Het adres gaf niets terug")
     return await _store(db, request, user, bytes(body), url[:500])

@@ -33,6 +33,7 @@ from ..db import ensure_state, get_db
 from ..deps import audit, current_user
 from ..models import AppState, User
 from ..security import decrypt, encrypt
+from ..uitgaand import checked_transport
 from .weergave import SAFE_HOOKS, _check_url
 
 router = APIRouter(prefix="/api/zoeken", tags=["zoeken"], dependencies=[plugins.guard("zoeken")])
@@ -408,7 +409,7 @@ async def zoek(q: str = Query(min_length=1, max_length=MAX_Q), pagina: int = Que
     per: dict[str, list[dict]] = {}
     # Geen cookies, geen referrer: elke zoekopdracht staat op zichzelf.
     async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=True, headers={"Accept-Language": cfg["taal"]},
-                                 event_hooks=SAFE_HOOKS) as client:
+                                 transport=checked_transport(), event_hooks=SAFE_HOOKS) as client:
         async def one(b: str, reserve: bool = False):
             t0 = time.perf_counter()
             base = {"bron": b, "naam": NAMEN[b], **({"reserve": True} if reserve else {})}

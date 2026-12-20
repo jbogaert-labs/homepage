@@ -3497,5 +3497,6 @@
  "het gateway-adres van Docker: het echte adres is onbekend (IPv6 of Docker Desktop)": "the gateway address of Docker: the real address is unknown (IPv6 or Docker Desktop)",
  "de reverse proxy gaf het adres van de bezoeker niet door (X-Forwarded-For)": "the reverse proxy did not pass on the address of the visitor (X-Forwarded-For)",
  "Bezig met ophalen…": "Fetching…",
- "Er kijken al te veel vensters live mee: sluit er eerst een": "Too many windows are already following live: close one first"
+ "Er kijken al te veel vensters live mee: sluit er eerst een": "Too many windows are already following live: close one first",
+ "Dat adres kan niet: het wijst naar de container zelf of naar link-local": "That address is not allowed: it points to the container itself or to a link-local address"
 }

@@ -65,6 +65,7 @@ def _mock(monkeypatch, handler):
 
     def fake(*a, **kw):
         kw.pop("verify", None)
+        kw.pop("transport", None)
         return real(*a, transport=httpx.MockTransport(handler), **kw)
     monkeypatch.setattr(thema.httpx, "AsyncClient", fake)
 

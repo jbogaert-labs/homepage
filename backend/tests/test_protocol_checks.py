@@ -292,20 +292,17 @@ async def test_webhook(authed):
 
 
 async def test_webhook_proef(authed, monkeypatch):
-    from app.routers import integrations
     sent = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         sent.append(json.loads(request.content))
         return httpx.Response(200)
-    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    monkeypatch.setattr(integrations.clients, "get", lambda insecure: client)
+    monkeypatch.setattr(checkhooks, "hook_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler)))
     r = await authed.post("/api/checks/webhook-proef", json={"webhook": "https://hooks.example/x", "name": "NAS"})
     assert r.json() == {"ok": True, "error": None}
     assert sent[0]["status"] == "test" and "NAS" in sent[0]["content"]
     r = await authed.post("/api/checks/webhook-proef", json={"webhook": "geen adres"})
     assert r.status_code == 422
-    await client.aclose()
 
 
 async def test_export_zonder_webhook(authed):

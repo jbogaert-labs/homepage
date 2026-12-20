@@ -22,7 +22,8 @@ from .. import outside
 from ..db import ensure_state, get_db
 from ..deps import audit, current_user
 from ..models import AppState, User
-from .weergave import SAFE_HOOKS, _check_url
+from ..uitgaand import checked_transport
+from .weergave import SAFE_HOOKS, _check_url, fetch_failed
 
 router = APIRouter(prefix="/api/thema", tags=["weergave"])
 
@@ -92,7 +93,7 @@ async def fetch(url: str) -> dict[str, str]:
     try:
         # verify=False: cssthema draait vaak op een LAN-adres met een eigen certificaat. Er blijven alleen --alg-*-tokens
         # over (zie parse), dus een vervalst antwoord kan hoogstens kleuren veranderen.
-        async with httpx.AsyncClient(timeout=10, follow_redirects=True, verify=False,  # noqa: S501
+        async with httpx.AsyncClient(timeout=10, follow_redirects=True, transport=checked_transport(verify=False),
                                      headers={"User-Agent": "homepage-dashboard", "Accept": "text/css,*/*;q=0.1"},
                                      event_hooks=SAFE_HOOKS) as client:
             async with client.stream("GET", url) as r:
@@ -105,7 +106,7 @@ async def fetch(url: str) -> dict[str, str]:
                         raise HTTPException(413, "Te groot voor een thema (meer dan 2 MB)")
                 ctype = r.headers.get("content-type", "")
     except httpx.HTTPError as e:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Ophalen lukte niet: {type(e).__name__}") from None
+        raise fetch_failed(e) from None
     if "html" in ctype:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY,
                             "Dat adres gaf een webpagina, geen CSS (een login van NPM of Authentik ervoor?)")
