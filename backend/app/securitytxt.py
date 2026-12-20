@@ -32,7 +32,9 @@ def build(contact: str | None, repo: dict | None, now: datetime | None = None) -
     if not lines:
         return None
     now = now or datetime.now(timezone.utc)
-    lines.append(f"Expires: {(now + timedelta(days=EXPIRES_DAYS)).replace(microsecond=0).isoformat().replace('+00:00', 'Z')}")
+    # Whole days: the file stays the same all day (caches, and two requests a second apart give the same text).
+    expires = (now + timedelta(days=EXPIRES_DAYS)).replace(hour=0, minute=0, second=0, microsecond=0)
+    lines.append(f"Expires: {expires.isoformat().replace('+00:00', 'Z')}")
     if github:
         lines.append(f"Policy: {repo['web']}/security/policy")
     lines.append("Preferred-Languages: en, nl")

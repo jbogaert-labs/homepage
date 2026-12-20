@@ -146,6 +146,14 @@ async def test_security_txt(client, monkeypatch):
     monkeypatch.setattr(overupdates, "git_origin", lambda: None)
     assert (await client.get("/.well-known/security.txt")).status_code == 404
     assert securitytxt.build("javascript:x", None) is None
+    # Expires in whole days: the same text all day long (the comparison above failed when a second ticked over).
+    from datetime import datetime, timezone
+
+    repo = {"web": "https://github.com/owner/homepage"}
+    early = securitytxt.build(None, repo, datetime(2026, 12, 20, 0, 0, 1, tzinfo=timezone.utc))
+    late = securitytxt.build(None, repo, datetime(2026, 12, 20, 23, 59, 59, tzinfo=timezone.utc))
+    assert early == late
+    assert "T00:00:00Z" in early
 
 
 async def test_npm_zonder_xff_in_aandacht(npm, monkeypatch):
