@@ -1,5 +1,6 @@
-# Bij elke push en pull request (review van 0.10.2): dezelfde controles als voor een release, plus de frontendtests,
-# svelte-check, de docs en een build van beide images zonder push. release.yml blijft de release zelf doen.
+# On every push to main and every pull request: lint, the backend tests on PostgreSQL (with and without TimescaleDB)
+# and SQLite, the frontend tests, the browser tests, the docs, the scripts, the nginx rules, a leak scan and a build
+# of both images (without push). docker.yml pushes the :main images; release.yml does the release itself.
 name: ci
 
 on:
@@ -15,21 +16,109 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
+  leakscan:
+    # This repository is public: no internal addresses, own host names or secrets (.github/leakscan.py).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 .github/leakscan.py
+
+  audit:
+    # Known vulnerabilities in the pinned dependencies (PyPI advisory database and npm audit). Dependabot opens the
+    # update; this job makes a new advisory visible on every pull request.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - name: ruff (de versie uit requirements-dev.lock)
-        working-directory: backend
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: pip-audit
         run: |
-          pip install "$(grep -E '^ruff==' requirements-dev.lock)"
-          ruff check .
-      - name: alles compileert
+          pip install -q pip-audit
+          pip-audit --no-deps --disable-pip -r backend/requirements.lock -r backend/requirements-dev.lock
+      - name: npm audit
+        run: |
+          (cd frontend && npm audit --audit-level=high)
+          (cd e2e && npm audit --audit-level=high)
+
+  backend:
+    runs-on: ubuntu-latest
+    # Each Python version with the PostgreSQL of the Debian release that ships it, as install.sh installs them:
+    # Debian 12 has Python 3.11 and PostgreSQL 15, Debian 13 Python 3.13 and PostgreSQL 17. Plain PostgreSQL and
+    # PostgreSQL with TimescaleDB (pinned, so a new release never breaks CI unnoticed). SQLite only on one of them.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {python: "3.11", pg: "15", ts: "2.28.3", sqlite: true}
+          - {python: "3.13", pg: "17", ts: "2.32.1", sqlite: false}
+    services:
+      postgres:
+        image: postgres:${{ matrix.pg }}
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: homepage_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      timescale:
+        image: timescale/timescaledb:${{ matrix.ts }}-pg${{ matrix.pg }}
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: homepage_test
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
         working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: libraries from requirements(-dev).lock
+        run: pip install --no-deps -r requirements-dev.lock && pip check
+      - name: lock complete for pyproject.toml
+        run: |
+          pip install --dry-run --quiet --report /tmp/lock.json ".[dev]"
+          python - <<'PY'
+          import json, sys
+          more = [f"{i['metadata']['name']}=={i['metadata']['version']}" for i in json.load(open("/tmp/lock.json"))["install"]
+                  if i["metadata"]["name"] != "homepage"]
+          sys.exit(f"Not (or with another version) in requirements(-dev).lock: {more}" if more else 0)
+          PY
+      - name: ruff
+        run: ruff check .
+      - name: everything compiles
         run: python -m compileall -q app alembic
+      # pg_dump/pg_restore of the server's version, as in the container: tests/test_backuptest.py runs deploy/ for real.
+      - name: PostgreSQL client ${{ matrix.pg }}
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-${{ matrix.pg }}
+          echo "/usr/lib/postgresql/${{ matrix.pg }}/bin" >> "$GITHUB_PATH"
+      - name: migrations
+        run: alembic upgrade head && alembic check
+        env:
+          HOMEPAGE_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/homepage_test
+      - name: tests (SQLite)
+        if: matrix.sqlite
+        run: pytest -q
+      - name: tests (PostgreSQL ${{ matrix.pg }})
+        run: pytest -q
+        env:
+          HOMEPAGE_TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/homepage_test
+          HOMEPAGE_TEST_PG_CLIENT: verplicht
+      - name: tests (TimescaleDB on PostgreSQL ${{ matrix.pg }}, schema from the migrations)
+        run: pytest -q
+        env:
+          HOMEPAGE_TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5433/homepage_test
+          HOMEPAGE_TEST_SCHEMA: migraties
+          HOMEPAGE_TEST_PG_CLIENT: verplicht
 
   frontend:
     runs-on: ubuntu-latest
@@ -48,6 +137,71 @@ jobs:
       - run: npm run check
       - run: npm run build
 
+  browser:
+    # Pinned to 24.04: Playwright does not install Chromium on ubuntu-latest (26.04) yet.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: timescale/timescaledb:2.32.1-pg17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: homepage
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      HOMEPAGE_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/homepage
+      HOMEPAGE_SECRET_KEY_FILE: /tmp/hp/secret.key
+      HOMEPAGE_SETUP_TOKEN_FILE: /tmp/hp/setup-token
+      HOMEPAGE_SETUP_TOKEN: e2e-setup-token
+      HOMEPAGE_COOKIE_SECURE: "false"
+      # The browser tests look for the Dutch texts; a new installation defaults to English.
+      HOMEPAGE_TAAL: nl
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+      # pg_dump of the server's version (17), for the backup before a factory reset (as in the container).
+      - name: PostgreSQL-client 17
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: start the backend
+        run: |
+          mkdir -p /tmp/hp
+          echo "$HOMEPAGE_SETUP_TOKEN" > /tmp/hp/setup-token
+          pip install -q --no-deps -r backend/requirements.lock
+          python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" > /tmp/hp/secret.key
+          cd backend && alembic upgrade head
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/hp/api.log 2>&1 &
+          for _ in $(seq 30); do curl -fs -o /dev/null http://127.0.0.1:8000/api/ping && break; sleep 1; done
+      - run: npm ci
+        working-directory: frontend
+      - name: browser tests (Playwright)
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: API log
+        if: failure()
+        run: cat /tmp/hp/api.log
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7
+
   docs:
     runs-on: ubuntu-latest
     steps:
@@ -64,9 +218,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: syntax van de scripts
+      - name: script syntax
         run: for f in deploy/*.sh deploy/docker/*.sh docs/install.sh; do bash -n "$f" || exit 1; done
-      - name: shellcheck (fouten)
+      - name: shellcheck (errors)
         run: shellcheck -S error deploy/*.sh deploy/docker/*.sh docs/install.sh
 
   images:
@@ -86,3 +240,109 @@ jobs:
             VERSION=ci
             REPO=${{ github.repository }}
           cache-from: type=gha,scope=${{ matrix.target }}
+
+  nginx:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # The nginx configuration as install.sh fills it in (same sed), in its own directory on port 8080 (https: 8443,
+      # with the certificate from install.sh) in front of a fake API on 18000. Senders on lo: NPM (not a private
+      # address, so only allowed as NPM), a device on the LAN, the container's own LAN address, a public IP and a
+      # public IP in a network install.sh fills in as LAN (HOMEPAGE_LAN_NETS). Who may do what: $homepage_blocked in
+      # nginx-map.conf.
+      - name: nginx configuration and who may reach it directly
+        run: |
+          command -v nginx >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q nginx; }
+          NPM_IP=192.0.2.10 LAN=192.168.40.2 SELF=192.168.40.1 PUB=203.0.113.9 EXTRA=198.51.100.7
+          for a in $NPM_IP $LAN $SELF $PUB $EXTRA; do sudo ip addr replace "$a/32" dev lo; done
+          d=$(mktemp -d) && chmod 755 "$d"
+          mkdir -p "$d/dist" "$d/snippets" "$d/api/api/push" "$d/api/api/hooks" "$d/tmp"
+          echo app > "$d/dist/index.html"
+          for p in healthz outside push/x hooks/x; do echo api > "$d/api/api/$p"; done
+          python3 -m http.server 18000 --bind 127.0.0.1 --directory "$d/api" >/dev/null 2>&1 &
+          for _ in $(seq 50); do curl -fso /dev/null http://127.0.0.1:18000/ && break; sleep 0.1; done
+          # Het certificaat zoals install.sh het maakt.
+          eval "$(sed -n '/^certificaat_past() {/,/^}/p; /^certificaat_zetten() {/,/^}/p; /^certificaat() {/,/^}/p' \
+            deploy/install.sh)"
+          TLS_DIR=$d/ssl TLS_TMPFS=/dev/shm
+          certificaat || { echo "::error::certificaat: $TLS_FOUT"; exit 1; }
+          cat > "$d/nginx.conf" <<EOF
+          pid $d/nginx.pid;
+          error_log $d/error.log;
+          events {}
+          http {
+              access_log off;
+              client_body_temp_path $d/tmp/body;
+              proxy_temp_path $d/tmp/proxy;
+              fastcgi_temp_path $d/tmp/fastcgi;
+              uwsgi_temp_path $d/tmp/uwsgi;
+              scgi_temp_path $d/tmp/scgi;
+              include $d/homepage-map.conf;
+              include $d/homepage.conf;
+          }
+          EOF
+          ngx() { nginx -e "$d/error.log" -p "$d" -c "$d/nginx.conf" "$@"; }
+          start() {  # $1: wat install.sh invult voor __LAN_DICHT__ (0 met HOMEPAGE_LAN_OPEN=1), $2 voor __LAN_NETS__
+            NPM_IP_RE="${NPM_IP//./\\\\.}"
+            sed "s/__NPM_IP_RE__/$NPM_IP_RE/; s/__LAN_DICHT__/$1/; s#__LAN_NETS__#${2:-}#" deploy/nginx-map.conf \
+              > "$d/homepage-map.conf"
+            cp deploy/nginx-headers.conf "$d/snippets/homepage-headers.conf"
+            sed "s/listen 443 /listen 8443 /; s/listen \[::\]:443 /listen [::]:8443 /; s#/etc/ssl/homepage#$d/ssl#" \
+              deploy/nginx-tls.conf > "$d/snippets/homepage-tls.conf"
+            sed "s/__NPM_IP__/$NPM_IP/; s/listen 80 /listen 8080 /; s/listen \[::\]:80 /listen [::]:8080 /;
+              s#127.0.0.1:8000#127.0.0.1:18000#; s#/var/log/nginx/#$d/#; s#/opt/homepage/frontend/dist#$d/dist#;
+              s#/etc/ssl/homepage#$d/ssl#" deploy/nginx.conf > "$d/homepage.conf"
+            [ -e /proc/net/if_inet6 ] || sed -i '/listen \[::\]/d' "$d/homepage.conf" "$d/snippets/homepage-tls.conf"
+            [ ! -e "$d/nginx.pid" ] || { ngx -s stop; while [ -e "$d/nginx.pid" ]; do sleep 0.1; done; }
+            ngx -t -q
+            ngx
+            for _ in $(seq 50); do curl -so /dev/null "http://$SELF:8080/" && break; sleep 0.1; done
+          }
+          fout=0
+          check() {  # afzender pad verwachte-status [https]; met XFF=adres: de bezoeker die NPM doorgeeft
+            local naar=$SELF got url h=()
+            [ "$1" != 127.0.0.1 ] || naar=127.0.0.1
+            url="http://$naar:8080$2"
+            [ -z "${4:-}" ] || url="https://localhost:8443$2"
+            [ -z "${XFF:-}" ] || h=(-H "X-Forwarded-For: $XFF")
+            got=$(curl -s --path-as-is -o "$d/body" -w '%{http_code}' --interface "$1" "${h[@]}" \
+              --cacert "$d/ssl/homepage-ca.crt" --resolve "localhost:8443:$naar" "$url")
+            echo "van $1 naar $2${4:+ (https)}: $got"
+            if [ "$got" != "$3" ]; then echo "::error::van $1 naar $2${4:+ (https)}: $got, verwacht $3"; fout=1; fi
+          }
+          start 1 "198.51.100.0/24 lan; 2001:db8:1::/48 lan; "
+          for p in / /api/outside /api/healthz /api/push/x; do
+            check 127.0.0.1 "$p" 200; check "$NPM_IP" "$p" 200; check "$SELF" "$p" 200
+          done
+          for p in /api/healthz /api/push/x /api/hooks/x /api/healthz?x=1; do check "$LAN" "$p" 200; done
+          # Ronde 6 nr. 10: het dashboard nooit in zoekmachines, /status alleen als je het aanzet (meta-tag op de pagina).
+          check 127.0.0.1 /status 200
+          robots() { curl -s -D - -o /dev/null "http://127.0.0.1:8080$1" | tr -d '\r' | grep -i '^x-robots-tag:' || true; }
+          [ -n "$(robots /)" ] || { echo "::error::/ zonder X-Robots-Tag"; fout=1; }
+          [ -n "$(robots /?aanmelden=1)" ] || { echo "::error::/?aanmelden=1 zonder X-Robots-Tag"; fout=1; }
+          [ -z "$(robots /status)" ] || { echo "::error::/status met X-Robots-Tag"; fout=1; }
+          for p in / /index.html /api/outside /api/healthz/ /api/push/../outside /api/push/%2e%2e/outside //api/outside; do
+            check "$LAN" "$p" 403
+          done
+          check "$LAN" / 403
+          for w in HOMEPAGE_LAN_OPEN HOMEPAGE_NPM_IP HOMEPAGE_LAN_NETS "kwam van $LAN"; do
+            grep -q "$w" "$d/body" || { echo "::error::geen uitleg bij de 403 ($w)"; fout=1; }
+          done
+          for p in / /api/healthz /api/push/x /api/hooks/x; do check "$PUB" "$p" 403; done
+          # https: dezelfde regels, en de CA om te downloaden (alleen thuis: van het LAN via NPM, niet van buitenaf).
+          for p in / /api/outside; do check "$NPM_IP" "$p" 200 https; done
+          XFF=192.168.1.5 check "$NPM_IP" /homepage-ca.crt 200 https
+          cmp -s "$d/body" "$d/ssl/homepage-ca.crt" || { echo "::error::/homepage-ca.crt is niet de CA"; fout=1; }
+          XFF=203.0.113.9 check "$NPM_IP" /homepage-ca.crt 404 https
+          check "$LAN" /api/healthz 200 https; check "$LAN" /api/outside 403 https; check "$PUB" / 403 https
+          # Een publiek IP in een netwerk dat install.sh als LAN invult: net als het LAN.
+          for p in /api/healthz /api/push/x /api/hooks/x; do check "$EXTRA" "$p" 200; done
+          for p in / /api/outside; do check "$EXTRA" "$p" 403; done
+          # HOMEPAGE_LAN_OPEN=1: het LAN mag alles, een publiek IP nog altijd niets. Zonder extra netwerken is EXTRA
+          # gewoon een publiek IP.
+          start 0
+          for p in / /api/outside /api/healthz; do
+            check "$LAN" "$p" 200; check "$PUB" "$p" 403; check "$EXTRA" "$p" 403
+          done
+          ngx -s stop
+          exit "$fout"

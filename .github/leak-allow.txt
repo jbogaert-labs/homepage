@@ -1,0 +1,9 @@
+# One regular expression per line, matched against "<path>:<line>:<text>" of a hit from .github/leakscan.py.
+# Keep these narrow: never a pattern that would also pass a real LAN address or another host name.
+# The public docs site and the sponsor link
+docs\.jbogaert\.be
+github\.com/sponsors/Jonasz1996
+# Whole private networks written as CIDR (defaults and examples), not single hosts
+(10\.0\.0\.0/8|172\.16\.0\.0/12|192\.168\.0\.0/16|100\.64\.0\.0/10)
+# The made-up example networks of the docs and the code
+(^|[^0-9])192\.168\.(1|40)\.[0-9]{1,3}([^0-9]|$)

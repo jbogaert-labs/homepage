@@ -1,5 +1,4 @@
-# Updates van de afhankelijkheden als pull request (review van 0.10.2). Elke week, gegroepeerd per ecosysteem, zodat
-# het er niet te veel worden.
+# Dependency updates as pull requests: weekly, grouped per ecosystem so there are not too many.
 version: 2
 updates:
   - package-ecosystem: pip
@@ -10,9 +9,17 @@ updates:
     directory: /frontend
     schedule: {interval: weekly}
     groups: {npm: {patterns: ["*"]}}
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule: {interval: weekly}
+    groups: {e2e: {patterns: ["*"]}}
   - package-ecosystem: docker
     directory: /
     schedule: {interval: weekly}
+    # Node only builds the frontend: stay on the LTS line (even majors) instead of every new current release.
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}

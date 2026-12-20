@@ -272,7 +272,6 @@
  "news.titel": "what's new",
  "news.geinstalleerd": "Installed",
  "news.sinds": "since {tijd}",
- "news.alleen_nl": "The per-update change notes below are only available in Dutch. The English release notes are under About & updates and in CHANGELOG.md.",
  "news.zelf_instellen": "set up yourself",
  "news.terugzetten": "Something broken after an update? Run {terug} in the container: it restores the previous version, with the database from just before the update. {diag} gathers what went wrong into one file.",
  "news.gezien": "Got it",
@@ -3102,5 +3101,17 @@
  "over.log_auto": "follow",
  "news.terugzetten_docker": "Something broken after an update? Set HOMEPAGE_VERSION in .env (next to compose.yaml) to the previous version, run docker compose pull && docker compose up -d, and restore the backup from before the update if the database changed (see Backup in the docs). Manage → Crash log shows what went wrong.",
  "push.ha_automatisering": "in an automation",
- "dash.geen_antwoord": "no answer"
+ "dash.geen_antwoord": "no answer",
+ "a11y.hoger": "Move up",
+ "a11y.formaat": "Format",
+ "a11y.aandacht": "Attention",
+ "a11y.verbergen": "Hide",
+ "a11y.verbergen_tot": "Hide until something changes",
+ "a11y.recent": "recent searches",
+ "a11y.vooruit": "Forward (Alt+→)",
+ "a11y.vernieuwen": "Refresh (F5)",
+ "a11y.paginas": "Pages",
+ "a11y.sleep_groep": "Drag group",
+ "a11y.webzoek": "Web search bar",
+ "a11y.certificaat": "certificate"
 }

@@ -10,9 +10,16 @@ All notable changes to this project are documented here. The format follows
 
 Each release is published by hand in the GitHub web interface with `docs/releases/vX.Y.Z.md` (or else its section in
 this file) as notes; `.github/workflows/release.yml` checks them when the release is published. The dashboard shows them under
-*Manage → About & updates*. A detailed per-feature history (in Dutch) is shown in the app under *What's new*.
+*Manage → About & updates*. A detailed per-feature history is shown in the app under *What's new*, in English and Dutch.
 
 ## [Unreleased]
+
+### Changed
+- *What's new* in the app is now bilingual: every entry has its English text, so the English interface no longer
+  shows the per-update notes in Dutch.
+- This repository is now where development happens: the backend and browser tests, the backlog and a leak scan
+  (`.github/leakscan.py`) moved here, and CI runs the full test suite on PostgreSQL, TimescaleDB and SQLite.
+- Syslog: the cooldown for unknown senders is kept per IP and host name, with at most 5 host names per IP.
 
 ## [0.11.0] - 2026-12-19
 
@@ -193,7 +200,8 @@ lists below are what changed while preparing the public release.
 - Unsafe API requests that a browser marks as `Sec-Fetch-Site: cross-site` are refused, on top of the existing
   custom-header check.
 
-[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/jbogaert-labs/homepage/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/jbogaert-labs/homepage/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/jbogaert-labs/homepage/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/jbogaert-labs/homepage/compare/v0.9.0...v0.10.0
