@@ -155,7 +155,7 @@ async def test_storingen_van_de_week(authed):
     await agen.aclose()
 
 
-async def test_feed(authed):
+async def test_feed(authed, monkeypatch):
     """Ronde 4 nr. 5: de storingen en het bericht als Atom-feed. Zelfde regels als de pagina: uit = 404, alleen de
     gekozen tegels met hun naam daar, geen adressen of fouten."""
     import xml.etree.ElementTree as ET
@@ -189,6 +189,12 @@ async def test_feed(authed):
     statuspagina._cache.clear()
     again = ET.fromstring((await anon.get("/api/openbaar/status.atom")).content)
     assert sorted(e.find("a:id", ns).text for e in again.findall("a:entry", ns)) == sorted(ids)
+    # With HOMEPAGE_PUBLIC_URL the links never come from the Host header of the visitor.
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "public_url", "https://status.example.com")
+    r = await anon.get("/api/openbaar/status.atom", headers={"Host": "evil.example"})
+    assert "evil.example" not in r.text and "https://status.example.com/status#" in r.text
     await anon.aclose()
     await agen.aclose()
 

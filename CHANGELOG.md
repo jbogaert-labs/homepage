@@ -39,6 +39,8 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 - Docker images: the app image no longer ships pip (only needed to install), which removes its vendored urllib3 and
   msgpack with known CVEs; the web image installs the latest Alpine security fixes on top of the nginx base. CI now
   scans both built images with Trivy and fails on HIGH or CRITICAL vulnerabilities that have a fix.
+- Status page Atom feed: its links now use `HOMEPAGE_PUBLIC_URL` when it is set, instead of the visitor's `Host`
+  header. With a public `Cache-Control`, a shared cache could otherwise keep a feed with links chosen by someone else.
 - Import from Homarr: a very long icon value could keep the API busy for half a minute (regular expression
   backtracking). The value is now cut to 500 characters before it is matched.
 - GitHub workflows: every action is pinned to a full commit SHA (Dependabot updates the pins), and new CodeQL and

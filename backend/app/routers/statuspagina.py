@@ -266,7 +266,12 @@ def atom(data: dict, base: str) -> str:
 @router.get("/api/openbaar/status.atom", dependencies=[Depends(public_rate)])
 async def public_feed(request: Request, db: AsyncSession = Depends(get_db)):
     data = await _public(db)
-    base = str(request.base_url).rstrip("/")
+    # The links in the feed point to HOMEPAGE_PUBLIC_URL when it is set. Otherwise they come from the Host header,
+    # which a visitor chooses: with a public Cache-Control a shared cache could then keep a feed with someone else's
+    # links. (Security review 20/12.)
+    from .oidc import _base_url
+
+    base = _base_url(request).rstrip("/")
     return Response(atom(data, base), media_type="application/atom+xml; charset=utf-8",
                     headers={"Cache-Control": f"public, max-age={CACHE_S}"})
 
