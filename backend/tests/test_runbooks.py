@@ -181,6 +181,65 @@ async def test_afgelopen_run_wordt_niet_onderbroken(authed):
     assert (await authed.get(f"/api/runbooks/runs/{run_id}")).json()["status"] == "fout"
 
 
+async def test_run_op_een_andere_node(authed, monkeypatch):
+    """Cluster: een run die op een andere node loopt, zet deze node niet op "onderbroken" (dat deed hij elke keer dat
+    je de lijst opende via een andere node), telt mee als "loopt al", en stoppen gaat via de database: die node stopt
+    na de stap die loopt. Pas als ze langer loopt dan haar stappen kunnen duren, is die node weg: onderbroken."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import RunbookRun
+
+    plex, _, _ = await _hosts()
+    rid = (await authed.post("/api/runbooks", json={"name": "Elders", "steps": [
+        {"host_id": plex, "command": "apt-get -y upgrade", "timeout": 600}]})).json()["id"]
+    agen, db = await _db()
+    run = RunbookRun(runbook_id=rid, status="bezig", results=[], node="andere-node")
+    old = RunbookRun(runbook_id=rid, status="bezig", results=[], node="weg-node",
+                     started_at=datetime.now(timezone.utc) - timedelta(hours=2))
+    db.add_all([run, old])
+    await db.commit()
+    run_id, old_id = run.id, old.id
+    await agen.aclose()
+    await authed.get("/api/runbooks")
+    assert (await authed.get(f"/api/runbooks/runs/{run_id}")).json()["status"] == "bezig"
+    assert (await authed.get(f"/api/runbooks/runs/{old_id}")).json()["status"] == "onderbroken"
+    r = await authed.post(f"/api/runbooks/{rid}/run")
+    assert r.status_code == 409 and "loopt al" in r.json()["detail"]
+    assert (await authed.delete(f"/api/runbooks/{rid}")).status_code == 409
+    assert (await authed.post(f"/api/runbooks/runs/{run_id}/stop")).status_code == 200
+    assert (await authed.get(f"/api/runbooks/runs/{run_id}")).json()["status"] == "gestopt"
+    assert (await authed.post(f"/api/runbooks/runs/{old_id}/stop")).status_code == 409
+
+
+async def test_gestopt_vanaf_een_andere_node(authed, monkeypatch):
+    """De node die de run uitvoert, ziet na een stap dat een andere node ze op "gestopt" zette, en stopt."""
+    from sqlalchemy import update
+
+    from app.models import RunbookRun
+
+    plex, pve, _ = await _hosts()
+    calls = []
+    _fake_ssh(monkeypatch, {"192.168.40.60": (0, "ok"), "192.168.40.50": (0, "ok")}, calls)
+    orig = rb._step
+
+    async def step_then_stop(maker, step):
+        res = await orig(maker, step)
+        async with maker() as db:
+            await db.execute(update(RunbookRun).values(status="gestopt"))
+            await db.commit()
+        return res
+    monkeypatch.setattr(rb, "_step", step_then_stop)
+    rid = (await authed.post("/api/runbooks", json={"name": "Twee", "steps": [
+        {"host_id": plex, "command": "echo 1"}, {"host_id": pve, "command": "echo 2"}]})).json()["id"]
+    run_id = (await authed.post(f"/api/runbooks/{rid}/run")).json()["id"]
+    done = await _wait(authed, run_id)
+    assert done["status"] == "gestopt" and len(done["results"]) == 1 and len(calls) == 1
+
+
+def test_max_duur():
+    assert rb.max_duration([{"timeout": 600}, {}]).total_seconds() == 600 + 120 + 2 * rb.STEP_MARGIN + rb.RUN_MARGIN
+
+
 async def test_invoer(authed):
     plex, _, _ = await _hosts()
     assert (await authed.post("/api/runbooks", json={"name": "Leeg", "steps": []})).status_code == 422

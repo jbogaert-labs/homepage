@@ -25,6 +25,11 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 - Dutch interface: the save confirmation says "Opgeslagen." everywhere (it was "Bewaard." in some windows).
 
 ### Fixed
+- Runbooks on a cluster: a run is executed by the API of one node, but every other node saw it as "not running in this
+  process" and marked it *interrupted* as soon as you opened the runbook list through that node, while it kept running.
+  Runs now record their node (migration 0042). Other nodes leave a running run alone until it has run longer than its
+  steps can take, count it when you start the same runbook again, and can stop it: the node that runs it stops after
+  the current step.
 - "There is a new version, reload" appeared although nothing was updated, on installations with several nodes. Every
   node builds the frontend itself, and the service worker's cache name held the build time, so each node served a
   different `sw.js`. The name now holds a hash of the built files, which is the same on every node.

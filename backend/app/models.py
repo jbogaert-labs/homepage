@@ -816,3 +816,5 @@ class RunbookRun(Base):
     started_at: Mapped[datetime] = mapped_column(default=utcnow)
     finished_at: Mapped[datetime | None]
     results: Mapped[list] = mapped_column(Json, default=list)
+    # De node waarop de run loopt (migratie 0042; oude runs None = deze node).
+    node: Mapped[str | None] = mapped_column(String(64), default=this_node)
