@@ -2565,6 +2565,7 @@
  "Gebruik afmelden voor je eigen sessie": "Use sign out for your own session",
  "Sessie niet gevonden": "Session not found",
  "Niet gevonden": "Not found",
+ "Ongeldig teken in de invoer (NUL)": "Invalid character in the input (NUL)",
  "Er wordt al een PBS-sync ingesteld of nagekeken": "A PBS sync is already being set up or checked",
  "PBS-sync bijgewerkt: {0} → {1}": "PBS sync updated: {0} → {1}",
  "Sync-job {0} op {1} bestond al en is niet aangepast (uur en datastores blijven zoals ze waren). Het token en de remote {2} zijn vernieuwd.": "Sync job {0} on {1} already existed and was not changed (hour and datastores stay as they were). The token and the remote {2} were renewed.",
