@@ -23,6 +23,27 @@ jobs:
       - uses: actions/checkout@v5
       - run: python3 .github/leakscan.py
 
+  audit:
+    # Known vulnerabilities in the pinned dependencies (PyPI advisory database and npm audit). Dependabot opens the
+    # update; this job makes a new advisory visible on every pull request.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: pip-audit
+        run: |
+          pip install -q pip-audit
+          pip-audit --no-deps --disable-pip -r backend/requirements.lock -r backend/requirements-dev.lock
+      - name: npm audit
+        run: |
+          (cd frontend && npm audit --audit-level=high)
+          (cd e2e && npm audit --audit-level=high)
+
   backend:
     runs-on: ubuntu-latest
     # Each Python version with the PostgreSQL of the Debian release that ships it, as install.sh installs them:

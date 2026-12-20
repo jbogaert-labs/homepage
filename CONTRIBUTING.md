@@ -37,6 +37,7 @@ Run these before you open a pull request:
 cd backend && .venv/bin/ruff check . && .venv/bin/pytest -q    # SQLite by default
 cd frontend && npm test && npm run check
 python3 .github/leakscan.py                                     # no internal addresses, own names or secrets
+pip-audit --no-deps --disable-pip -r backend/requirements.lock; (cd frontend && npm audit)   # known vulnerabilities
 pip install -r docs/requirements.txt && mkdocs build --strict    # only when you changed docs/
 ```
 
