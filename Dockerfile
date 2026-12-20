@@ -26,7 +26,11 @@ RUN apt-get update -q && apt-get install -y -q --no-install-recommends iputils-p
     && install -d -o homepage -g homepage -m 750 /etc/homepage /var/backups/homepage /var/lib/homepage-syslog
 WORKDIR /app/backend
 COPY backend/requirements.lock ./
-RUN pip install --no-cache-dir --no-deps -r requirements.lock
+# pip is only needed to install: removing it (and the wheels ensurepip keeps) takes its vendored libraries, such as
+# urllib3 and msgpack, and their CVEs out of the image. Nothing at runtime uses pip.
+RUN pip install --no-cache-dir --no-deps -r requirements.lock \
+    && python -m pip uninstall -y -q pip \
+    && rm -rf /usr/local/lib/python3.*/ensurepip/_bundled
 COPY backend/ ./
 # De vertaalbestanden: de backend leest er de lijst van talen uit (routers/taal.py).
 COPY frontend/src/lib/i18n/ /app/frontend/src/lib/i18n/
@@ -43,6 +47,8 @@ ENTRYPOINT ["homepage-entrypoint"]
 CMD ["api"]
 
 FROM nginx:1.31-alpine AS web
+# Security fixes from Alpine that are newer than the nginx base image (busybox, openssl, ...).
+RUN apk upgrade --no-cache
 COPY --from=frontend /src/frontend/dist /opt/homepage/frontend/dist
 COPY deploy/nginx.conf deploy/nginx-map.conf deploy/nginx-headers.conf deploy/nginx-tls.conf /opt/homepage/deploy/
 COPY deploy/docker/web-entrypoint.sh /docker-entrypoint.d/40-homepage.sh

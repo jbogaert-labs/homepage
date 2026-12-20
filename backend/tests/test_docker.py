@@ -27,6 +27,14 @@ def test_dockerfile_doelen_en_gebruiker():
     for stage in ("AS frontend", "AS app", "AS web"):
         assert stage in df
     assert "USER homepage" in df and "HOMEPAGE_BEHEERD_DOOR=docker" in df
+    # Security review 20/12: no pip (and its vendored libraries) in the app image, Alpine fixes in the web image.
+    assert "pip uninstall -y -q pip" in df and "ensurepip/_bundled" in df
+    assert "apk upgrade --no-cache" in df.split("AS web", 1)[1]
+
+
+def test_ci_scant_de_images():
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    assert "trivy image" in ci and "--ignore-unfixed --exit-code 1" in ci and "sha256sum -c" in ci
 
 
 def test_entrypoints():
