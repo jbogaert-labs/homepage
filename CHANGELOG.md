@@ -24,6 +24,10 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   other pinned Python libraries; svelte 5.61; the Docker web image on nginx 1.31.
 - Dutch interface: the save confirmation says "Opgeslagen." everywhere (it was "Bewaard." in some windows).
 
+### Fixed
+- Runbooks: a run that finished at the moment its status was read could be stored as "interrupted" instead of its
+  real result. Interrupted runs are now marked with one database update that still requires "running".
+
 ### Security
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 - Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,
@@ -37,6 +41,8 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   scans both built images with Trivy and fails on HIGH or CRITICAL vulnerabilities that have a fix.
 - Import from Homarr: a very long icon value could keep the API busy for half a minute (regular expression
   backtracking). The value is now cut to 500 characters before it is matched.
+- GitHub workflows: every action is pinned to a full commit SHA (Dependabot updates the pins), and new CodeQL and
+  OpenSSF Scorecard workflows report to *Security → Code scanning*.
 
 ## [0.11.0] - 2026-12-19
 
