@@ -37,6 +37,8 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   scans both built images with Trivy and fails on HIGH or CRITICAL vulnerabilities that have a fix.
 - Import from Homarr: a very long icon value could keep the API busy for half a minute (regular expression
   backtracking). The value is now cut to 500 characters before it is matched.
+- GitHub workflows: every action is pinned to a full commit SHA (Dependabot updates the pins), and new CodeQL and
+  OpenSSF Scorecard workflows report to *Security → Code scanning*.
 
 ## [0.11.0] - 2026-12-19
 
