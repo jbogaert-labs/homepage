@@ -52,13 +52,15 @@ fi
 def script(containers: bool) -> str:
     p = shlex.quote(PROBE)
     # Het script komt via stdin binnen (sh -s): elk commando krijgt /dev/null als stdin, anders eet het de rest op.
-    out = f"P={p}\necho '@@HOST'\nsh -c \"$P\" </dev/null\n"
+    # "|" voor elke regel van een machine: een container kan zo geen eigen "host" of andere container afdrukken
+    # (security review HP-01; zelfde opbouw als cron/probe.script).
+    out = f"P={p}\necho '@@HOST'\nsh -c \"$P\" </dev/null | sed 's/^/|/'\n"
     if containers:
         out += (
             "if command -v pct >/dev/null 2>&1; then\n"
             "  for id in $(pct list 2>/dev/null </dev/null | awk 'NR>1 && $2==\"running\" {print $1}'); do\n"
-            "    echo \"@@CT $id $(pct config \"$id\" 2>/dev/null </dev/null | sed -n 's/^hostname: //p')\"\n"
-            "    timeout 300 pct exec \"$id\" -- sh -c \"$P\" 2>/dev/null </dev/null\n"
+            "    echo \"@@CT $id $(pct config \"$id\" 2>/dev/null </dev/null | sed -n 's/^hostname: //p' | tr -cd 'A-Za-z0-9.-' | head -c 63)\"\n"
+            "    timeout 300 pct exec \"$id\" -- sh -c \"$P\" 2>/dev/null </dev/null | sed 's/^/|/'\n"
             "  done\n"
             "fi\n"
         )
@@ -89,15 +91,9 @@ def parse_packages(lines: list[str]) -> list[dict] | None:
 
 def parse_output(text: str) -> list[tuple[str, str | None, list[dict] | None]]:
     """Splitst de uitvoer van script() in (soort, naam, pakketten): ("host", None, ...) en ("ct", "101 web", ...)."""
-    parts: list[tuple[str, str | None, list[str]]] = []
-    for line in text.splitlines():
-        if line.startswith("@@HOST"):
-            parts.append(("host", None, []))
-        elif line.startswith("@@CT "):
-            parts.append(("ct", line[5:].strip(), []))
-        elif parts:
-            parts[-1][2].append(line)
-    return [(kind, name, parse_packages(lines)) for kind, name, lines in parts]
+    from ..cron.probe import split_machines
+
+    return [(kind, name, parse_packages(body.split("\n"))) for kind, name, body in split_machines(text)]
 
 
 def target(key: str, name: str, kind: str, service_id: int | None, packages: list[dict] | None = None,

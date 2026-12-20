@@ -21,17 +21,18 @@ WRAPPER = "/usr/local/bin/hp-cron"
 LOG_HOURS = 26
 
 PROBE = r"""
+q() { sed 's/^/:/'; }
 tz=$(cat /etc/timezone 2>/dev/null | head -1)
 [ -z "$tz" ] && tz=$(readlink /etc/localtime 2>/dev/null | sed 's#.*/zoneinfo/##')
 [ -z "$tz" ] && command -v timedatectl >/dev/null 2>&1 && tz=$(timedatectl show -p Timezone --value 2>/dev/null </dev/null)
 echo "@@META $(hostname 2>/dev/null) ${tz:-UTC} $(date +%s)"
 for f in /etc/crontab /etc/cron.d/* /etc/anacrontab; do
   [ -f "$f" ] || continue
-  echo "@@FILE $f"; cat "$f" 2>/dev/null; echo
+  echo "@@FILE $f"; cat "$f" 2>/dev/null | q
 done
 for f in /var/spool/cron/crontabs/* /var/spool/cron/* /etc/crontabs/*; do
   [ -f "$f" ] || continue
-  echo "@@USER $(basename "$f") $f"; cat "$f" 2>/dev/null; echo
+  echo "@@USER $(basename "$f") $f"; cat "$f" 2>/dev/null | q
 done
 for d in /etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /etc/periodic/15min /etc/periodic/hourly /etc/periodic/daily /etc/periodic/weekly /etc/periodic/monthly; do
   [ -d "$d" ] || continue
@@ -48,30 +49,33 @@ if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
     case "$u" in apt-daily*|e2scrub*|fstrim*|logrotate*|man-db*|systemd-*|dpkg-db-backup*|phpsessionclean*|motd-news*|plocate*|mlocate*|sysstat*|fwupd*|snapd*|ua-*|update-notifier*) continue;; esac
     inv=$(systemctl show -p InvocationID --value "$u" 2>/dev/null </dev/null)
     if [ -n "$inv" ] && command -v journalctl >/dev/null 2>&1; then
-      echo "@@OUT $u"; journalctl -q --no-pager _SYSTEMD_INVOCATION_ID="$inv" -o cat -n 40 2>/dev/null </dev/null
+      echo "@@OUT $u"; journalctl -q --no-pager _SYSTEMD_INVOCATION_ID="$inv" -o cat -n 40 2>/dev/null </dev/null | q
     fi
   done
 fi
 if command -v journalctl >/dev/null 2>&1; then
   echo "@@CRONLOG"
-  journalctl -q --no-pager -t CRON -t cron -t crond -t CROND --since "-{HOURS}h" -o short-unix 2>/dev/null </dev/null | grep -F ' CMD (' | tail -n 4000
+  journalctl -q --no-pager -t CRON -t cron -t crond -t CROND --since "-{HOURS}h" -o short-unix 2>/dev/null </dev/null | grep -F ' CMD (' | tail -n 4000 | q
   echo "@@WRAPLOG"
-  journalctl -q --no-pager -t hp-cron --since "-{HOURS}h" -o cat 2>/dev/null </dev/null | grep '^@@RUN ' | tail -n 2000
+  # JSON with _UID (set by journald, not by the sender): a run counts only if it was logged by the job's own user.
+  { journalctl -q --no-pager -t hp-cron --since "-{HOURS}h" -o json --output-fields=MESSAGE,_UID 2>/dev/null </dev/null ||
+    journalctl -q --no-pager -t hp-cron --since "-{HOURS}h" -o json 2>/dev/null </dev/null; } | grep -F '@@RUN ' | tail -n 2000 | q
+  echo "@@UIDS"; getent passwd 2>/dev/null | cut -d: -f1,3 | q
 fi
 if command -v pvesh >/dev/null 2>&1; then
   n=$(hostname -s 2>/dev/null || hostname)
   echo "@@PVE $n"
   for p in "backup /cluster/backup" "replication /cluster/replication" "storage /storage" "status /cluster/status" "resources /cluster/resources --type vm" "repstatus /nodes/$n/replication" "tasks /nodes/$n/tasks --typefilter vzdump --limit 60"; do
     set -- $p; k=$1; shift
-    echo "@@J $k"; timeout 30 pvesh get "$@" --output-format json 2>/dev/null </dev/null; echo
+    echo "@@J $k"; timeout 30 pvesh get "$@" --output-format json 2>/dev/null </dev/null | q
   done
 fi
 if command -v proxmox-backup-manager >/dev/null 2>&1; then
   echo "@@PBS $(hostname -s 2>/dev/null || hostname)"
   for k in sync-job verify-job prune-job datastore remote; do
-    echo "@@J pbs-$k"; timeout 30 proxmox-backup-manager $k list --output-format json 2>/dev/null </dev/null; echo
+    echo "@@J pbs-$k"; timeout 30 proxmox-backup-manager $k list --output-format json 2>/dev/null </dev/null | q
   done
-  echo "@@J pbs-tasks"; timeout 30 proxmox-backup-manager task list --all --limit 300 --output-format json 2>/dev/null </dev/null; echo
+  echo "@@J pbs-tasks"; timeout 30 proxmox-backup-manager task list --all --limit 300 --output-format json 2>/dev/null </dev/null | q
 fi
 """.replace("{HOURS}", str(LOG_HOURS))
 
@@ -81,7 +85,9 @@ def script(skip_cts: set[int], containers: bool = True) -> str:
     rechtstreeks via SSH scannen)."""
     from .wrap import upgrade_script  # wrap importeert probe
     p = shlex.quote(upgrade_script() + "\n" + PROBE)
-    out = f"P={p}\necho '@@HOST'\nsh -c \"$P\" </dev/null\n"
+    # Every line a machine prints gets "|" in front (the parser only takes markers from lines without it), so the
+    # output of a machine, or of a container, can never start a part of its own (security review HP-01).
+    out = f"P={p}\necho '@@HOST'\nsh -c \"$P\" </dev/null | sed 's/^/|/'\n"
     if containers:
         skip = " " + " ".join(str(i) for i in sorted(skip_cts)) + " "
         out += (
@@ -89,31 +95,46 @@ def script(skip_cts: set[int], containers: bool = True) -> str:
             "if command -v pct >/dev/null 2>&1; then\n"
             "  for id in $(pct list 2>/dev/null </dev/null | awk 'NR>1 && $2==\"running\" {print $1}'); do\n"
             "    case \"$SKIP\" in *\" $id \"*) continue;; esac\n"
-            "    echo \"@@CT $id $(pct config \"$id\" 2>/dev/null </dev/null | sed -n 's/^hostname: //p')\"\n"
-            "    timeout 90 pct exec \"$id\" -- sh -c \"$P\" 2>/dev/null </dev/null\n"
+            "    echo \"@@CT $id $(pct config \"$id\" 2>/dev/null </dev/null | sed -n 's/^hostname: //p' | tr -cd 'A-Za-z0-9.-' | head -c 63)\"\n"
+            "    timeout 90 pct exec \"$id\" -- sh -c \"$P\" 2>/dev/null </dev/null | sed 's/^/|/'\n"
             "  done\n"
             "fi\n"
         )
     return out
 
 
+CT_LINE = re.compile(r"@@CT (\d{1,9}) ?([A-Za-z0-9.-]{0,63})")
+
+
 def split_machines(text: str) -> list[tuple[str, str | None, str]]:
-    """("host", None, uitvoer) en ("ct", "105 web", uitvoer)."""
+    """("host", None, uitvoer) en ("ct", "105 web", uitvoer).
+
+    Markers komen alleen van de host-shell zelf: alles wat een machine afdrukt, begint met "|" (script()). Eén
+    hostdeel, en het komt eerst; elke container hoogstens één keer. Alleen op "\n" splitsen: splitlines() breekt ook
+    op "\r" en andere tekens waar sed geen "|" voor zet."""
     parts: list[tuple[str, str | None, list[str]]] = []
-    for line in text.splitlines():
-        if line.startswith("@@HOST"):
+    seen: set[str] = set()
+    for line in text.split("\n"):
+        if line.startswith("|"):
+            if parts:
+                parts[-1][2].append(line[1:])
+        elif line == "@@HOST" and not parts:
             parts.append(("host", None, []))
-        elif line.startswith("@@CT "):
-            parts.append(("ct", line[5:].strip(), []))
-        elif parts:
-            parts[-1][2].append(line)
+        elif parts and (m := CT_LINE.fullmatch(line)) and m[1] not in seen:
+            seen.add(m[1])
+            parts.append(("ct", f"{m[1]} {m[2]}".strip(), []))
     return [(k, n, "\n".join(lines)) for k, n, lines in parts]
 
 
 def _blocks(text: str) -> list[tuple[str, str, list[str]]]:
+    """Blokken "@@TAG rest" met hun regels. Doorgegeven inhoud (bestanden, journal, JSON) begint met ":" (PROBE),
+    zodat ze nooit als marker kan tellen; die ":" gaat er hier af."""
     out: list[tuple[str, str, list[str]]] = []
-    for line in text.splitlines():
-        if line.startswith("@@"):
+    for line in text.split("\n"):
+        if line.startswith(":"):
+            if out:
+                out[-1][2].append(line[1:])
+        elif line.startswith("@@"):
             tag, _, rest = line[2:].partition(" ")
             out.append((tag, rest, []))
         elif out:
@@ -269,6 +290,7 @@ def parse(text: str, tkey: str) -> dict:  # noqa: C901
     outs: dict[str, str] = {}
     pve: dict = {}
     pbs: dict = {}
+    uids: dict[str, int] = {}
     section = None
 
     for tag, rest, body in _blocks(text):
@@ -310,19 +332,29 @@ def parse(text: str, tkey: str) -> dict:  # noqa: C901
                 if m:
                     cronlog.append((datetime.fromtimestamp(float(m.group(1)), timezone.utc), m.group(2), m.group(3)))
         elif tag == "WRAPLOG":
-            pass
-        elif tag == "RUN":
-            # Elke run van de wrapper staat op een eigen regel "@@RUN {...}" onder @@WRAPLOG.
-            try:
-                r = json.loads(rest)
-            except ValueError:
-                continue
-            if isinstance(r, dict) and r.get("id") and str(r.get("start", "")).isdigit():
-                runs.append({"wid": str(r["id"]), "started_at": datetime.fromtimestamp(int(r["start"]), timezone.utc),
-                             "ended_at": datetime.fromtimestamp(int(r["end"]), timezone.utc)
-                             if str(r.get("end", "")).isdigit() else None,
-                             "exit_code": int(r["rc"]) if str(r.get("rc", "")).lstrip("-").isdigit() else None,
-                             "output": _b64(r.get("out"))})
+            # Elke run van de wrapper: een journalregel als JSON met MESSAGE "@@RUN {...}" en _UID (gezet door
+            # journald, niet door wie logt). Of de uid klopt met de gebruiker van de job, kijken we hieronder.
+            for line in body:
+                rec = _json([line])
+                msg = rec.get("MESSAGE") if isinstance(rec, dict) else None
+                if not isinstance(msg, str) or not msg.startswith("@@RUN ") or not str(rec.get("_UID", "")).isdigit():
+                    continue
+                try:
+                    r = json.loads(msg[6:])
+                except ValueError:
+                    continue
+                if isinstance(r, dict) and r.get("id") and str(r.get("start", "")).isdigit():
+                    runs.append({"wid": str(r["id"]), "uid": int(rec["_UID"]),
+                                 "started_at": datetime.fromtimestamp(int(r["start"]), timezone.utc),
+                                 "ended_at": datetime.fromtimestamp(int(r["end"]), timezone.utc)
+                                 if str(r.get("end", "")).isdigit() else None,
+                                 "exit_code": int(r["rc"]) if str(r.get("rc", "")).lstrip("-").isdigit() else None,
+                                 "output": _b64(r.get("out"))})
+        elif tag == "UIDS":
+            for line in body:
+                name, _, uid = line.partition(":")
+                if name and uid.isdigit():
+                    uids.setdefault(name, int(uid))
         elif tag == "PVE":
             section = pve
             pve["node"] = rest.strip()
@@ -351,6 +383,11 @@ def parse(text: str, tkey: str) -> dict:  # noqa: C901
 
     for j in jobs:
         j.setdefault("targets", links.extract(j))
+
+    # Een run telt alleen als de gebruiker van de job hem logde (of root): anders kan elke lokale gebruiker met
+    # `logger -t hp-cron` een geslaagde run van een andere job melden (security review HP-01, E).
+    owner = {j["wid"]: j["user"] for j in jobs if j.get("wid")}
+    runs = [r for r in runs if r["wid"] in owner and r.pop("uid") in {0, uids.get(owner[r["wid"]], 0 if owner[r["wid"]] == "root" else -1)}]
 
     return {"meta": meta, "jobs": jobs, "runs": runs, "cronlog": cronlog, "log_ok": log_seen and bool(cronlog),
             "pve": pve, "pbs": pbs}
@@ -551,31 +588,49 @@ def pbs_jobs(pbs: dict) -> list[dict]:
 _SCRIPT = re.compile(r"(?<![\w/])(/(?:root|home|opt|srv|usr/local|etc/cron\.[a-z]+|etc/periodic/\w+|var/lib|scripts?)/[\w./@+-]+)")
 
 
-def script_paths(jobs: list[dict]) -> list[str]:
-    seen: list[str] = []
+USER_NAME = re.compile(r"[a-z_][a-z0-9_.-]{0,31}\$?")
+
+
+def script_paths(jobs: list[dict]) -> list[tuple[str, str]]:
+    """(pad, gebruiker van de job) voor de scripts die jobs aanroepen. Geen ".." (anders leest de scanner via
+    /var/lib/../../etc/shadow wat hij wil), en alleen voor een gebruikersnaam die we veilig kunnen doorgeven."""
+    seen: list[tuple[str, str]] = []
+
+    def add(p: str, user: str) -> None:
+        if ".." in p.split("/") or (p, user) in seen or p.startswith(WRAPPER) or not USER_NAME.fullmatch(user):
+            return
+        seen.append((p, user))
+
     for j in jobs:
         if j["kind"] not in ("cron", "timer"):
             continue
+        user = j.get("user") or "root"
         for p in _SCRIPT.findall(j["command"]):
-            if p not in seen and not p.startswith(WRAPPER):
-                seen.append(p)
+            add(p, user)
         for name in j.get("extra", {}).get("scripts", [])[:40]:
             m = re.search(r"run-parts\s+(?:--\S+\s+)*(/\S+)", j["command"])
             if m and not j["system"]:
-                p = f"{m.group(1).rstrip('/')}/{name}"
-                if p not in seen:
-                    seen.append(p)
+                add(f"{m.group(1).rstrip('/')}/{name}", user)
     return seen[:80]
 
 
-def read_scripts(paths: list[str]) -> str:
-    q = " ".join(shlex.quote(p) for p in paths)
-    return (f"for f in {q}; do\n"
-            "  [ -f \"$f\" ] || continue\n"
-            "  case \"$(head -c 4 \"$f\" 2>/dev/null)\" in *ELF*) continue;; esac\n"
-            "  echo \"@@SCRIPT $f\"; head -c 40000 \"$f\" 2>/dev/null; echo\n"
-            "done\n")
+def read_scripts(items: list[tuple[str, str]]) -> str:
+    """Elk script lezen met de rechten van de gebruiker van de job, niet met die van het dashboard (security review
+    HP-01): wat die gebruiker zelf niet mag lezen, leest de scanner ook niet. De inhoud krijgt ":" ervoor (_blocks)."""
+    out = []
+    for path, user in items:
+        f = shlex.quote(path)
+        read = shlex.quote(f"[ -f {f} ] || exit 0; case \"$(head -c 4 -- {f} 2>/dev/null)\" in *ELF*) exit 0;; esac; "
+                           f"head -c 40000 -- {f}")
+        if user == "root":
+            run = f"sh -c {read}"
+        else:
+            u = shlex.quote(user)
+            run = (f"if command -v runuser >/dev/null 2>&1; then runuser -u {u} -- sh -c {read}; "
+                   f"else su -s /bin/sh {u} -c {read}; fi")
+        out.append(f"echo '@@SCRIPT '{f}; {{ {run}; }} 2>/dev/null </dev/null | sed 's/^/:/'")
+    return "\n".join(out) + "\n"
 
 
 def parse_scripts(text: str) -> dict[str, str]:
-    return {rest.strip(): "\n".join(body) for tag, rest, body in _blocks(text) if tag == "SCRIPT"}
+    return {rest.strip(): "\n".join(body) for tag, rest, body in _blocks(text) if tag == "SCRIPT" and any(body)}
