@@ -14,7 +14,7 @@ from . import i18n, logring
 from .proxy import ProxyMiddleware
 from .config import apply_timezone, get_settings
 from .db import get_db, get_maker
-from .deps import COOKIE, csrf_guard, secure_cookie, viewer_guard
+from .deps import COOKIE, csrf_guard, id_range, secure_cookie, viewer_guard
 from .monitoring import watchdog
 from .routers import (apis, attention, auth, backups, bestanden, buitencheck, capacity, configs, cron, diagnose, exposure, heal, health, hooks, importexport, integrations, layout, logs, monitoring, network, notifications,
                       netmap, nieuweservice, noodplan, npmroutes, oidc, outside, overzicht, planning, restoretest, search, securitycheck, ssh, timeline, upgrade, versie,
@@ -92,7 +92,7 @@ app = FastAPI(
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
-    dependencies=[Depends(csrf_guard), Depends(viewer_guard)],
+    dependencies=[Depends(csrf_guard), Depends(viewer_guard), Depends(id_range)],
     # Tekst van de backend in de taal van het verzoek (app/i18n.py).
     default_response_class=i18n.TaalJSONResponse,
 )

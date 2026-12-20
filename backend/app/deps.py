@@ -76,6 +76,26 @@ async def csrf_guard(conn: HTTPConnection) -> None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "CSRF: verzoek van een andere site")
 
 
+# Ids in the database are 32-bit integers (PostgreSQL INTEGER). A larger number in the path made asyncpg fail with
+# a 500 ("value out of int32 range"; on SQLite above 2**63 an OverflowError). Such an id can never exist: 404.
+ID_MIN, ID_MAX = -(2**31), 2**31 - 1
+
+
+async def id_range(conn: HTTPConnection) -> None:
+    """For every request (also websockets): an int path parameter outside ID_MIN..ID_MAX is "not found"."""
+    route = conn.scope.get("route")
+    for field in getattr(getattr(route, "dependant", None), "path_params", None) or ():
+        if field.field_info.annotation is not int:
+            continue
+        raw = str(conn.path_params.get(field.alias, conn.path_params.get(field.name, ""))).strip()
+        try:
+            value = int(raw)
+        except ValueError:
+            continue  # not a number: the normal validation answers 422
+        if not ID_MIN <= value <= ID_MAX:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Niet gevonden")
+
+
 async def viewer_guard(conn: HTTPConnection, db: AsyncSession = Depends(get_db)) -> None:
     """Op elk verzoek (ook websockets): een alleen-lezen account komt alleen bij wat viewer.py toelaat, ook bij routes
     die zelf alleen current_session vragen. Zonder sessiecookie is er niets na te gaan."""
