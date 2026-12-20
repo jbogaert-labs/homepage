@@ -32,6 +32,9 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 - Fetching a background, logo, cssthema theme, ICS calendar or SearXNG results from a URL now checks every redirect.
   A server could otherwise redirect the request to the container itself (localhost) or to a link-local address such
   as a cloud metadata service. `localhost` names and IPv4-mapped IPv6 addresses are refused as well.
+- Docker images: the app image no longer ships pip (only needed to install), which removes its vendored urllib3 and
+  msgpack with known CVEs; the web image installs the latest Alpine security fixes on top of the nginx base. CI now
+  scans both built images with Trivy and fails on HIGH or CRITICAL vulnerabilities that have a fix.
 
 ## [0.11.0] - 2026-12-19
 
