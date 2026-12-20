@@ -28,6 +28,10 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 - "There is a new version, reload" appeared although nothing was updated, on installations with several nodes. Every
   node builds the frontend itself, and the service worker's cache name held the build time, so each node served a
   different `sw.js`. The name now holds a hash of the built files, which is the same on every node.
+- Dashboard widget row: a slow weather, calendar (ICS) or ClusterForge source made the whole row wait for every source
+  in turn, up to half a minute, while it held a database connection. Each source now gets at most 2.5 seconds; a slower
+  one shows "Fetching…" and keeps loading in the background, and the row reloads once shortly after. Two requests at the
+  same time share one download.
 - Runbooks: a run that finished at the moment its status was read could be stored as "interrupted" instead of its
   real result. Interrupted runs are now marked with one database update that still requires "running".
 - API: an id larger than a 32-bit integer in the address (for example `/api/services/9999999999`) gave a server

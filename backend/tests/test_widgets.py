@@ -120,3 +120,66 @@ async def test_agenda_fout_wordt_even_onthouden(monkeypatch):
             await widgets._ics_text("http://192.0.2.1/ics")
     assert len(calls) == 1
     widgets._cache.clear()
+
+
+async def test_trage_agenda_houdt_de_rij_niet_op(authed, monkeypatch):
+    """Een agenda die niet antwoordt: de rij komt na WACHT terug met "Bezig met ophalen…", het ophalen loopt door en
+    de volgende keer staat het resultaat er. Een tweede verzoek start geen tweede download."""
+    import asyncio
+    import time
+
+    now = datetime.now(timezone.utc)
+    stamp = lambda h: (now.replace(minute=0, second=0, microsecond=0) + __import__("datetime").timedelta(hours=h)) \
+        .strftime("%Y%m%dT%H%M%SZ")
+    calls, release = [], asyncio.Event()
+
+    async def traag(url):
+        calls.append(url)
+        await release.wait()
+        return widgets._store("ics:" + url, widgets.ICS_TTL, ICS.format(start=stamp(26), end=stamp(27)))
+    monkeypatch.setattr(widgets, "_ics_text", traag)
+    monkeypatch.setattr(widgets, "WACHT", 0.2)
+    await authed.put("/api/widgetrij/settings", json={"aan": ["agenda", "zabbix"], "ics": "http://192.168.1.20:5269/ics"})
+    widgets._cache.clear()
+    t0 = time.monotonic()
+    r1, r2 = await asyncio.gather(authed.get("/api/widgetrij"), authed.get("/api/widgetrij"))
+    assert time.monotonic() - t0 < 2
+    for r in (r1, r2):
+        a = {i["key"]: i for i in r.json()["items"]}["agenda"]
+        assert a["bezig"] is True and a["level"] is None
+    assert len(calls) == 1
+    release.set()
+    for _ in range(50):
+        if not widgets._bezig:
+            break
+        await asyncio.sleep(0.01)
+    a = {i["key"]: i for i in (await authed.get("/api/widgetrij")).json()["items"]}["agenda"]
+    assert "bezig" not in a and a["rows"][0]["t"] == "Tandarts"
+
+
+async def test_trage_clusterforge_wacht_niet(authed, monkeypatch):
+    import asyncio
+
+    from .test_integrations import _group, _svc
+
+    sid = await _svc(authed, await _group(authed), "clusterforge", "http://192.168.1.30:8080", name="cf")
+    await _set("clusterforge_beheer", {"service_id": sid})
+    release = asyncio.Event()
+
+    class Traag:
+        async def get(self, path):
+            await release.wait()
+            return {"items": [{"title": "Upgrade", "status": "running"}]}
+    monkeypatch.setattr(widgets, "build", lambda svc, clients: Traag())
+    monkeypatch.setattr(widgets, "WACHT", 0.2)
+    await authed.put("/api/widgetrij/settings", json={"aan": ["clusterforge"]})
+    widgets._cache.clear()
+    cf = (await authed.get("/api/widgetrij")).json()["items"][0]
+    assert cf["bezig"] is True
+    release.set()
+    for _ in range(50):
+        if not widgets._bezig:
+            break
+        await asyncio.sleep(0.01)
+    cf = (await authed.get("/api/widgetrij")).json()["items"][0]
+    assert cf["text"] == "1 taak/taken bezig" and cf["rows"][0]["t"] == "Upgrade"
