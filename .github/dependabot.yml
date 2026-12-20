@@ -5,6 +5,9 @@ updates:
     directory: /backend
     schedule: {interval: weekly}
     groups: {python: {patterns: ["*"]}}
+    # What gets installed is backend/requirements(-dev).lock, which Dependabot cannot update; raising the minimums in
+    # pyproject.toml alone changes nothing. New advisories show up in the audit job of ci.yml.
+    versioning-strategy: increase-if-necessary
   - package-ecosystem: npm
     directory: /frontend
     schedule: {interval: weekly}

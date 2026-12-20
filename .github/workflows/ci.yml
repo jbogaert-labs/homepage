@@ -20,7 +20,7 @@ jobs:
     # This repository is public: no internal addresses, own host names or secrets (.github/leakscan.py).
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: python3 .github/leakscan.py
 
   audit:
@@ -28,11 +28,11 @@ jobs:
     # update; this job makes a new advisory visible on every pull request.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: pip-audit
@@ -76,8 +76,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - name: libraries from requirements(-dev).lock
@@ -126,8 +126,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -158,11 +158,11 @@ jobs:
       # The browser tests look for the Dutch texts; a new installation defaults to English.
       HOMEPAGE_TAAL: nl
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -205,8 +205,8 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: pip install -r docs/requirements.txt
@@ -217,7 +217,7 @@ jobs:
   scripts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: script syntax
         run: for f in deploy/*.sh deploy/docker/*.sh docs/install.sh; do bash -n "$f" || exit 1; done
       - name: shellcheck (errors)
@@ -229,9 +229,9 @@ jobs:
       matrix:
         target: [app, web]
     steps:
-      - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
         with:
           context: .
           target: ${{ matrix.target }}
@@ -244,7 +244,7 @@ jobs:
   nginx:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # The nginx configuration as install.sh fills it in (same sed), in its own directory on port 8080 (https: 8443,
       # with the certificate from install.sh) in front of a fake API on 18000. Senders on lo: NPM (not a private
       # address, so only allowed as NPM), a device on the LAN, the container's own LAN address, a public IP and a

@@ -20,6 +20,12 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 - This repository is now where development happens: the backend and browser tests, the backlog and a leak scan
   (`.github/leakscan.py`) moved here, and CI runs the full test suite on PostgreSQL, TimescaleDB and SQLite.
 - Syslog: the cooldown for unknown senders is kept per IP and host name, with at most 5 host names per IP.
+- Dependencies: FastAPI 0.168, Starlette 1.11, SQLAlchemy 2.1.10, cryptography 51, httpx 0.29, uvicorn 0.58 and the
+  other pinned Python libraries; svelte 5.61; the Docker web image on nginx 1.31.
+- Dutch interface: the save confirmation says "Opgeslagen." everywhere (it was "Bewaard." in some windows).
+
+### Security
+- certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 
 ## [0.11.0] - 2026-12-19
 

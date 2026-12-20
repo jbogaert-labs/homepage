@@ -437,6 +437,13 @@ async def test_state_sets_device_cookie_for_logged_in_session(authed):
 
 
 
+def _device(client) -> str | None:
+    """Het toestelcookie zoals de server het leest. Nieuwere Starlette zet een waarde met = tussen aanhalingstekens;
+    de browser stuurt ze zo terug en de server haalt ze eraf, maar de cookiejar van httpx geeft ze mee."""
+    v = client.cookies.get(DEVICE_COOKIE)
+    return v.strip('"') if v else v
+
+
 async def test_state_gives_one_device_per_session(authed):
     """Wie een sessie steelt en telkens het toestelcookie wist, krijgt steeds hetzelfde toestel (één strenge teller),
     geen nieuwe toestellen met elk hun eigen pogingen."""
@@ -446,33 +453,33 @@ async def test_state_gives_one_device_per_session(authed):
         authed.cookies.delete(DEVICE_COOKIE)
         r = await authed.get("/api/auth/state")
         assert r.status_code == 200
-        ids.add(security.read_device(authed.cookies.get(DEVICE_COOKIE))["d"])
+        ids.add(security.read_device(_device(authed))["d"])
     assert len(ids) == 1
     # Een login maakt wel een eigen toestel (daar hoorden wachtwoord en 2FA bij).
     await authed.post("/api/auth/logout")
     authed.cookies.delete(DEVICE_COOKIE)
     assert (await _login(authed, code=pyotp.TOTP(authed.totp_secret).now())).status_code == 200
-    assert security.read_device(authed.cookies.get(DEVICE_COOKIE))["d"] not in ids
+    assert security.read_device(_device(authed))["d"] not in ids
 
 
 async def test_session_device_is_never_the_owners_device(authed):
     """Het ID dat /state uit de sessie haalt, krijgt ook wie die sessie stal. Na 2FA aanzetten of een echte login heeft
     het toestel van de eigenaar een eigen ID, dus kan de dief de teller van dat toestel niet vullen."""
-    own = security.read_device(authed.cookies.get(DEVICE_COOKIE))["d"]
+    own = security.read_device(_device(authed))["d"]
     assert not security.from_session(own)
     async with _client("203.0.113.10") as thief:
         thief.cookies.set("hp_session", authed.cookies.get("hp_session"))
         assert (await thief.get("/api/auth/state")).json()["mfa_ok"] is True
-        stolen = security.read_device(thief.cookies.get(DEVICE_COOKIE))["d"]
+        stolen = security.read_device(_device(thief))["d"]
         assert security.from_session(stolen) and stolen != own
         # Een toestel dat inlogde voor er toestelcookies waren, krijgt via /state wel dat ID van de sessie...
         authed.cookies.delete(DEVICE_COOKIE)
         await authed.get("/api/auth/state")
-        assert security.read_device(authed.cookies.get(DEVICE_COOKIE))["d"] == stolen
+        assert security.read_device(_device(authed))["d"] == stolen
         # ...maar bij de volgende echte login een eigen, ook met het oude cookie nog in de browser.
         await authed.post("/api/auth/logout")
         assert (await _login(authed, code=pyotp.TOTP(authed.totp_secret).now())).status_code == 200
-        mine = security.read_device(authed.cookies.get(DEVICE_COOKIE))["d"]
+        mine = security.read_device(_device(authed))["d"]
         assert not security.from_session(mine) and mine != stolen
         # De dief vult de teller van zijn ID: de eigenaar logt op zijn toestel gewoon in.
         for _ in range(5):
