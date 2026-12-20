@@ -86,6 +86,9 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   DNS name pointing at the container itself or at a link-local address got through, and webhooks resolved the name a
   second time to connect (DNS rebinding). The host name is still used for TLS and the `Host` header. These fetches no
   longer use a proxy from the environment.
+- Layout export and version history: a key in a tile address, a check target or a tile's settings (for example an
+  ICS feed with `?apikey=`, or a value under a name such as `password`) is now shown as `***` in every export format
+  (own YAML, homepage.dev, Dashy) and in the changes between versions. The tile itself keeps the value.
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 - Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,
   with sign-in switched off, an anonymous visitor from the internet could open the live cron log, which runs over SSH

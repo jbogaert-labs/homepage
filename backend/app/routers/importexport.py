@@ -18,6 +18,7 @@ from ..db import get_db
 from ..deps import audit, current_session, current_user
 from ..integrations import REGISTRY
 from ..layout import load_pages, record_revision
+from ..masking import mask_response
 from ..models import Group, Page, Service, Session, User
 from ..monitoring.checks import PING_COUNT, PING_SIZE, endpoint_of
 from ..schemas import BODY_METHODS, HTTP_METHODS, PING_SIZE_MAX, TAG, CheckIn, ImportIn, clean_check, clean_tags
@@ -1074,8 +1075,15 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
 
 def _export_check(check: dict | None) -> dict | None:
     """De check zonder het webhook-adres (Discord en Slack zetten de sleutel in het adres) en zonder de community van
-    SNMP (ronde 18 nr. 6: een wachtwoord)."""
-    return {k: v for k, v in check.items() if k not in ("webhook", "community")} if check else None
+    SNMP (ronde 18 nr. 6: een wachtwoord). Security review 20/12 (HP-08): ook een sleutel in een adres (?token=, een
+    wachtwoord in user:pass@) wordt ***."""
+    return mask_response({k: v for k, v in check.items() if k not in ("webhook", "community")}) if check else None
+
+
+def _export_text(value):
+    """Een adres of de config van een tegel voor de export: sleutels in adressen (bv. een ICS-feed met ?apikey=) en
+    waarden onder een geheime naam worden ***. Wie de export deelt, deelt zo geen sleutels."""
+    return mask_response(value) if value else value
 
 
 def _hd_service(s) -> dict:
@@ -1186,12 +1194,12 @@ async def export_yaml(request: Request, page_id: int | None = None,
     if format == "dashy":
         fname = "conf" if name == "homepage-export" else name.replace("homepage-", "conf-", 1)
         return PlainTextResponse(
-            yaml.safe_dump(dashy(pages), sort_keys=False, allow_unicode=True),
+            yaml.safe_dump(mask_response(dashy(pages)), sort_keys=False, allow_unicode=True),
             headers={"Content-Disposition": f'attachment; filename="{fname}.yml"'})
     if format == "homepage":
         fname = "services" if name == "homepage-export" else name.replace("homepage-", "services-", 1)
         return PlainTextResponse(
-            yaml.safe_dump(homepage_dev(pages), sort_keys=False, allow_unicode=True),
+            yaml.safe_dump(mask_response(homepage_dev(pages)), sort_keys=False, allow_unicode=True),
             headers={"Content-Disposition": f'attachment; filename="{fname}.yaml"'})
     doc = {
         "version": 1,
@@ -1203,8 +1211,9 @@ async def export_yaml(request: Request, page_id: int | None = None,
                         "name": g.name,
                         "services": [
                             {k: v for k, v in {
-                                "name": s.name, "url": s.url, "icon": s.icon, "description": s.description,
-                                "type": s.type, "check": _export_check(s.check), "config": s.config or None,
+                                "name": s.name, "url": _export_text(s.url), "icon": s.icon,
+                                "description": s.description, "type": s.type, "check": _export_check(s.check),
+                                "config": _export_text(s.config or None),
                                 "notes": s.notes, "tags": list(s.tags or []),
                             }.items() if v not in (None, "", [])}
                             for s in g.services
