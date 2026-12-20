@@ -8,16 +8,20 @@ of geen verbinding), dan stopt de run, tenzij de stap op "verder" staat.
 
 De run loopt in de API (zoals Nieuwe service), niet in de worker: herstart de API halverwege, dan staat de run op
 "onderbroken" en zie je welke stappen al gelopen zijn.
+
+Op een cluster loopt een run op één node (RunbookRun.node). De andere nodes laten ze met rust tot ze veel langer loopt
+dan haar stappen kunnen duren (die node is dan weg), en stoppen gebeurt via de database: de node die de run uitvoert,
+ziet na elke stap dat ze op "gestopt" staat.
 """
 
 import asyncio
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select, update
 
-from .models import Runbook, RunbookRun, SshHost
+from .models import Runbook, RunbookRun, SshHost, this_node
 from .ssh_exec import SshFail, connect, run as ssh_run
 from .ssh_login import login_for
 
@@ -25,6 +29,8 @@ log = logging.getLogger("homepage.runbooks")
 
 MAX_STEPS = 30
 MAX_TIMEOUT = 1800
+# Bovenop de time-out van elke stap: verbinden en het resultaat bewaren; en voor de hele run nog wat speling.
+STEP_MARGIN, RUN_MARGIN = 60, 300
 TAIL = 4000
 # Runs die in dit proces lopen: run_id -> taak (voor stoppen, en om "onderbroken" te herkennen).
 running: dict[int, asyncio.Task] = {}
@@ -52,10 +58,31 @@ async def check_steps(db, steps: list[dict]) -> list[str]:
     return out
 
 
+def max_duration(steps: list[dict]) -> timedelta:
+    """Hoe lang een run met deze stappen hoogstens kan lopen."""
+    return timedelta(seconds=sum(int(st.get("timeout") or 120) + STEP_MARGIN for st in steps) + RUN_MARGIN)
+
+
+def _aware(dt: datetime) -> datetime:
+    return dt.replace(tzinfo=dt.tzinfo or timezone.utc)
+
+
+def elsewhere(node: str | None, started_at: datetime, steps: list[dict], now: datetime | None = None) -> bool:
+    """Loopt deze run (op "bezig") nog op een andere node? Een run zonder node is van voor migratie 0042: eigen."""
+    if node is None or node == this_node():
+        return False
+    return _aware(started_at) + max_duration(steps) > (now or _now())
+
+
 async def interrupted(db) -> int:
-    """Runs die op "bezig" staan maar niet (meer) in dit proces lopen: "onderbroken"."""
-    ids = [i for i in (await db.execute(select(RunbookRun.id).where(RunbookRun.status == "bezig"))).scalars()
-           if i not in running]
+    """Runs die op "bezig" staan maar niet (meer) lopen: "onderbroken". Van deze node: wat niet in `running` staat;
+    van een andere node: pas als ze langer loopt dan haar stappen kunnen duren (die node is weg)."""
+    rows = (await db.execute(select(RunbookRun.id, RunbookRun.node, RunbookRun.started_at, Runbook.steps)
+                             .join(Runbook, Runbook.id == RunbookRun.runbook_id)
+                             .where(RunbookRun.status == "bezig"))).all()
+    now = _now()
+    ids = [i for i, node, started, steps in rows
+           if i not in running and not elsewhere(node, started, steps or [], now)]
     if not ids:
         return 0
     # One UPDATE that still requires "bezig": a run that finished in the meantime (execute() writes its status and
@@ -63,7 +90,7 @@ async def interrupted(db) -> int:
     # "klaar" with a stale "bezig" from this session.
     res = await db.execute(
         update(RunbookRun).where(RunbookRun.id.in_(ids), RunbookRun.status == "bezig")
-        .values(status="onderbroken", finished_at=func.coalesce(RunbookRun.finished_at, _now()))
+        .values(status="onderbroken", finished_at=func.coalesce(RunbookRun.finished_at, now))
         .execution_options(synchronize_session=False))
     return res.rowcount or 0
 
@@ -101,7 +128,11 @@ async def execute(maker, run_id: int, steps: list[dict]) -> None:
             async with maker() as db:
                 r = await db.get(RunbookRun, run_id)
                 r.results = list(results)
+                stop = r.status == "gestopt"  # gestopt vanaf een andere node (routers/runbooks.stop_run)
                 await db.commit()
+            if stop:
+                status = "gestopt"
+                break
             if res["status"] != "ok":
                 status = "fout"
                 if step.get("on_error", "stop") == "stop":

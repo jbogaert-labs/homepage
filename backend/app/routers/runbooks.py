@@ -9,13 +9,13 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import outside, runbooks as rb
 from ..db import get_db
 from ..deps import audit, current_user, recent_auth
-from ..models import Runbook, RunbookRun, SshHost, User, utcnow
+from ..models import Runbook, RunbookRun, SshHost, User, this_node, utcnow
 from .nieuweservice import _maker
 
 log = logging.getLogger("homepage.runbooks")
@@ -101,8 +101,10 @@ async def delete_runbook(rid: int, request: Request, user: User = Depends(recent
 
 
 async def _running(db: AsyncSession) -> list[RunbookRun]:
-    return [r for r in (await db.execute(select(RunbookRun).where(RunbookRun.status == "bezig"))).scalars()
-            if r.id in rb.running]
+    """Runs die nu lopen: op deze node, of nog op een andere node van de cluster."""
+    rows = (await db.execute(select(RunbookRun, Runbook.steps).join(Runbook, Runbook.id == RunbookRun.runbook_id)
+                             .where(RunbookRun.status == "bezig"))).all()
+    return [r for r, steps in rows if r.id in rb.running or rb.elsewhere(r.node, r.started_at, steps or [])]
 
 
 @router.get("/{rid}/proef")
@@ -154,7 +156,7 @@ async def get_run(run_id: int, user: User = Depends(current_user), db: AsyncSess
     r = await db.get(RunbookRun, run_id)
     if r is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Run niet gevonden")
-    if r.status == "bezig" and r.id not in rb.running:
+    if r.status == "bezig" and r.id not in rb.running and r.node in (None, this_node()):
         await rb.interrupted(db)
         await db.commit()
         # Read it again: the run may have finished between the first read and the check above.
@@ -167,9 +169,16 @@ async def stop_run(run_id: int, request: Request, user: User = Depends(current_u
                    db: AsyncSession = Depends(get_db)):
     """Stoppen na de stap die nu loopt (die wordt afgebroken: de verbinding sluit)."""
     task = rb.running.get(run_id)
-    if task is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Deze run loopt niet meer")
-    task.cancel()
+    if task is not None:
+        task.cancel()
+    else:
+        # Loopt ze op een andere node van de cluster: "gestopt" in de database; die node stopt na de lopende stap.
+        r = await db.get(RunbookRun, run_id)
+        b = await db.get(Runbook, r.runbook_id) if r is not None and r.status == "bezig" else None
+        if b is None or not rb.elsewhere(r.node, r.started_at, b.steps or []):
+            raise HTTPException(status.HTTP_409_CONFLICT, "Deze run loopt niet meer")
+        await db.execute(update(RunbookRun).where(RunbookRun.id == run_id, RunbookRun.status == "bezig")
+                         .values(status="gestopt").execution_options(synchronize_session=False))
     await audit(db, request, user, "runbook_stop", run=run_id)
     await db.commit()
     return {"ok": True}
