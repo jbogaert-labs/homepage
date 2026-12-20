@@ -157,6 +157,8 @@ async def get_run(run_id: int, user: User = Depends(current_user), db: AsyncSess
     if r.status == "bezig" and r.id not in rb.running:
         await rb.interrupted(db)
         await db.commit()
+        # Read it again: the run may have finished between the first read and the check above.
+        await db.refresh(r)
     return rb.run_out(r)
 
 

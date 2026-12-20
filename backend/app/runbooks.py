@@ -15,7 +15,7 @@ import logging
 import time
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 
 from .models import Runbook, RunbookRun, SshHost
 from .ssh_exec import SshFail, connect, run as ssh_run
@@ -54,12 +54,18 @@ async def check_steps(db, steps: list[dict]) -> list[str]:
 
 async def interrupted(db) -> int:
     """Runs die op "bezig" staan maar niet (meer) in dit proces lopen: "onderbroken"."""
-    n = 0
-    for r in (await db.execute(select(RunbookRun).where(RunbookRun.status == "bezig"))).scalars():
-        if r.id not in running:
-            r.status, r.finished_at = "onderbroken", r.finished_at or _now()
-            n += 1
-    return n
+    ids = [i for i in (await db.execute(select(RunbookRun.id).where(RunbookRun.status == "bezig"))).scalars()
+           if i not in running]
+    if not ids:
+        return 0
+    # One UPDATE that still requires "bezig": a run that finished in the meantime (execute() writes its status and
+    # only then leaves `running`) keeps its real status. Changing loaded objects instead could overwrite "fout" or
+    # "klaar" with a stale "bezig" from this session.
+    res = await db.execute(
+        update(RunbookRun).where(RunbookRun.id.in_(ids), RunbookRun.status == "bezig")
+        .values(status="onderbroken", finished_at=func.coalesce(RunbookRun.finished_at, _now()))
+        .execution_options(synchronize_session=False))
+    return res.rowcount or 0
 
 
 async def _step(maker, step: dict) -> dict:

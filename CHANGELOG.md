@@ -24,6 +24,10 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   other pinned Python libraries; svelte 5.61; the Docker web image on nginx 1.31.
 - Dutch interface: the save confirmation says "Opgeslagen." everywhere (it was "Bewaard." in some windows).
 
+### Fixed
+- Runbooks: a run that finished at the moment its status was read could be stored as "interrupted" instead of its
+  real result. Interrupted runs are now marked with one database update that still requires "running".
+
 ### Security
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 - Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,

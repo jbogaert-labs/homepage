@@ -133,6 +133,49 @@ async def test_onderbroken_na_herstart(authed):
     assert lst[0]["last_run"]["status"] == "onderbroken"
 
 
+async def test_afgelopen_run_wordt_niet_onderbroken(authed):
+    """Security review 20/12 (flaky in CI): interrupted() read the "bezig" runs, the run then finished (status
+    written, then removed from `running`) before the loop checked `running`, and the stale object overwrote "fout"
+    with "onderbroken". Now one UPDATE that still requires "bezig" in the database."""
+    plex, _, _ = await _hosts()
+    rid = (await authed.post("/api/runbooks", json={"name": "Y", "steps": [
+        {"host_id": plex, "command": "true"}]})).json()["id"]
+    from sqlalchemy import update
+
+    from app.models import RunbookRun
+    agen, db = await _db()
+    run = RunbookRun(runbook_id=rid, status="bezig", results=[])
+    db.add(run)
+    await db.commit()
+    run_id = run.id
+    db.expunge_all()
+
+    class FinishesDuringRead:
+        """The session of interrupted(): right after its first query the run finishes, as execute() would."""
+        def __init__(self, real):
+            self.real, self.first = real, True
+
+        async def execute(self, *a, **kw):
+            res = await self.real.execute(*a, **kw)
+            if self.first:
+                self.first = False
+                res = res.freeze()  # the rows as read, before the run finished
+                agen2, other = await _db()
+                await other.execute(update(RunbookRun).where(RunbookRun.id == run_id).values(status="fout"))
+                await other.commit()
+                await agen2.aclose()
+                return res()
+            return res
+
+        def __getattr__(self, name):
+            return getattr(self.real, name)
+
+    assert await rb.interrupted(FinishesDuringRead(db)) == 0
+    await db.commit()
+    await agen.aclose()
+    assert (await authed.get(f"/api/runbooks/runs/{run_id}")).json()["status"] == "fout"
+
+
 async def test_invoer(authed):
     plex, _, _ = await _hosts()
     assert (await authed.post("/api/runbooks", json={"name": "Leeg", "steps": []})).status_code == 422
