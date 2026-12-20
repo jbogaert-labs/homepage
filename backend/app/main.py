@@ -14,6 +14,7 @@ from . import i18n, logring
 from .proxy import ProxyMiddleware
 from .config import apply_timezone, get_settings
 from .db import get_db, get_maker
+from .nulbytes import NulMiddleware
 from .deps import COOKIE, csrf_guard, id_range, secure_cookie, viewer_guard
 from .monitoring import watchdog
 from .routers import (apis, attention, auth, backups, bestanden, buitencheck, capacity, configs, cron, diagnose, exposure, heal, health, hooks, importexport, integrations, layout, logs, monitoring, network, notifications,
@@ -97,6 +98,9 @@ app = FastAPI(
     default_response_class=i18n.TaalJSONResponse,
 )
 
+# Geen NUL in pad, query of tekst-body: PostgreSQL kan die niet bewaren (app/nulbytes.py). Binnenste laag: de taal
+# is dan al gekozen.
+app.add_middleware(NulMiddleware)
 # Het echte adres van de bezoeker als de API niet achter de nginx van de container draait (app/proxy.py).
 app.add_middleware(ProxyMiddleware)
 # De taal van elk verzoek (X-Taal van de frontend, anders de standaardtaal): app/i18n.py.

@@ -29,6 +29,9 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   real result. Interrupted runs are now marked with one database update that still requires "running".
 - API: an id larger than a 32-bit integer in the address (for example `/api/services/9999999999`) gave a server
   error on PostgreSQL. Such ids now answer 404.
+- API: a NUL character in the address, the query or a JSON or form body gave a server error on PostgreSQL (which
+  cannot store it). Such requests now answer 422. Webhooks and push checks keep working: they remove NUL characters
+  from the message themselves.
 
 ### Security
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.

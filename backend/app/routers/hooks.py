@@ -101,7 +101,11 @@ async def receive(token: str, request: Request, db: AsyncSession = Depends(get_d
         raw += chunk
         if len(raw) > MAX_BODY:
             raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Te groot")
+    # NUL cannot go into a text column (PostgreSQL). A tool that sends it still gets its notification: app/nulbytes.py
+    # leaves webhooks alone, so they clean it here.
+    raw = raw.replace(b"\x00", b"")
     title, body, level = parse(src.kind, raw, request.headers.get("content-type", ""))
+    title, body = title.replace("\x00", ""), body.replace("\x00", "") if body else body  # also "\u0000" in JSON
     notify(db, f"{src.name}: {title}"[:200], (body or "")[:4000] or None, level=level, source="webhook",
            service_id=src.service_id)
     src.count += 1
