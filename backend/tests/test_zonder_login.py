@@ -16,10 +16,9 @@ from app.db import ensure_state
 from app.main import app
 from app.monitoring import checks
 from app.models import AppState, AuditLog, ConfigVersion, Notification, Session
-from app.routers import ssh as ssh_router
-from app.security import DEVICE_COOKIE, USER_FAILURE_FACTOR, encrypt
+from app.security import DEVICE_COOKIE, encrypt
 
-from .conftest import H, PASSWORD, SETUP_TOKEN, TEST_DB
+from .conftest import H, PASSWORD, SETUP_TOKEN
 from .test_buitenaf import CF, _db, _stale
 from .test_ssh import sshd  # noqa: F401  (fixture)
 
@@ -168,15 +167,25 @@ async def test_alleen_voor_de_frontend(authed):
     assert (await authed.get("/api/outside")).json()["aanmelden"]["mode"] == "overal"
 
 
-async def test_gevoelig_zonder_code_en_in_de_auditlog(authed):
+async def test_gevoelig_vraagt_ook_thuis_een_echte_login(authed):
+    """Webcheck 20/12: zonder login blijft kijken vrij, maar iets gevaarlijks (hier: wat als thuis telt) vraagt ook
+    thuis een echte login met wachtwoord en 2FA-code. Een 2FA-code alleen volstaat niet: er is geen sessie."""
     await _mode(authed, "thuis")
     async with _client(LAN) as c:
+        assert (await c.get("/api/outside")).status_code == 200
+        r = await c.put("/api/outside/settings", json={"home_ip": False, "networks": []})
+        assert r.status_code == 403 and r.json()["detail"] == "reauth_required", r.text
+        r = await c.post("/api/auth/reauth", json={"code": pyotp.TOTP(authed.totp_secret).now()})
+        assert r.status_code == 401 and r.json()["detail"] == "login_required", r.text
+        r = await c.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+                                                   "code": pyotp.TOTP(authed.totp_secret).now()})
+        assert r.status_code == 200, r.text
         r = await c.put("/api/outside/settings", json={"home_ip": False, "networks": []})
         assert r.status_code == 200, r.text
     agen, db = await _db()
     rows = list((await db.execute(select(AuditLog).where(AuditLog.action == "outside_settings"))).scalars())
     await agen.aclose()
-    assert rows[-1].detail.get("zonder_login") is True and rows[-1].ip == LAN
+    assert len(rows) == 1 and rows[-1].ip == LAN
 
 
 async def test_van_buitenaf_blijft_gevaarlijk_dicht(authed):
@@ -200,9 +209,10 @@ async def test_van_buitenaf_blijft_gevaarlijk_dicht(authed):
         assert (await c.put("/api/outside/features/updates", json={"mode": "uit"})).status_code == 200
         out = (await c.get("/api/outside")).json()
         assert out["outside"] is True and out["aanmelden"]["nu"] is True and out["aanmelden"]["sessie"] is False
-    # Thuis zonder login: wel.
+    # Thuis zonder login: ook niet meer zonder echte login (webcheck 20/12).
     async with _client(LAN) as c:
-        assert (await c.get("/api/ssh/ready")).status_code != 403
+        r = await c.get("/api/ssh/ready")
+        assert r.status_code == 403 and r.json()["detail"] == "reauth_required"
     # Van buitenaf met een echte login: zoals vroeger (de functie staat op altijd).
     r = await authed.get("/api/ssh/ready", headers=CF)
     assert r.status_code != 403, r.text
@@ -266,17 +276,19 @@ async def test_authentik_van_buitenaf_alleen_met_login(authed):
         r = await c.put("/api/auth/oidc/settings", json=body)
         assert r.status_code == 403, r.text
         assert (await c.delete("/api/auth/oidc/link")).status_code == 403
-    async with _client(LAN) as c:
-        assert (await c.put("/api/auth/oidc/settings", json=body)).status_code == 200
+    async with _client(LAN) as c:  # thuis: ook een echte login nodig
+        r = await c.put("/api/auth/oidc/settings", json=body)
+        assert r.status_code == 403 and r.json()["detail"] == "reauth_required", r.text
+    assert (await authed.put("/api/auth/oidc/settings", json=body)).status_code == 200
     agen, db = await _db()
     st = await db.get(AppState, "oidc")
     st.value = {**st.value, "enabled": True, "issuer": "https://auth.example.com/", "client_id": "homepage"}
     await db.commit()
     await agen.aclose()
     async with _client(LAN) as c:
-        # Koppelen zoekt na Authentik de sessie weer op: zonder login is er geen.
+        # Koppelen vraagt een echte login met verse 2FA (en zoekt na Authentik die sessie weer op).
         r = await c.post("/api/auth/oidc/link")
-        assert r.status_code == 409 and "echte login" in r.json()["detail"]
+        assert r.status_code == 403 and r.json()["detail"] == "reauth_required", r.text
 
 
 async def test_uitloggen_en_sessies(authed):
@@ -297,7 +309,8 @@ async def test_uitloggen_en_sessies(authed):
 
 
 async def test_echte_login_naast_zonder_login(authed):
-    """Wie zich toch aanmeldt (bv. om Authentik te koppelen), heeft een echte sessie: geen 2FA-code meer nodig."""
+    """Wie zich toch aanmeldt, heeft een echte sessie. Voor iets gevaarlijks vraagt die na een tijd een verse 2FA-code,
+    zoals met aanmelden aan (webcheck 20/12; vroeger nooit zonder login)."""
     await _mode(authed, "overal")
     async with _client(LAN) as c:
         r = await c.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
@@ -305,7 +318,11 @@ async def test_echte_login_naast_zonder_login(authed):
         assert r.status_code == 200, r.text
         s = (await c.get("/api/auth/state")).json()
         assert s["zonder_login"] is True and s["sessie"] is True
+        assert (await c.put("/api/outside/settings", json={"home_ip": True, "networks": []})).status_code == 200
         await _stale(authed)  # alle sessies: ook die van c
+        r = await c.put("/api/outside/settings", json={"home_ip": True, "networks": []})
+        assert r.status_code == 403 and r.json()["detail"] == "reauth_required"
+        assert (await c.post("/api/auth/reauth", json={"code": pyotp.TOTP(authed.totp_secret).now()})).status_code == 200
         assert (await c.put("/api/outside/settings", json={"home_ip": True, "networks": []})).status_code == 200
 
 
@@ -426,14 +443,15 @@ async def test_van_buitenaf_met_echte_login_nog_2fa(authed):
         assert (await c.post("/api/ssh/pin/check")).status_code == 200
         # Gewone gevoelige dingen: zonder code, zoals zonder cookie.
         assert (await c.put("/api/outside/features/updates", json={"mode": "uit"})).status_code == 200
-    async with _client(LAN) as c:  # thuis met dezelfde cookie: niets
+    async with _client(LAN) as c:  # thuis met dezelfde cookie: ook een verse 2FA (webcheck 20/12)
         c.cookies.set("hp_session", cookie)
-        assert (await c.get("/api/ssh/ready")).status_code == 200
-        assert (await c.get(f"/api/configs/versions/{vid}/diff")).status_code == 200
+        for url in ("/api/ssh/ready", f"/api/configs/versions/{vid}/diff"):
+            r = await c.get(url)
+            assert r.status_code == 403 and r.json()["detail"] == "reauth_required", (url, r.text)
         r = await c.put("/api/auth/oidc/settings", json=oidc_off)
-        assert r.status_code == 200, r.text
+        assert r.status_code == 403 and r.json()["detail"] == "reauth_required", r.text
     agen, db = await _db()
-    assert (await db.get(AppState, "oidc")).value["issuer"] == "https://evil.example/"  # pas thuis
+    assert (await db.get(AppState, "oidc")).value["issuer"] == "https://auth.example.com/"
     await agen.aclose()
     async with _client(WAN) as c:
         c.cookies.set("hp_session", cookie)
@@ -462,36 +480,27 @@ async def test_strenger_zetten_tijdens_je_eigen_verzoek(authed, monkeypatch):
                  "buiten:acties"),
                 ("PUT", "/api/outside/features/terminal", {"json": {"mode": "uur"}}, "Zonder login"),
                 ("POST", "/api/auth/password", {"json": {"current": PASSWORD, "new": "een-nieuw-lang-wachtwoord"}},
-                 "Zonder login"),
+                 "reauth_required"),
                 ("PUT", "/api/auth/oidc/settings", {"json": {"enabled": False, "issuer": "https://evil.example/",
-                                                             "client_id": "x"}}, "Zonder login")):
+                                                             "client_id": "x"}}, "reauth_required")):
             await _mode(authed, "overal")
             r = await c.request(method, url, **kw)
             assert r.status_code == 403 and r.json()["detail"].startswith(detail), (url, r.text)
 
 
 async def test_wachtwoord_raden(authed):
-    """Zonder login delen alle bezoekers één vluchtige sessie. Van buitenaf kan die je wachtwoord niet wijzigen (en dus
-    ook niet raden); thuis telt elke poging per IP en alle samen hoogstens zoveel als het inloggen per gebruikersnaam.
-    Een echte login telt apart: de eigenaar blijft er zo niet buiten."""
+    """Zonder login delen alle bezoekers één vluchtige sessie. Die kan je wachtwoord nergens wijzigen (en dus ook niet
+    raden), ook thuis niet (webcheck 20/12): daarvoor is een echte login met verse 2FA nodig."""
     await _mode(authed, "overal")
     wrong = {"current": "fout-fout-fout", "new": "x" * 14}
-    async with _client(WAN) as c:
-        r = await c.post("/api/auth/password", json={"current": PASSWORD, "new": "een-nieuw-lang-wachtwoord"})
-        assert r.status_code == 403 and "Zonder login" in r.json()["detail"], r.text
-        # Bevestigen valt er zonder login niet: geen 2FA-code om te raden.
-        assert (await c.post("/api/auth/reauth", json={"code": "000000"})).json() == {"ok": True}
-    limit = 5 * USER_FAILURE_FACTOR
-    async with _client(LAN) as c:  # één IP: na 5 dicht
-        codes = [(await c.post("/api/auth/password", json=wrong)).status_code for _ in range(6)]
-        assert codes == [401] * 5 + [429], codes
-    for i in range(limit - 5):  # andere IP's thuis: samen tot de limiet per gebruikersnaam
-        async with _client(f"192.168.0.{60 + i}") as c:
-            assert (await c.post("/api/auth/password", json=wrong)).status_code == 401
-    async with _client("192.168.40.200") as c:
-        r = await c.post("/api/auth/password", json={"current": PASSWORD, "new": "een-nieuw-lang-wachtwoord"})
-        assert r.status_code == 429, r.text
-    # Met een echte login gaat het nog.
+    for ip in (WAN, LAN):
+        async with _client(ip) as c:
+            r = await c.post("/api/auth/password", json=wrong)
+            assert r.status_code == 403 and r.json()["detail"] == "reauth_required", r.text
+            # Bevestigen kan er zonder login niet: geen sessie, en dus geen 2FA-code om te raden.
+            r = await c.post("/api/auth/reauth", json={"code": "000000"})
+            assert r.status_code == 401 and r.json()["detail"] == "login_required"
+    # Met een echte login gaat het.
     r = await authed.post("/api/auth/password", json={"current": PASSWORD, "new": "een-nieuw-lang-wachtwoord"})
     assert r.status_code == 200, r.text
 
@@ -553,10 +562,11 @@ async def _host(authed, sshd) -> int:  # noqa: F811
 async def test_terminal_zonder_cookie(authed, sshd, monkeypatch):  # noqa: F811
     hid = await _host(authed, sshd)
     await _mode(authed, "overal")
+    # Thuis zonder login: de terminal vraagt toch een echte login (webcheck 20/12); de browser logt in en verbindt
+    # opnieuw.
     ws = WS(f"/api/ssh/ws/{hid}")
     await ws.open()
-    assert (await ws.json())["t"] == "status"
-    assert (await ws.json())["t"] == "hostkey"
+    assert await ws.json() == {"t": "error", "m": "reauth_required"}
     await ws.close()
     # Een website op een andere naam (DNS-rebinding): Origin en Host kloppen samen, de naam is onbekend.
     ws = WS(f"/api/ssh/ws/{hid}", host="evil.example")
@@ -567,7 +577,7 @@ async def test_terminal_zonder_cookie(authed, sshd, monkeypatch):  # noqa: F811
     assert (await authed.put("/api/outside/features/terminal", json={"mode": "aan"})).status_code == 200
     ws = WS(f"/api/ssh/ws/{hid}", ip=WAN)
     await ws.open()
-    assert await ws.json() == {"t": "error", "m": "buiten:terminal"}
+    assert await ws.json() == {"t": "error", "m": "reauth_required"}
     await ws.close()
 
 
@@ -583,60 +593,6 @@ async def test_cronlog_meekijken_zonder_cookie(authed):
     ws = WS("/api/cron/ws/tail/ssh:999", ip=WAN)
     await ws.open()
     assert await ws.json() == {"t": "error", "m": "buiten:terminal"}
-    await ws.close()
-
-
-async def test_terminal_sluit_als_aanmelden_terug_aan_gaat(authed, sshd, monkeypatch):  # noqa: F811
-    hid = await _host(authed, sshd)
-    await _mode(authed, "overal")
-    monkeypatch.setattr(ssh_router, "SESSION_CHECK", 0.2)
-    ws = WS(f"/api/ssh/ws/{hid}")
-    await ws.open()
-    assert (await ws.json())["t"] == "status"
-    assert (await ws.json())["t"] == "hostkey"
-    await ws.to_app.put({"type": "websocket.receive", "text": json.dumps({"t": "accept"})})
-    while (m := await ws.json())["t"] != "ready":
-        assert m["t"] == "status", m
-    await asyncio.sleep(0.6)  # drie controles later: nog open
-    while not ws.from_app.empty():
-        m = ws.from_app.get_nowait()
-        assert m["type"] == "websocket.send" and not m.get("text"), m  # alleen uitvoer van de shell
-    await _mode(authed, "uit")
-    while (m := await ws.json())["t"] not in ("error", "socket-closed"):
-        pass
-    assert m == {"t": "error", "m": ssh_router.LOGIN_BACK}
-    # En de afsluiter zegt hetzelfde, niet "elders uitgelogd".
-    assert await ws.json() == {"t": "closed", "m": ssh_router.LOGIN_BACK}
-    await ws.close()
-    agen, db = await _db()
-    rows = {a.action: a.detail for a in (await db.execute(select(AuditLog))).scalars()}
-    await agen.aclose()
-    assert rows["ssh_open"]["zonder_login"] is True and rows["ssh_hostkey_accepted"]["zonder_login"] is True
-    # SQLite in het geheugen deelt één verbinding tussen alle sessies: het afsluiten van een ander verzoek kan de
-    # laatste regel nog terugdraaien. Op PostgreSQL (zoals in productie) staat ze er altijd.
-    if not TEST_DB.startswith("sqlite"):
-        assert rows["ssh_close"]["zonder_login"] is True
-
-
-async def test_terminal_sluit_als_je_niet_meer_thuis_bent(authed, sshd, monkeypatch):  # noqa: F811
-    """Overal zonder login: een terminal van een netwerk dat thuis telt, sluit als dat niet meer zo is."""
-    hid = await _host(authed, sshd)
-    r = await authed.put("/api/outside/settings", json={"home_ip": True, "networks": ["81.82.83.0/24"]})
-    assert r.status_code == 200, r.text
-    await _mode(authed, "overal")
-    monkeypatch.setattr(ssh_router, "SESSION_CHECK", 0.2)
-    ws = WS(f"/api/ssh/ws/{hid}", ip=WAN)
-    await ws.open()
-    assert (await ws.json())["t"] == "status"
-    assert (await ws.json())["t"] == "hostkey"
-    await ws.to_app.put({"type": "websocket.receive", "text": json.dumps({"t": "accept"})})
-    while (m := await ws.json())["t"] != "ready":
-        assert m["t"] == "status", m
-    r = await authed.put("/api/outside/settings", json={"home_ip": True, "networks": []})
-    assert r.status_code == 200, r.text
-    while (m := await ws.json())["t"] not in ("error", "socket-closed"):
-        pass
-    assert m == {"t": "error", "m": ssh_router.LOGIN_BACK}
     await ws.close()
 
 

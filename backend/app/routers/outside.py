@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import outside, zonderlogin
 from ..db import ensure_state, get_db
-from ..deps import audit, client_country, current_session, current_user, fresh_auth, notify, recent_auth
+from ..deps import audit, client_country, current_session, current_user, notify, recent_auth
 from ..models import AppState, Session, User
 
 router = APIRouter(prefix="/api/outside", tags=["buitenaf"])
@@ -74,8 +74,9 @@ class ModeIn(BaseModel):
 
 
 @router.put("/features/{key}")
-async def set_mode(key: str, data: ModeIn, request: Request, user: User = Depends(recent_auth),
+async def set_mode(key: str, data: ModeIn, request: Request, user: User = Depends(current_user),
                    sess: Session = Depends(current_session), db: AsyncSession = Depends(get_db)):
+    """Uitzetten (strenger) mag altijd, ook zonder login; aanzetten vraagt een echte login met verse 2FA."""
     if key not in outside.FEATURES:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Onbekende functie")
     cfg = await outside.settings(db)
@@ -85,8 +86,8 @@ async def set_mode(key: str, data: ModeIn, request: Request, user: User = Depend
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Zonder login kan je dit van buitenaf niet aanzetten. Thuis wel.")
     if data.mode == "aan" and w["outside"]:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Altijd aanzetten kan alleen thuis. Onderweg kan het voor één uur.")
-    if data.mode != "uit" and w["outside"]:
-        await fresh_auth(sess, user)  # ook overal zonder login: met een gestolen cookie alleen gaat het niet
+    if data.mode != "uit":
+        await recent_auth(sess, user)  # ook thuis en zonder login: met een gestolen cookie alleen gaat het niet
     entry = {"mode": data.mode}
     if data.mode == "uur":
         entry["until"] = (datetime.now(timezone.utc) + outside.TEMP).isoformat()
@@ -147,9 +148,10 @@ class AanmeldenIn(BaseModel):
 
 
 @router.put("/aanmelden")
-async def put_aanmelden(data: AanmeldenIn, request: Request, user: User = Depends(recent_auth),
-                        db: AsyncSession = Depends(get_db)):
-    """Aanmelden aan of uit (zonderlogin.py). Losser zetten kan alleen thuis; strenger ook van buitenaf."""
+async def put_aanmelden(data: AanmeldenIn, request: Request, user: User = Depends(current_user),
+                        sess: Session = Depends(current_session), db: AsyncSession = Depends(get_db)):
+    """Aanmelden aan of uit (zonderlogin.py). Losser zetten kan alleen thuis, met een echte login en verse 2FA;
+    strenger kan altijd, ook van buitenaf en zonder login."""
     out = (await outside.where(request, db))["outside"]
     await ensure_state(db, zonderlogin.KEY, {})
     # Vergelijken met de stand die we overschrijven (vergrendeld tot de commit): anders kan een strengere stand die
@@ -160,6 +162,12 @@ async def put_aanmelden(data: AanmeldenIn, request: Request, user: User = Depend
     if zonderlogin.LOOSE[data.mode] > zonderlogin.LOOSE[current] and out:
         await db.rollback()
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Aanmelden losser zetten kan alleen thuis; strenger kan overal.")
+    if zonderlogin.LOOSE[data.mode] > zonderlogin.LOOSE[current]:
+        try:
+            await recent_auth(sess, user)
+        except HTTPException:
+            await db.rollback()  # het slot vrijgeven
+            raise
     if data.mode != current:
         st.value = {**(st.value or {}), "mode": data.mode}
         await audit(db, request, user, "aanmelden", mode=data.mode)

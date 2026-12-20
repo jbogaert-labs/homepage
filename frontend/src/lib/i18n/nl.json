@@ -326,6 +326,7 @@
  "alg.annuleren": "Annuleren",
  "alg.geannuleerd": "Geannuleerd",
  "reauth.uitleg": "Bevestig met je 2FA-code. Daarna vraagt het dashboard 15 minuten niets meer.",
+ "reauth.login_uitleg": "Zonder login kan je dit niet: log in met je wachtwoord en 2FA-code. Daarna vraagt het dashboard 15 minuten niets meer.",
  "plugin.experimental": "Experimental",
  "plugin.experimental.title": "Nog niet stabiel: alleen getest met nagebootste antwoorden, niet met de echte dienst.",
  "over.sponsor_url": "Sponsor on GitHub (https; leeg = standaard)",

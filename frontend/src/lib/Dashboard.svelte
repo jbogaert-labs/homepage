@@ -351,7 +351,7 @@
 <WindowHost onnews={markNews} />
 <UpdateToast />
 <OutsideDialog zonder={zonder && !sessie} onsettings={() => dash.open('security', { tab: 'outside' })} />
-<ReauthDialog />
+<ReauthDialog login={zonder && !sessie} username={user.username} />
 
 <style>
   /* Volle schermbreedte; op brede schermen komen er gewoon meer groepen naast elkaar. */

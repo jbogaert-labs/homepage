@@ -326,6 +326,7 @@
  "alg.annuleren": "Cancel",
  "alg.geannuleerd": "Cancelled",
  "reauth.uitleg": "Confirm with your 2FA code. The dashboard then asks nothing for 15 minutes.",
+ "reauth.login_uitleg": "You can't do this without signing in: sign in with your password and 2FA code. The dashboard then asks nothing for 15 minutes.",
  "plugin.experimental": "Experimental",
  "plugin.experimental.title": "Not stable yet: only tested with simulated responses, not against the real service.",
  "over.sponsor_url": "Sponsor on GitHub (https; empty = default)",

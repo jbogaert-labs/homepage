@@ -367,15 +367,19 @@ async def _ws_user(ws: WebSocket, db: AsyncSession, reauth: bool = True) -> tupl
     sess = await db.get(Session, token_id(token)) if token else None
     now = datetime.now(timezone.utc)
     aware = lambda dt: dt.replace(tzinfo=dt.tzinfo or timezone.utc)
-    free, _, out = await zonderlogin.check_full(ws, db)
+    free, _, _ = await zonderlogin.check_full(ws, db)
     if sess is None or aware(sess.expires_at) < now or not (sess.mfa_ok and sess.user.totp_enabled):
-        # Zonder login: de eerste gebruiker, zonder cookie. watch_session kijkt dan of dat zo blijft.
+        # Zonder login: de eerste gebruiker, zonder cookie (watch_session kijkt of dat zo blijft). Maar wat een verse
+        # 2FA vraagt (de terminal, live meekijken op een cronjob) nooit zonder echte login, ook thuis niet: zie
+        # deps.recent_auth. "reauth_required" laat de browser inloggen en opnieuw verbinden.
         if free and (user := await zonderlogin.home_user(db)):
+            if reauth:
+                return None, "reauth_required"
             ws.state.zonder_cookie = True
             return user, ""
         return None, "Niet ingelogd"
-    # Zonder login vraagt niets een code, behalve van buitenaf met een echte sessie (een gestolen cookie volstaat niet).
-    if reauth and (not free or out) and now - aware(sess.auth_at) > timedelta(minutes=get_settings().reauth_minutes):
+    # Een verse 2FA, ook zonder login en thuis (een gestolen cookie of een open laptop volstaat niet).
+    if reauth and now - aware(sess.auth_at) > timedelta(minutes=get_settings().reauth_minutes):
         return None, "reauth_required"
     return sess.user, ""
 
