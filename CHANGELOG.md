@@ -80,6 +80,12 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 - Read-only accounts and API tokens: a tile's history no longer includes the error message, note, redirect target,
   check route, errors of the last checks or the last webhook error, the same as the dashboard overview already did.
   The check that should have hidden the webhook error did the opposite for every viewer without a page selection.
+- Fetching a background, logo, cssthema theme, ICS calendar or search results, and sending check webhooks, now
+  resolves the address once, checks every address the name resolves to, and connects to exactly that checked address
+  (also for each redirect). Before, the check looked at how the address was written, so `127.1`, `2130706433` or a
+  DNS name pointing at the container itself or at a link-local address got through, and webhooks resolved the name a
+  second time to connect (DNS rebinding). The host name is still used for TLS and the `Host` header. These fetches no
+  longer use a proxy from the environment.
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 - Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,
   with sign-in switched off, an anonymous visitor from the internet could open the live cron log, which runs over SSH

@@ -584,10 +584,10 @@ async def webhook_proef(data: WebhookProefIn, user: User = Depends(current_user)
     except ValueError as e:
         raise HTTPException(422, str(e).splitlines()[-1][:300]) from None
     from ..monitoring import checkhooks
-    from .integrations import clients
     name = (data.name or "").strip() or "Test"
     body = {"content": f"Test van het dashboard voor {name}", "text": f"Test van het dashboard voor {name}",
             "title": "Test", "body": None, "level": "info", "status": "test",
             "time": datetime.now(timezone.utc).isoformat(), "service": {"id": None, "name": name, "url": None}}
-    error = await checkhooks.send(clients.get(False), url, body)
+    async with checkhooks.hook_client() as client:
+        error = await checkhooks.send(client, url, body)
     return {"ok": error is None, "error": error}

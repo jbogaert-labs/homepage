@@ -207,8 +207,8 @@ class Worker:
         """Elke tick: meldingen naar de webhook van hun check (ronde 17)."""
         from . import checkhooks
         try:
-            async with self.maker() as db:
-                await checkhooks.run_hooks(db, self.http.get(False))
+            async with self.maker() as db, checkhooks.hook_client() as client:
+                await checkhooks.run_hooks(db, client)
         except Exception:
             log.exception("webhooks van checks mislukt")
 

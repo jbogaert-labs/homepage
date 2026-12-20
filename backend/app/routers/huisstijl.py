@@ -23,7 +23,8 @@ from ..db import ensure_state, get_db
 from ..deps import audit, current_user
 from ..models import AppState, HuisstijlLogo, User
 from .statuspagina import public_rate
-from .weergave import SAFE_HOOKS, _check_url, sniff
+from ..uitgaand import checked_transport
+from .weergave import SAFE_HOOKS, _check_url, fetch_failed, sniff
 
 router = APIRouter(tags=["huisstijl"])
 
@@ -125,7 +126,7 @@ async def from_url(data: UrlIn, request: Request, user: User = Depends(current_u
                    db: AsyncSession = Depends(get_db)):
     url = _check_url(data.url)
     try:
-        async with httpx.AsyncClient(timeout=15, follow_redirects=True, verify=False,  # noqa: S501 - zie weergave.py
+        async with httpx.AsyncClient(timeout=15, follow_redirects=True, transport=checked_transport(verify=False),
                                      headers={"User-Agent": "homepage-dashboard"}, event_hooks=SAFE_HOOKS) as client:
             async with client.stream("GET", url) as r:
                 if r.status_code >= 400:
@@ -136,7 +137,7 @@ async def from_url(data: UrlIn, request: Request, user: User = Depends(current_u
                     if len(body) > MAX_URL:
                         raise HTTPException(413, "Te groot (meer dan 2 MB)")
     except httpx.HTTPError as e:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Ophalen lukte niet: {type(e).__name__}") from None
+        raise fetch_failed(e) from None
     if not body:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Het adres gaf niets terug")
     return await _store(db, request, user, bytes(body), url[:500])

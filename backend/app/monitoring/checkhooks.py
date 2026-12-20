@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..db import ensure_state
 from ..models import Notification, Service
 from ..schemas import blocked_webhook_host, blocked_webhook_ip
+from ..uitgaand import checked_transport
 
 log = logging.getLogger("homepage.checkhooks")
 
@@ -53,6 +54,13 @@ async def _blocked(url: str) -> str | None:
     if any(blocked_webhook_ip(str(i[4][0])) for i in infos):
         return f"Webhook: {host} wijst naar het dashboard zelf of link-local: geweigerd"
     return None
+
+
+def hook_client() -> httpx.AsyncClient:
+    """Security review 20/12 (HP-05): _blocked zocht de naam op, en httpx zocht ze daarna opnieuw op om te verbinden.
+    Een naam die tussen die twee een ander antwoord geeft (DNS-rebinding), kwam zo toch bij link-local of de container
+    uit. Deze client verbindt alleen met het adres dat hij zelf opzocht en controleerde (uitgaand.py)."""
+    return httpx.AsyncClient(transport=checked_transport(), timeout=TIMEOUT)
 
 
 async def send(client: httpx.AsyncClient, url: str, body: dict) -> str | None:

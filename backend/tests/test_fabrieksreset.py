@@ -167,6 +167,7 @@ async def test_achtergrond_van_adres(authed, monkeypatch):
 
     def fake(*a, **kw):
         kw.pop("verify", None)
+        kw.pop("transport", None)
         return real(*a, transport=httpx.MockTransport(handler), **kw)
     monkeypatch.setattr(weergave.httpx, "AsyncClient", fake)
 
