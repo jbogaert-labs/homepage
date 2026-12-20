@@ -48,6 +48,11 @@ def _fake_ssh(monkeypatch, answers: dict, calls: list):
 
 
 async def _wait(authed, run_id):
+    # In-memory SQLite in the tests shares ONE connection between all sessions: a GET that runs between the run's
+    # write and its commit can commit or roll back the run's work on that connection (on PostgreSQL every session has
+    # its own connection). So first let the run task finish, then read it like the app does.
+    if (task := rb.running.get(run_id)) is not None:
+        await asyncio.wait({task}, timeout=5)
     for _ in range(100):
         r = (await authed.get(f"/api/runbooks/runs/{run_id}")).json()
         if r["status"] != "bezig":
