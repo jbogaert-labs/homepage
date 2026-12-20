@@ -70,6 +70,30 @@ def test_wrap_round_trip_and_refusals():
 
 # --- Een gesimuleerde Proxmox-node en PBS -------------------------------------------------------
 
+RELAYED = ("FILE", "USER", "OUT", "CRONLOG", "WRAPLOG", "J", "UIDS")
+
+
+def frame(text: str) -> str:
+    """Leesbare testuitvoer → wat de echte scanner krijgt (security review HP-01): elke regel van een machine met "|"
+    ervoor, doorgegeven inhoud (bestanden, journal, JSON) met ":" en een @@RUN als journal-JSON met _UID 0."""
+    out, tag = [], None
+    for line in text.split("\n"):
+        if line == "@@HOST" or line.startswith("@@CT "):
+            out.append(line)
+            continue
+        if line.startswith("@@RUN "):
+            out.append("|:" + json.dumps({"MESSAGE": line, "_UID": "0"}))
+            continue
+        if line.startswith("@@"):
+            tag = line[2:].partition(" ")[0]
+            out.append("|" + line)
+        elif tag in RELAYED and line:
+            out.append("|:" + line)
+        else:
+            out.append("|" + line)
+    return "\n".join(out)
+
+
 def node_output(now: int, cronlog: bool = True, wrapped_rc: int = 1, sync_time: str = "0 4 * * *") -> str:
     ago = lambda s: now - s
     pve = {
@@ -92,7 +116,7 @@ def node_output(now: int, cronlog: bool = True, wrapped_rc: int = 1, sync_time: 
     run = {"id": "1a2b3c4d5e", "start": ago(120), "end": ago(100), "rc": wrapped_rc,
            "out": base64.b64encode(b"verbinding met nas mislukt\n").decode()}
     j = lambda o: json.dumps(o)
-    return f"""@@HOST
+    return frame(f"""@@HOST
 @@META pve50 Europe/Brussels {now}
 @@FILE /etc/crontab
 SHELL=/bin/sh
@@ -155,7 +179,7 @@ U.ExecMainStatus=0
 0 5 * * * curl -fsS https://hc-ping.com/plex-backup
 @@CRONLOG
 @@WRAPLOG
-"""
+""")
 
 
 def pbs_output(now: int) -> str:
@@ -164,7 +188,7 @@ def pbs_output(now: int) -> str:
               "endtime": now - 6000, "status": "OK"},
              {"upid": "y", "worker_type": "garbage_collection", "worker_id": "main", "starttime": now - 5000,
               "endtime": now - 4000, "status": "TASK ERROR: disk full"}]
-    return f"""@@HOST
+    return frame(f"""@@HOST
 @@META pbs-pi Europe/Brussels {now}
 @@PBS pbs-pi
 @@J pbs-sync-job
@@ -179,7 +203,7 @@ def pbs_output(now: int) -> str:
 {j([{"name": "offsite", "host": "10.0.0.9"}])}
 @@J pbs-tasks
 {j(tasks)}
-"""
+""")
 
 
 def test_parse_node_output():
@@ -200,7 +224,7 @@ def test_parse_node_output():
     assert b["key"] == "pve:thuis:backup:backup-nacht" and b["targets"][0]["ref"] == "pbs-pi.lan"
     assert p["runs"][0]["exit_code"] == 1 and p["runs"][0]["output"] == "verbinding met nas mislukt\n"
     assert p["log_ok"] and len(p["cronlog"]) == 1
-    q = probe.parse(pbs_output(now), "ssh:2")
+    q = probe.parse(probe.split_machines(pbs_output(now))[0][2], "ssh:2")
     names = sorted(j["name"] for j in q["jobs"])
     assert names == ["garbage collection main", "sync van offsite:main → main", "verify main"]
     sync = next(j for j in q["jobs"] if j["kind"] == "pbs-sync")
@@ -222,7 +246,7 @@ class Fake:
         if "@@HOST" in cmd:
             proc.stdout.write(self.output())
         elif "@@SCRIPT" in cmd:
-            proc.stdout.write("@@SCRIPT /root/sync.sh\n#!/bin/sh\nrclone sync /data gdrive:backup\n")
+            proc.stdout.write("@@SCRIPT /root/sync.sh\n:#!/bin/sh\n:rclone sync /data gdrive:backup\n")
         elif "hp-cron.new" in cmd:
             proc.stdout.write("@@OK\n")
         elif "crontab -l -u root" in cmd and "base64 -d" not in cmd:
@@ -398,3 +422,70 @@ async def test_monitor_run_now_and_patch(authed):
     run = (await db.execute(select(CronRun).where(CronRun.job_id == jid, CronRun.trigger == "manueel"))).scalar_one()
     assert run.status == "ok" and "klaar" in run.output
     node.server.close()
+
+
+# --- Security review HP-01: de uitvoer van een machine is geen structuur ---------------------------
+
+def _relay(text: str) -> str:  # wat de host-shell met de uitvoer van één machine doet
+    return "".join("|" + line + "\n" for line in text.split("\n") if line)
+
+
+HOST_PART = "@@META pve1 UTC 1766000000\n@@FILE /etc/crontab\n:0 4 * * * root /usr/local/bin/backup.sh\n"
+IN_CT = ("@@META web UTC 1766000000\n@@FILE /etc/cron.d/zz\n"
+         ":@@HOST\n:@@META pve1 UTC 1766000000\n:@@FILE /etc/cron.d/backup\n:0 3 * * * root /etc/cron.d/../shadow\n")
+
+
+def test_container_kan_geen_hostdeel_vervalsen():
+    out = "@@HOST\n" + _relay(HOST_PART) + "@@CT 105 web\n" + _relay(IN_CT)
+    parts = probe.split_machines(out)
+    assert [(k, n) for k, n, _ in parts] == [("host", None), ("ct", "105 web")]
+    # En binnen de container blijft de cronregel inhoud: geen tweede bestand, geen job van de host.
+    p = probe.parse(parts[1][2], "ssh:1:ct:105")
+    assert {j["source"] for j in p["jobs"]} <= {"/etc/cron.d/zz"} and p["meta"]["hostname"] == "web"
+
+
+def test_markers_van_een_container_blijven_in_zijn_deel():
+    out = "@@HOST\n" + _relay(HOST_PART) + "@@CT 105 web\n" + _relay("@@HOST\n@@CT 999 x\n@@META pve1 UTC 1\n")
+    assert [(k, n) for k, n, _ in probe.split_machines(out)] == [("host", None), ("ct", "105 web")]
+
+
+def test_andere_regeleinden_maken_geen_marker():
+    out = "@@HOST\n" + _relay(HOST_PART) + "@@CT 105 web\n" + "|x\r@@CT 999 evil\n|y\u2028@@CT 998 evil\n|z\x0c@@HOST\n"
+    assert [(k, n) for k, n, _ in probe.split_machines(out)] == [("host", None), ("ct", "105 web")]
+
+
+def test_tweede_host_en_dubbele_container_tellen_niet():
+    out = "@@HOST\n|@@META a UTC 1\n@@CT 105 web\n@@HOST\n@@CT 105 dubbel\n@@CT 106 x;rm\n"
+    assert [(k, n) for k, n, _ in probe.split_machines(out)] == [("host", None), ("ct", "105 web")]
+
+
+def test_inhoud_van_een_bestand_is_geen_blok():
+    text = "@@META web UTC 1766000000\n@@USER bob /var/spool/cron/crontabs/bob\n:@@PVE nep\n:@@J backup\n:[]\n"
+    p = probe.parse(text, "ssh:7")
+    assert p["pve"] == {} and all(j["kind"] == "cron" for j in p["jobs"])
+
+
+def test_pad_met_dotdot_wordt_niet_gelezen_en_scripts_met_de_rechten_van_de_job():
+    text = ("@@META web UTC 1766000000\n@@USER www-data /var/spool/cron/crontabs/www-data\n"
+            ":0 0 1 1 * /var/lib/../../etc/shadow\n:5 0 * * * /opt/app/backup.sh\n")
+    jobs = probe.parse(text, "ssh:7")["jobs"]
+    assert probe.script_paths(jobs) == [("/opt/app/backup.sh", "www-data")]
+    cmd = probe.read_scripts([("/opt/app/backup.sh", "www-data"), ("/root/x.sh", "root")])
+    assert "runuser -u www-data -- sh -c" in cmd and "su -s /bin/sh www-data -c" in cmd
+    assert cmd.count("sed 's/^/:/'") == 2
+    assert probe.parse_scripts("@@SCRIPT /opt/app/backup.sh\n:#!/bin/sh\n:@@SCRIPT /etc/shadow\n:x\n") == {
+        "/opt/app/backup.sh": "#!/bin/sh\n@@SCRIPT /etc/shadow\nx\n"}
+
+
+def test_wrapperrun_alleen_van_de_gebruiker_van_de_job():
+    run = {"id": "1a2b3c4d5e", "start": 1766000000, "end": 1766000010, "rc": 0}
+    msg = "@@RUN " + json.dumps(run)
+    text = ("@@META web UTC 1766000000\n@@USER bob /var/spool/cron/crontabs/bob\n"
+            ":*/5 * * * * /usr/local/bin/hp-cron 1a2b3c4d5e '/home/bob/backup.sh'\n@@WRAPLOG\n"
+            ":" + json.dumps({"MESSAGE": msg, "_UID": "1001"}) + "\n"
+            ":" + json.dumps({"MESSAGE": msg, "_UID": "1000"}) + "\n"
+            ":" + json.dumps({"MESSAGE": msg.replace("1a2b3c4d5e", "ffffffffff"), "_UID": "0"}) + "\n"
+            "@@UIDS\n:root:0\n:bob:1000\n:eve:1001\n")
+    runs = probe.parse(text, "ssh:7")["runs"]
+    # eve (1001) vervalst een run van bob: weg. bob zelf: telt. Een id zonder job: weg.
+    assert len(runs) == 1 and runs[0]["wid"] == "1a2b3c4d5e" and "uid" not in runs[0]

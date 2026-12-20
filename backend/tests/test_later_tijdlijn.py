@@ -52,13 +52,16 @@ class Fake2(Fake):
 def test_parse_output():
     out = "\n".join([
         "@@HOST",
-        "openssl/stable-security 3.0.14-1~deb12u2 amd64 [upgradable from: 3.0.13-1~deb12u1]",
-        "curl/stable 7.88.1-10+deb12u8 amd64 [upgradable from: 7.88.1-10+deb12u7]",
+        "|openssl/stable-security 3.0.14-1~deb12u2 amd64 [upgradable from: 3.0.13-1~deb12u1]",
+        "|curl/stable 7.88.1-10+deb12u8 amd64 [upgradable from: 7.88.1-10+deb12u7]",
         "@@CT 101 vaultwarden",
-        "musl-1.2.4-r3 x86_64 {musl} (MIT) [upgradable from: musl-1.2.4-r2]",
+        "|musl-1.2.4-r3 x86_64 {musl} (MIT) [upgradable from: musl-1.2.4-r2]",
         "@@CT 102 leeg",
         "@@CT 103 raar",
-        "@@NOPKG",
+        "|@@NOPKG",
+        # Wat een container zelf afdrukt, blijft in zijn eigen deel (security review HP-01, D).
+        "|@@HOST",
+        "|@@CT 104 nep",
     ])
     parts = upd.parse_output(out)
     assert [(k, n) for k, n, _ in parts] == [("host", None), ("ct", "101 vaultwarden"), ("ct", "102 leeg"), ("ct", "103 raar")]
@@ -69,6 +72,7 @@ def test_parse_output():
     assert parts[2][2] == [] and parts[3][2] is None
     # Het script loopt ook alle containers af als dat gevraagd is.
     assert "pct exec" in upd.script(True) and "pct exec" not in upd.script(False)
+    assert upd.script(True).count("sed 's/^/|/'") == 2
 
 
 async def test_restarts_on_timeline(authed):

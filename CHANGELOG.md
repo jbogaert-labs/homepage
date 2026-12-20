@@ -46,6 +46,13 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   from the message themselves.
 
 ### Security
+- Cron and update scanners: the output of a scanned machine could pose as the scanner's own structure. Root in a
+  container could declare a second "host" part, and any user who could write a cron line could make the second round
+  read an arbitrary file as root (for example `/var/lib/../../etc/shadow`). Every line a machine prints is now
+  prefixed by the trusted shell and every relayed file, journal or JSON line inside the probe as well, so markers can
+  only come from the scanner itself; only one host part and each container once are accepted. Scripts are read with
+  the rights of the job's own user, never through `..`. A wrapper run in the journal only counts when it was logged
+  by the job's user (journald `_UID`), so another local user can no longer forge a successful run.
 - Sign-in switched off (*home without login* or *everywhere without login*): dangerous actions now need a real
   sign-in with password and 2FA code, also at home. This covers everything that already asked for a fresh 2FA code
   with sign-in on: the terminal, runbooks, SSH keys and hosts, APIs and API tokens, settings, users, backups and the
