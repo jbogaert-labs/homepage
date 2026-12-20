@@ -180,3 +180,16 @@ async def test_import_zonder_clusterforge_merken(authed):
     layout = (await authed.get("/api/layout")).json()
     by = {s["name"]: s for p in layout["pages"] for g in p["groups"] for s in g["services"]}
     assert by["db1"]["config"] == {"node": "n1", "zabbix": "z"} and by["Raar"]["config"] == {}
+
+
+def test_homarr_icoon_lange_waarde_blijft_snel():
+    """Security review 20/12 (CodeQL py/polynomial-redos): a long icon value made the regex backtrack for half a
+    minute and blocked the API. Now it is cut to 500 characters first."""
+    import time
+
+    from app.routers.importexport import _homarr_icon
+
+    start = time.monotonic()
+    assert _homarr_icon("dashboard-icons@" * 20000) is None
+    assert time.monotonic() - start < 1
+    assert _homarr_icon("https://cdn.example/dashboard-icons/png/proxmox.png") == "proxmox"
