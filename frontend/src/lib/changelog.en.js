@@ -1,6 +1,14 @@
 // English texts of changelog.js, by nr: the title, the items and the setup steps (instellen), in the same order and
 // number as the Dutch entry. A new entry in changelog.js needs its English here too (test_changelog.py checks it).
 export const CHANGELOG_EN = {
+  297: {
+    titel: "Dangerous functions always ask for a sign-in, and a faster widget row",
+    items: [
+      "Without sign-in (at home or everywhere) you can still view the dashboard, but dangerous functions now need a real sign-in with password and 2FA code, at home too: the terminal, runbooks, SSH keys and hosts, APIs and API tokens, settings, users, backups and the factory reset. The confirmation window asks for the password and code in place and then carries out the action. After that it asks nothing for 15 minutes. Making sign-in stricter or switching a function off from outside still works without signing in.",
+      "The widget row no longer waits for a slow source (weather, calendar or ClusterForge): after 2.5 seconds that card shows \"Fetching…\" and the row loads again shortly after.",
+      "Fixed: \"There is a new version\" appeared on a cluster without an update (every node built a different service worker); a runbook running on another node became \"interrupted\" as soon as you opened the list; a very large number or a NUL character in an address or form gave a server error.",
+    ],
+  },
   296: {
     titel: "Crash log, live update log, backups in Docker and stricter home/outside rules",
     items: [

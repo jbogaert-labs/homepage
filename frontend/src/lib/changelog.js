@@ -5,6 +5,16 @@
 // (test_changelog.py en changelog.test.js controleren het).
 export const CHANGELOG = [
   {
+    nr: 297,
+    datum: '2026-12-20',
+    titel: "Gevaarlijke functies vragen altijd een login, en een snellere widgetrij",
+    items: [
+      "Zonder login (thuis of overal) blijft het dashboard bekijken vrij, maar wat gevaarlijk is vraagt nu ook thuis een echte login met wachtwoord en 2FA-code: de terminal, runbooks, SSH-sleutels en -hosts, API's en API-tokens, instellingen, gebruikers, back-ups en de fabrieksreset. Het bevestigingsvenster vraagt wachtwoord en code ter plaatse en voert de actie daarna uit. Daarna vraagt het 15 minuten niets meer. Aanmelden strenger zetten of een functie van buitenaf uitzetten kan nog altijd zonder login.",
+      "De widgetrij wacht niet meer op een trage bron (weer, agenda of ClusterForge): na 2,5 seconden toont dat kaartje \"Bezig met ophalen…\" en de rij laadt kort daarna nog eens.",
+      "Opgelost: \"Er is een nieuwe versie\" verscheen op een cluster zonder update (elke node bouwde een andere service worker); een runbook dat op een andere node liep, kwam op \"onderbroken\" te staan zodra je de lijst opende; een heel groot getal of een NUL-teken in een adres of formulier gaf een serverfout.",
+    ],
+  },
+  {
     nr: 296,
     datum: '2026-12-19',
     titel: 'Crashlog, live updatelog, back-ups in Docker en strengere thuis/buiten-regels',
