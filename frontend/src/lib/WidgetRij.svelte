@@ -12,9 +12,13 @@
   let items = $derived(all.filter((w) => !w.leeg))
   let open = $state('')
 
+  // Een trage bron (agenda, weer, ClusterForge) geeft eerst "Bezig met ophalen…": dan nog één keer kort daarna laden.
+  let retry
   async function load() {
     if (dash.viewer) return
     try { all = (await api('/widgetrij')).items || [] } catch { all = [] }
+    clearTimeout(retry)
+    if (all.some((w) => w.bezig)) retry = setTimeout(load, 8_000)
   }
 
   onMount(() => {
@@ -22,7 +26,7 @@
     const t = setInterval(load, 60_000)
     const again = () => load()
     window.addEventListener('hp:widgets', again)
-    return () => { clearInterval(t); window.removeEventListener('hp:widgets', again) }
+    return () => { clearInterval(t); clearTimeout(retry); window.removeEventListener('hp:widgets', again) }
   })
 
   const icon = { clusterforge: '⎈', zabbix: '⚑', backups: '⛁', nas: '◫', weer: '☀', agenda: '◷', cloud: '☁', beveiliging: '⛨' }

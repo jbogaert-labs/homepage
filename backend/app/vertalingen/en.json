@@ -3495,5 +3495,6 @@
  "Storing": "Outage",
  "24 u": "24 h",
  "het gateway-adres van Docker: het echte adres is onbekend (IPv6 of Docker Desktop)": "the gateway address of Docker: the real address is unknown (IPv6 or Docker Desktop)",
- "de reverse proxy gaf het adres van de bezoeker niet door (X-Forwarded-For)": "the reverse proxy did not pass on the address of the visitor (X-Forwarded-For)"
+ "de reverse proxy gaf het adres van de bezoeker niet door (X-Forwarded-For)": "the reverse proxy did not pass on the address of the visitor (X-Forwarded-For)",
+ "Bezig met ophalen…": "Fetching…"
 }

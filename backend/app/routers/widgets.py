@@ -7,9 +7,15 @@
 - weer: het weer van nu (zoals bovenaan, Instellingen → Weergave);
 - agenda: de volgende afspraken uit een ICS-adres (standaard dat van Jonas).
 
-Bijna alles komt uit wat de worker al bewaart (snel, geen extra verkeer). Alleen de agenda en de taken van ClusterForge
-worden opgehaald, met een cache. Een widget die faalt, geeft zijn fout; de andere werken door."""
+Bijna alles komt uit wat de worker al bewaart (snel, geen extra verkeer). Alleen het weer, de agenda en de taken van
+ClusterForge worden opgehaald, met een cache. Een widget die faalt, geeft zijn fout; de andere werken door.
 
+Een trage bron houdt de rij niet op: het ophalen loopt op de achtergrond verder (_snel) en de rij wacht er hoogstens
+WACHT seconden op. Daarna toont het kaartje "Bezig met ophalen…" en de volgende verversing haalt het uit de cache.
+Zonder dat wachtte de rij op elke bron na elkaar (tot 10 s per bron) en hield ze al die tijd een databaseverbinding
+vast."""
+
+import asyncio
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -39,6 +45,32 @@ LATER = ("beveiliging",)
 DEFAULT = {"aan": list(KINDS), "ics": "", "nas": "nas", "dagen": 7}
 ICS_TTL, ERR_TTL, CF_TTL, MAX_ICS = 600, 120, 30, 3_000_000
 _cache: dict[str, tuple[float, object]] = {}
+WACHT = 2.5
+_bezig: dict[str, asyncio.Task] = {}
+
+
+class Bezig(Exception):
+    """De bron antwoordt nog niet: het ophalen loopt op de achtergrond verder."""
+
+
+def _vergeet(t: asyncio.Task) -> None:
+    # Een fout die niemand meer ophaalt (de rij wachtte niet zo lang): niet als "never retrieved" in de log.
+    if not t.cancelled():
+        t.exception()
+
+
+async def _snel(key: str, maak):
+    """maak() één keer op de achtergrond starten (een tweede verzoek wacht op dezelfde taak) en er hoogstens WACHT
+    seconden op wachten. Te traag: Bezig; de taak loopt door en vult zelf de cache voor de volgende keer."""
+    t = _bezig.get(key)
+    if t is None or t.done():
+        t = _bezig[key] = asyncio.create_task(maak())
+        t.add_done_callback(_vergeet)
+        t.add_done_callback(lambda done, key=key: _bezig.pop(key, None) if _bezig.get(key) is done else None)
+    done, _ = await asyncio.wait({t}, timeout=WACHT)
+    if not done:
+        raise Bezig
+    return t.result()
 
 
 class SettingsIn(BaseModel):
@@ -119,7 +151,8 @@ async def w_weer(db: AsyncSession, cfg: dict) -> dict:
     kw = await klokweer.settings(db)
     if kw.get("lat") is None or kw.get("lon") is None:
         return {"level": None, "text": "Kies een plaats in Instellingen → Weergave", "rows": [], "leeg": True}
-    nu = await klokweer.current(float(kw["lat"]), float(kw["lon"]))
+    lat, lon = float(kw["lat"]), float(kw["lon"])
+    nu = await _snel(f"weer:{lat:.2f},{lon:.2f}", lambda: klokweer.current(lat, lon))
     if not isinstance(nu, dict) or nu.get("error"):
         return {"level": None, "text": (nu or {}).get("error") or "Geen weer", "rows": []}
     return {"level": None, "text": str(kw.get("plaats") or ""), "weer": {k: nu.get(k) for k in
@@ -153,12 +186,23 @@ async def w_agenda(db: AsyncSession, cfg: dict) -> dict:
     tz = tzinfo()
     now = datetime.now(timezone.utc)
     try:
-        text = await _ics_text(url)
+        text = await _snel("ics:" + url, lambda: _ics_text(url))
     except IntegrationError as e:
         return {"level": "warn", "text": str(e), "rows": []}
     occ = ics.expand(ics.parse_cached(text), now, now + timedelta(days=int(cfg.get("dagen") or 7)), tz)
     return {"level": None, "text": f"{len(occ)} afspraak/afspraken" if occ else "Niets gepland",
             "rows": [{"t": o.summary[:120] or "(zonder titel)", "s": ics.when(o, now, tz)} for o in occ[:5]]}
+
+
+async def _cf_tasks(sid: int, integ) -> list[dict] | dict:
+    try:
+        data = await integ.get("/tasks")
+        items = data.get("items") if isinstance(data, dict) else data
+        tasks: list[dict] | dict = [t for t in items or [] if isinstance(t, dict)]
+    except IntegrationError as e:
+        # Een ClusterForge zonder /tasks (oudere versie): dan alleen de incidenten.
+        tasks = {"error": str(e)[:200]}
+    return _store(f"cf:{sid}", CF_TTL, tasks)
 
 
 async def w_clusterforge(db: AsyncSession, cfg: dict) -> dict:
@@ -174,13 +218,14 @@ async def w_clusterforge(db: AsyncSession, cfg: dict) -> dict:
         tasks = []
         if svc is not None:
             try:
-                data = await build(svc, integrations_router.clients).get("/tasks")
-                items = data.get("items") if isinstance(data, dict) else data
-                tasks = [t for t in items or [] if isinstance(t, dict)]
+                # build() leest alleen wat al geladen is; het ophalen zelf gebruikt de database niet meer.
+                integ = build(svc, integrations_router.clients)
             except IntegrationError as e:
-                # Een ClusterForge zonder /tasks (oudere versie): dan alleen de incidenten.
-                tasks = {"error": str(e)[:200]}
-        _store(f"cf:{sid}", CF_TTL, tasks)
+                integ, tasks = None, {"error": str(e)[:200]}
+            if integ is not None:
+                tasks = await _snel(f"cf:{sid}", lambda: _cf_tasks(sid, integ))
+        else:
+            _store(f"cf:{sid}", CF_TTL, tasks)
     note = None
     if isinstance(tasks, dict):
         note, tasks = tasks.get("error"), []
@@ -275,6 +320,9 @@ async def read(user: User = Depends(current_user), db: AsyncSession = Depends(ge
         title, fn = WIDGETS[key]
         try:
             out.append({"key": key, "title": title, **await fn(db, cfg)})
+        except Bezig:
+            out.append({"key": key, "title": title, "level": None, "text": "Bezig met ophalen…", "rows": [],
+                        "bezig": True})
         except Exception as e:  # noqa: BLE001 - één widget die faalt, mag de rij niet leegmaken
             out.append({"key": key, "title": title, "level": "warn", "text": f"Mislukt ({type(e).__name__})",
                         "rows": []})
