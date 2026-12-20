@@ -41,6 +41,12 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   from the message themselves.
 
 ### Security
+- Sign-in switched off (*home without login* or *everywhere without login*): dangerous actions now need a real
+  sign-in with password and 2FA code, also at home. This covers everything that already asked for a fresh 2FA code
+  with sign-in on: the terminal, runbooks, SSH keys and hosts, APIs and API tokens, settings, users, backups and the
+  factory reset. Viewing the dashboard stays possible without signing in; the confirmation window asks for the
+  password and code in place and then retries the action. A real session asks for a fresh code after 15 minutes, at
+  home too. Switching sign-in or an outside feature to a stricter setting still works without signing in.
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 - Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,
   with sign-in switched off, an anonymous visitor from the internet could open the live cron log, which runs over SSH

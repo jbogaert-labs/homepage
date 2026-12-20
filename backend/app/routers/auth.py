@@ -456,7 +456,8 @@ def _confirm_keys(request: Request, sess: Session) -> tuple[str, ...]:
 async def reauth(data: ReauthIn, request: Request, sess: Session = Depends(current_session),
                  user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     if getattr(sess, "vluchtig", False):
-        return {"ok": True}  # zonder login valt er niets te bevestigen (en geen 2FA-code te raden)
+        # Zonder login is er geen sessie om te bevestigen: eerst echt inloggen (wachtwoord en 2FA-code, /login).
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "login_required")
     keys = _confirm_keys(request, sess)
     if limiter.blocked(*keys):
         raise _too_many()
