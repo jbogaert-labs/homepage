@@ -46,6 +46,11 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   from the message themselves.
 
 ### Security
+- rsyslog rollout: the script was written to the fixed path `/tmp/hp-rsyslog.sh` and then run as root, on a Proxmox
+  node also in every container. Another user who created that file first had their own commands run as root. The
+  script now stays in a shell variable; the manual command uses a private `mktemp -d` directory. The cron wrapper
+  (`hp-cron` v3) no longer falls back to a predictable directory, and `homepage-terugzetten` writes its log to a
+  `mktemp` file.
 - Cron and update scanners: the output of a scanned machine could pose as the scanner's own structure. Root in a
   container could declare a second "host" part, and any user who could write a cron line could make the second round
   read an arbitrary file as root (for example `/var/lib/../../etc/shadow`). Every line a machine prints is now

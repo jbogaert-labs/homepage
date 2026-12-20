@@ -15,12 +15,13 @@ import shlex
 from .probe import WRAPPER, unwrap, wrap
 
 HP_CRON = r"""#!/bin/sh
-# hp-cron v2: voert een cronjob uit en meldt begin, einde, exitcode en uitvoer aan het homepage-dashboard (syslog).
+# hp-cron v3: voert een cronjob uit en meldt begin, einde, exitcode en uitvoer aan het homepage-dashboard (syslog).
 # Gebruik: hp-cron <id> '<commando>'. Geïnstalleerd door het dashboard; weghalen kan via "bewaken uit".
 ID="$1"; shift
 CMD="$*"
 # Een eigen tijdelijke map per run: werkt ook voor een cronjob die niet als root draait (geen /var/lib nodig).
-DIR=$(mktemp -d "${TMPDIR:-/tmp}/hp-cron.XXXXXX" 2>/dev/null) || { DIR="${TMPDIR:-/tmp}/hp-cron.$$"; mkdir -p "$DIR"; }
+# Lukt mktemp niet, dan de job gewoon uitvoeren zonder melden: nooit een map gebruiken die een ander al aanmaakte.
+DIR=$(mktemp -d "${TMPDIR:-/tmp}/hp-cron.XXXXXX" 2>/dev/null) || exec sh -c "$CMD"
 LOG="$DIR/out"; RCF="$DIR/rc"
 START=$(date +%s)
 logger -t hp-cron -- "@@START {\"id\":\"$ID\",\"start\":$START}" 2>/dev/null
@@ -35,7 +36,7 @@ cat "$LOG"
 rm -rf "$DIR"
 exit "$RC"
 """
-VERSION_MARK = "hp-cron v2"
+VERSION_MARK = "hp-cron v3"
 
 USER_DIRS = ("/var/spool/cron/crontabs/", "/etc/crontabs/", "/var/spool/cron/")
 
