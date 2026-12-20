@@ -66,7 +66,7 @@ Test data uses made-up addresses: `192.168.40.x` and the other test networks lis
   refuses `{@html t('key', { ... })}`.
 - Docs come in pairs: `page.md` (English) and `page.nl.md` (Dutch).
 
-Comments in the code sometimes refer to "ronde N nr. M": those are items from `BACKLOG.md`.
+Comments in the code sometimes refer to "ronde N nr. M": those are items of the old backlog, linked from `BACKLOG.md`.
 
 ## Security
 
