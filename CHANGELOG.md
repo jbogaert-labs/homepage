@@ -25,6 +25,9 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 - Dutch interface: the save confirmation says "Opgeslagen." everywhere (it was "Bewaard." in some windows).
 
 ### Fixed
+- "There is a new version, reload" appeared although nothing was updated, on installations with several nodes. Every
+  node builds the frontend itself, and the service worker's cache name held the build time, so each node served a
+  different `sw.js`. The name now holds a hash of the built files, which is the same on every node.
 - Runbooks: a run that finished at the moment its status was read could be stored as "interrupted" instead of its
   real result. Interrupted runs are now marked with one database update that still requires "running".
 - API: an id larger than a 32-bit integer in the address (for example `/api/services/9999999999`) gave a server

@@ -2,9 +2,11 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { buildId } from './scripts/buildid.mjs'
 
-// Elke build krijgt een eigen cachenaam in de service worker (appversie + build): zo ruimt hij bij een update de oude
-// bestanden op, en zie je in de browser (Application → Cache storage) welke versie er staat.
+// Elke build krijgt een eigen cachenaam in de service worker (appversie + hash van de build): zo ruimt hij bij een
+// update de oude bestanden op, en zie je in de browser (Application → Cache storage) welke versie er staat. Dezelfde
+// broncode geeft overal dezelfde naam (zie scripts/buildid.mjs), ook op elke node van een cluster.
 const APP_VERSION = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
 function swVersion() {
   let outDir
@@ -14,7 +16,7 @@ function swVersion() {
     configResolved(c) { outDir = c.build.outDir },
     closeBundle() {
       const f = resolve(outDir, 'sw.js')
-      writeFileSync(f, readFileSync(f, 'utf8').replace('__BUILD__', `${APP_VERSION}-${Date.now().toString(36)}`))
+      writeFileSync(f, readFileSync(f, 'utf8').replace('__BUILD__', buildId(outDir, APP_VERSION)))
     },
   }
 }
