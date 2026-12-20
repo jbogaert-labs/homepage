@@ -341,6 +341,12 @@ async def tail(ws: WebSocket, target: str, db: AsyncSession = Depends(get_db)):
         await _send(ws, t="error", m=why)
         await ws.close(4401)
         return
+    # Meekijken opent een SSH-sessie met de bewaarde login, zoals de terminal: van buitenaf hoort het bij die functie
+    # ("cronjobs bewaken"). Zonder deze controle kon wie zonder login van buitenaf binnenkwam de cronlog lezen.
+    if why := await outside.blocked(ws, db, "terminal"):
+        await _send(ws, t="error", m=why)
+        await ws.close(4403)
+        return
     parts = target.split(":")
     if len(parts) not in (2, 4) or parts[0] != "ssh" or not parts[1].isdigit() or (len(parts) == 4 and (
             parts[2] != "ct" or not parts[3].isdigit())):
@@ -374,7 +380,7 @@ async def tail(ws: WebSocket, target: str, db: AsyncSession = Depends(get_db)):
                 while (await ws.receive())["type"] != "websocket.disconnect":
                     pass
 
-            t1, t2, t3 = asyncio.create_task(pump()), asyncio.create_task(wait_close()), asyncio.create_task(watch_session(ws, db))
+            t1, t2, t3 = asyncio.create_task(pump()), asyncio.create_task(wait_close()), asyncio.create_task(watch_session(ws, db, "terminal"))
             _, pending = await asyncio.wait({t1, t2, t3}, timeout=4 * 3600, return_when=asyncio.FIRST_COMPLETED)
             for t in pending:
                 t.cancel()

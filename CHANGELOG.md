@@ -26,6 +26,12 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ### Security
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
+- Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,
+  with sign-in switched off, an anonymous visitor from the internet could open the live cron log, which runs over SSH
+  with the stored login.
+- Fetching a background, logo, cssthema theme, ICS calendar or SearXNG results from a URL now checks every redirect.
+  A server could otherwise redirect the request to the container itself (localhost) or to a link-local address such
+  as a cloud metadata service. `localhost` names and IPv4-mapped IPv6 addresses are refused as well.
 
 ## [0.11.0] - 2026-12-19
 

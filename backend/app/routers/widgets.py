@@ -28,7 +28,7 @@ from ..models import ApiConnection, AppState, Service, User
 from ..monitoring import capacity, coverage
 from ..monitoring import zabbix as zmon
 from . import integrations as integrations_router
-from .weergave import _check_url
+from .weergave import SAFE_HOOKS, _check_url
 
 router = APIRouter(prefix="/api/widgetrij", tags=["widgets"], dependencies=[plugins.guard("widgets")])
 
@@ -134,7 +134,7 @@ async def _ics_text(url: str) -> str:
         return hit
     try:
         async with httpx.AsyncClient(timeout=10, follow_redirects=True, verify=False,  # noqa: S501 - agenda op het LAN
-                                     headers={"User-Agent": "homepage-dashboard"}) as client:
+                                     headers={"User-Agent": "homepage-dashboard"}, event_hooks=SAFE_HOOKS) as client:
             r = await client.get(url)
     except httpx.HTTPError as e:
         # Ook een fout even onthouden: anders wacht elke ververs van de rij opnieuw tot de time-out.

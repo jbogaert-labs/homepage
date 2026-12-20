@@ -1,6 +1,6 @@
 <script>
   import { onMount, tick, untrack } from 'svelte'
-  import { requestReauth } from './api.js'
+  import { outsideMessage, requestReauth, signalOutside } from './api.js'
   import { wsUrl } from './cronfmt.js'
   import { t } from './i18n.js'
 
@@ -50,7 +50,10 @@
         const m = JSON.parse(e.data)
         if (m.t === 'ready') state = 'live'
         else if (m.t === 'error') {
-          state = m.m
+          if (m.m.startsWith('buiten:')) {
+            state = outsideMessage(m.m)
+            signalOutside(m.m)
+          } else state = m.m
           if (m.m === 'reauth_required') { try { await requestReauth(); connect() } catch { /* */ } }
         }
         return

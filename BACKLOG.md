@@ -12,7 +12,7 @@ No new features: fix bugs, improve security, keep the app fully bilingual (Engli
 1. [x] **This repository is the source.** Tests, browser tests, leak scan and full CI moved here. (#10)
 2. [x] **Browser tests match 0.10-0.11.** Dutch save confirmation is "Opgeslagen." everywhere. (#12)
 3. [x] **What's new in English.** Every entry of the in-app history has an English text. (#10)
-4. [x] **Dependencies up to date.** Python libraries, svelte, GitHub Actions, nginx 1.31. (#13)
+4. [x] **Dependencies up to date.** Python libraries, svelte, GitHub Actions, nginx 1.31. (#14)
 5. [ ] **Vite 8.** Builds and the unit tests pass, but its CSS minifier (Lightning CSS) rewrites the stylesheet
    (media queries in range syntax, shorthands) and one browser test sees the disaster plan 8 px wider than a 393 px
    phone. Find the rule that changes the width, check the oldest browsers we support (Android WebView, Safari 15/16)
