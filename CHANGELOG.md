@@ -77,6 +77,9 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   it is added on purpose, and a test makes every read route choose. The dashboard opens the sign-in window by itself
   when an action needs it. Changing the language, dismissing *What's new* and making sign-in stricter still work
   without signing in; real sessions and API tokens are unaffected.
+- Read-only accounts and API tokens: a tile's history no longer includes the error message, note, redirect target,
+  check route, errors of the last checks or the last webhook error, the same as the dashboard overview already did.
+  The check that should have hidden the webhook error did the opposite for every viewer without a page selection.
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 - Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,
   with sign-in switched off, an anonymous visitor from the internet could open the live cron log, which runs over SSH

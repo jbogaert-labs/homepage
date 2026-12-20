@@ -203,3 +203,47 @@ async def test_kijker_krijgt_niets_uit_het_zoeken(authed):
         assert not viewer.allowed("GET", "/api/search")
     finally:
         await c.aclose()
+
+
+async def test_geschiedenis_zonder_foutdetails_voor_kijker_en_token(authed):
+    """Security review 20/12 (HP-06): /history gaf een kijker en een API-token de foutmelding, notitie, doorverwijzing,
+    route, de fouten van de laatste checks en de webhookfout. Nu krijgen ze dezelfde velden als in /api/overzicht."""
+    from datetime import datetime, timezone
+
+    from app.models import AppState, CheckResult, Service, ServiceState
+    from app.monitoring.checkhooks import STATE_KEY
+
+    from .test_capacity import _db
+    from .test_ronde27 import _bare
+
+    sid = await _svc(authed, await _group(authed), "", "https://media.example.com", name="Media")
+    agen, db = await _db()
+    now = datetime.now(timezone.utc)
+    (await db.get(Service, sid)).check = {"type": "http", "webhook": "https://hooks.example.com/geheim"}
+    db.add(ServiceState(service_id=sid, status="down", since=now, last_check=now, redirected_to="http://192.168.40.9:8096/",
+                        last_error="ConnectError 192.168.40.50:8096", note="geheime notitie"))
+    db.add(CheckResult(service_id=sid, ts=now, ok=False, error="ConnectError 192.168.40.50:8096"))
+    db.add(AppState(key=STATE_KEY, value={"fouten": {str(sid): {"fout": "HTTP 500 van hooks.example.com"}}}))
+    await db.commit()
+    await agen.aclose()
+
+    full = (await authed.get(f"/api/services/{sid}/history")).json()
+    assert full["state"]["last_error"] and full["recent"][0]["error"] and full["webhook_error"]
+
+    tok = (await authed.post("/api/tokens", json={"name": "wand"})).json()["token"]
+    kijker, _ = await _kijker(authed)
+    try:
+        async with _bare() as bare:
+            for c, headers in ((bare, {"Authorization": f"Bearer {tok}"}), (kijker, {})):
+                for live in ("false", "true"):
+                    r = await c.get(f"/api/services/{sid}/history?live={live}", headers=headers)
+                    assert r.status_code == 200, r.text
+                    body = r.json()
+                    assert body["state"]["status"] == "down"
+                    assert not set(body["state"]) - {*viewer.STATUS_KEYS, "cert_expires_at"}, body["state"]
+                    assert all(x["error"] is None for x in body["recent"]) and body["recent"]
+                    assert "192.168.40" not in r.text and "geheim" not in r.text
+                    if live == "false":
+                        assert body["route"] is None and body["webhook_error"] is None
+    finally:
+        await kijker.aclose()

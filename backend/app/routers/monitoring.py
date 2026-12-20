@@ -287,6 +287,10 @@ async def history(service_id: int, range: str = Query("24h", pattern="^(1h|24h|7
     visible = await viewer.service_ids(db, user)  # een kijker: alleen de tegels op zijn pagina's (ronde 7 nr. 3)
     if svc is None or (visible is not None and service_id not in visible):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Service niet gevonden")
+    # Security review 20/12 (HP-06): een kijker of API-token krijgt hier, net als in /api/overzicht, geen foutmelding,
+    # notitie, doorverwijzing, route of webhookfout (interne adressen en poorten). Een kijker zonder gekozen pagina's
+    # heeft visible None: daarop beslissen deed net het omgekeerde.
+    restricted = viewer.is_viewer(user)
     now = datetime.now(timezone.utc)
     state = await db.get(ServiceState, service_id)
     last = (await db.execute(
@@ -306,6 +310,11 @@ async def history(service_id: int, range: str = Query("24h", pattern="^(1h|24h|7
             for r in last
         ],
     }
+    if restricted:
+        if current["state"] is not None:
+            current["state"] = {k: v for k, v in current["state"].items() if k in (*viewer.STATUS_KEYS, "cert_expires_at")}
+        for r in current["recent"]:
+            r["error"] = None
     if live:
         return current
     span, size = RANGES[range]
@@ -314,14 +323,14 @@ async def history(service_id: int, range: str = Query("24h", pattern="^(1h|24h|7
         "range": range,
         "bucket_seconds": size,
         # Gaat de check rechtstreeks naar de server achter NPM (zonder DNS), en zo niet, waarom niet.
-        "route": routes.describe(svc.check, svc.url, await routes.load(db)),
+        "route": None if restricted else routes.describe(svc.check, svc.url, await routes.load(db)),
         "uptime": series["uptime"],
         **dict(zip(("uptime_all", "latency_all"), await _periods(db, service_id, now), strict=True)),
         "checks": series["checks"],
         "points": series["points"],
         "outages": series["outages"],
         # Ronde 17 nr. 2: de laatste mislukte webhook van deze check (niet voor een kijker).
-        "webhook_error": await _webhook_error(db, svc) if visible is None else None,
+        "webhook_error": None if restricted else await _webhook_error(db, svc),
         **current,
     }
 
