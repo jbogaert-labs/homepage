@@ -10,7 +10,33 @@ export class ApiError extends Error {
 }
 
 // Een Blob als body gaat zoals hij is (een stuk van een upload), al de rest als JSON. signal: afbreken.
-export async function api(path, { method = 'GET', body, signal } = {}) {
+// Zonder login (een toestel thuis zonder echte sessie) mag je het dashboard alleen bekijken (security review 20/12).
+// Vraagt iets anders een login, dan toont api() zelf het inlogvenster (ReauthDialog) en probeert het één keer opnieuw.
+// Breekt de gebruiker dat venster af, dan vraagt lezen het niet meer opnieuw (een venster dat elke paar seconden
+// ververst, zou het anders steeds openen); een knop die iets doet, vraagt het wel weer.
+let zonderLogin = false
+let lezenAfgebroken = false
+export function setZonderLogin(v) { zonderLogin = !!v; lezenAfgebroken = false }
+
+export async function api(path, opts = {}) {
+  try {
+    return await call(path, opts)
+  } catch (e) {
+    if (!(zonderLogin && e instanceof ApiError && e.status === 403 && e.message === 'reauth_required')) throw e
+    const lezen = (opts.method || 'GET') === 'GET'
+    if (lezen && lezenAfgebroken) throw new ApiError(t('api.login_nodig'), 403)
+    try {
+      await requestReauth()
+    } catch {
+      if (lezen) lezenAfgebroken = true
+      throw new ApiError(t('api.login_nodig'), 403)
+    }
+    zonderLogin = false
+    return await call(path, opts)
+  }
+}
+
+async function call(path, { method = 'GET', body, signal } = {}) {
   // X-Taal: de backend antwoordt in de taal van de pagina (backend/app/i18n.py).
   const headers = { 'X-Requested-With': 'homepage', 'X-Taal': lang() }
   const raw = typeof Blob !== 'undefined' && body instanceof Blob
@@ -61,7 +87,10 @@ export function poll(fn, ms) {
 // server "reauth_required", dan vraagt ReauthDialog de code en probeert het één keer opnieuw.
 export function requestReauth() {
   return new Promise((resolve, reject) => {
-    window.dispatchEvent(new CustomEvent('hp:reauth', { detail: { resolve, reject } }))
+    const detail = { resolve, reject, handled: false }
+    window.dispatchEvent(new CustomEvent('hp:reauth', { detail }))
+    // Geen ReauthDialog op de pagina (bv. het loginscherm): niet eeuwig wachten.
+    if (!detail.handled) reject(new ApiError('reauth_required', 403))
   })
 }
 

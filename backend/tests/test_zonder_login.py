@@ -196,12 +196,13 @@ async def test_van_buitenaf_blijft_gevaarlijk_dicht(authed):
     async with _client(WAN) as c:
         r = await c.get("/api/ssh/ready")
         assert r.status_code == 403 and r.json()["detail"] == "buiten:terminal"
+        # Zonder login vraagt alles buiten het bekijken een echte login (HP-02), van buitenaf ook nog de functie.
         r = await c.post("/api/updates/install", json={})
-        assert r.status_code == 403 and r.json()["detail"] == "buiten:updates"
+        assert r.status_code == 403 and r.json()["detail"] in ("buiten:updates", "reauth_required")
         r = await c.get("/api/diagnose")
-        assert r.status_code == 403 and r.json()["detail"] == "buiten:downloads"
+        assert r.status_code == 403 and r.json()["detail"] in ("buiten:downloads", "reauth_required")
         r = await c.post("/api/heal", json={})
-        assert r.status_code == 403 and r.json()["detail"] == "buiten:acties"
+        assert r.status_code == 403 and r.json()["detail"] in ("buiten:acties", "reauth_required")
         # En aanzetten gaat ook niet.
         r = await c.put("/api/outside/features/terminal", json={"mode": "uur"})
         assert r.status_code == 403 and "Zonder login" in r.json()["detail"]
@@ -300,8 +301,9 @@ async def test_uitloggen_en_sessies(authed):
         assert (await c.post("/api/auth/logout")).status_code == 200
         assert (await c.get("/api/auth/state")).json()["mfa_ok"] is True
         assert "hp_session" not in c.cookies and DEVICE_COOKIE not in c.cookies
-        sessions = (await c.get("/api/auth/sessions")).json()
-        assert len(sessions) == before and not any(s["current"] for s in sessions)
+        # De sessielijst (adressen, toestellen) vraagt een echte login (HP-02).
+        r = await c.get("/api/auth/sessions")
+        assert r.status_code == 403 and r.json()["detail"] == "reauth_required"
     agen, db = await _db()
     assert len(list((await db.execute(select(Session))).scalars())) == before
     assert not list((await db.execute(select(AuditLog).where(AuditLog.action == "logout"))).scalars())
@@ -347,11 +349,14 @@ async def test_check_doet_zich_niet_voor_als_browser(authed):
     await _mode(authed, "overal")
     async with _client(WAN, headers={**H, **CF}) as atk:
         assert (await atk.post("/api/ssh/keys", json={"name": "rechtstreeks"})).status_code == 403
-        for name in ("X-Requested-With", "x-requested-with", "Sec-Fetch-Site", "Sec-Fetch-Mode"):
-            r = await _tile(atk, {**ATTACK, "headers": {name: "homepage"}})
-            assert r.status_code == 422 and "herkent het dashboard je browser" in r.text, (name, r.text)
-        r = await _tile(atk, {**ATTACK, "headers": {"Accept": "application/json"}})
-        assert r.status_code == 201, r.text
+        # Zonder login een tegel maken gaat sinds HP-02 helemaal niet meer.
+        r = await atk.post("/api/pages", json={"name": "P"})
+        assert r.status_code == 403 and r.json()["detail"] == "reauth_required"
+    for name in ("X-Requested-With", "x-requested-with", "Sec-Fetch-Site", "Sec-Fetch-Mode"):
+        r = await _tile(authed, {**ATTACK, "headers": {name: "homepage"}})
+        assert r.status_code == 422 and "herkent het dashboard je browser" in r.text, (name, r.text)
+    r = await _tile(authed, {**ATTACK, "headers": {"Accept": "application/json"}})
+    assert r.status_code == 201, r.text
     # Een check van vroeger met zo'n header: die gaat niet meer mee.
     stored = {**ATTACK, "headers": {"X-Requested-With": "homepage", "Sec-Fetch-Site": "same-origin", "Accept": "x"}}
     assert checks._request_parts(stored)[4] == {"User-Agent": "homepage-monitor/1.0", "Accept": "x",
@@ -485,7 +490,8 @@ async def test_strenger_zetten_tijdens_je_eigen_verzoek(authed, monkeypatch):
                                                              "client_id": "x"}}, "reauth_required")):
             await _mode(authed, "overal")
             r = await c.request(method, url, **kw)
-            assert r.status_code == 403 and r.json()["detail"].startswith(detail), (url, r.text)
+            # Sinds HP-02 houdt de login-eis zonder login dit al tegen, nog voor de functie van buitenaf.
+            assert r.status_code == 403 and r.json()["detail"].startswith((detail, "reauth_required")), (url, r.text)
 
 
 async def test_wachtwoord_raden(authed):
