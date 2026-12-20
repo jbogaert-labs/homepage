@@ -67,3 +67,28 @@ async def test_export_in_de_auditlog(authed):
     details = [r["detail"] for r in rows]
     assert {"format": "homepage", "page": "Media"}.items() <= details[0].items()
     assert details[1]["format"] == "eigen" and "page" not in details[1]
+
+
+async def test_export_en_versies_zonder_sleutels_in_adressen(authed):
+    """Security review 20/12 (HP-08): a key in a tile address, a check target or the config (an ICS feed with
+    ?apikey=) is masked in every export format and in the revision diff; the stored tile keeps it."""
+    from .test_integrations import _group
+
+    g = await _group(authed)
+    r = await authed.post("/api/services", json={
+        "group_id": g, "name": "Agenda", "url": "https://cal.example/feed.ics?apikey=GEHEIM1234",
+        "check": {"type": "http", "target": "https://cal.example/health?token=GEHEIM5678",
+                  "webhook": "https://chat.example/hooks/GEHEIM9999"},
+        "config": {"feeds": ["https://cal.example/a.ics?apikey=GEHEIMabcd"], "password": "GEHEIMefgh"}})
+    assert r.status_code == 201, r.text
+    sid = r.json()["id"]
+    for fmt in ("eigen", "homepage", "dashy"):
+        text = (await authed.get(f"/api/export?format={fmt}")).text
+        assert "GEHEIM" not in text, (fmt, text)
+    eigen = yaml.safe_load((await authed.get("/api/export")).text)
+    tile = eigen["pages"][-1]["groups"][-1]["services"][-1]
+    assert tile["url"] == "https://cal.example/feed.ics?apikey=***" and tile["config"]["password"] == "***"
+    revs = (await authed.get("/api/revisions")).json()
+    diff = (await authed.get(f"/api/revisions/{revs[0]['id']}/diff")).json()
+    assert diff["changes"] and "GEHEIM" not in str(diff)
+    assert (await authed.get(f"/api/services/{sid}")).json()["url"].endswith("apikey=GEHEIM1234")

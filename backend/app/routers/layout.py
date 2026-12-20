@@ -386,13 +386,17 @@ async def revision_diff(revision_id: int, tegen: Literal["vorige", "nu"] = "vori
                         user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Ronde 22 nr. 1: wat deze versie veranderde t.o.v. de vorige (de oudste bewaarde: alles is nieuw). Ronde 23 nr. 2:
     tegen=nu geeft wat terugzetten zou veranderen (van de layout van nu naar deze versie)."""
+    from ..masking import mask_tree
+
+    # Security review 20/12 (HP-08): een adres of check-doel met een sleutel erin (?apikey=, een webhook) niet tonen.
     rev = await _get(db, Revision, revision_id)
     if tegen == "nu":
-        return {"id": rev.id, "previous": None, "changes": layout_diff(snapshot(await load_pages(db)), rev.snapshot)}
+        return {"id": rev.id, "previous": None,
+                "changes": mask_tree(layout_diff(snapshot(await load_pages(db)), rev.snapshot))}
     prev = (await db.execute(select(Revision).where(Revision.id < revision_id).order_by(Revision.id.desc())
                              .limit(1))).scalar_one_or_none()
     return {"id": rev.id, "previous": prev.id if prev else None,
-            "changes": layout_diff(prev.snapshot if prev else None, rev.snapshot)}
+            "changes": mask_tree(layout_diff(prev.snapshot if prev else None, rev.snapshot))}
 
 
 @router.post("/revisions/{revision_id}/restore")
