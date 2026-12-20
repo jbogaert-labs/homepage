@@ -35,6 +35,8 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 - Docker images: the app image no longer ships pip (only needed to install), which removes its vendored urllib3 and
   msgpack with known CVEs; the web image installs the latest Alpine security fixes on top of the nginx base. CI now
   scans both built images with Trivy and fails on HIGH or CRITICAL vulnerabilities that have a fix.
+- Import from Homarr: a very long icon value could keep the API busy for half a minute (regular expression
+  backtracking). The value is now cut to 500 characters before it is matched.
 
 ## [0.11.0] - 2026-12-19
 

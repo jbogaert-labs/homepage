@@ -605,7 +605,9 @@ def is_homarr(data) -> bool:
 def _homarr_icon(v) -> str | None:
     """Een icoon van dashboard-icons wordt zijn naam (zoals hier); een ander http(s)-adres blijft, een pad op de
     Homarr-server niet."""
-    v = str(v or "").strip()
+    # Cut first: the regex can backtrack quadratically on a long value ("dashboard-icons@dashboard-icons@..."), and
+    # nothing longer than 500 characters is kept anyway.
+    v = str(v or "").strip()[:500]
     if m := _HOMARR_ICON.search(v):
         return m.group(1).lower()
     return v[:500] if v.lower().startswith(("http://", "https://")) else None
