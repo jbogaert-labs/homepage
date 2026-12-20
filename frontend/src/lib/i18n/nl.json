@@ -272,7 +272,6 @@
  "news.titel": "wat is er nieuw",
  "news.geinstalleerd": "Geïnstalleerd",
  "news.sinds": "sinds {tijd}",
- "news.alleen_nl": "De wijzigingen per update hieronder staan alleen in het Nederlands. De Engelse releasenotes staan onder Over & updates en in CHANGELOG.md.",
  "news.zelf_instellen": "zelf instellen",
  "news.terugzetten": "Werkt iets niet meer na een update? Typ {terug} in de container: dat zet de vorige versie terug, met de database van vlak voor de update. Wat er misliep, zet {diag} samen in één bestand.",
  "news.gezien": "Gezien",

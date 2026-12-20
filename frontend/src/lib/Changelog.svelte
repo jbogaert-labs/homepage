@@ -1,12 +1,14 @@
 <script>
   import Modal from './Modal.svelte'
   import { CHANGELOG } from './changelog.js'
+  import { CHANGELOG_EN } from './changelog.en.js'
   import { t, lang, dateLocale } from './i18n.js'
   import { dash } from './dash.svelte.js'
-  import { plug } from './plugins.svelte.js'
 
   // Wat is er nieuw: na een update alleen wat je nog niet zag, via Ctrl+K alles.
   let { entries = CHANGELOG, version = null, onclose } = $props()
+  // Nederlands uit changelog.js, elke andere taal de Engelse tekst uit changelog.en.js (zelfde nr).
+  const shown = $derived(lang() === 'nl' ? entries : entries.map((e) => ({ ...e, ...CHANGELOG_EN[e.nr] })))
   const when = (iso) => {
     const d = new Date(iso)
     return isNaN(d) ? '' : d.toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -19,12 +21,7 @@
       {t('news.geinstalleerd')}: <b>{version.versie}</b>{#if version.kanaal}{' · '}{version.kanaal}{/if}{#if version.datum}{' · ' + t('news.sinds', { tijd: when(version.datum) })}{/if}
     </p>
   {/if}
-  {#if lang() !== 'nl'}
-    <!-- Testronde 13/12 nr. 8: de wijzigingen per update staan alleen in het Nederlands; de releasenotes (Over & updates,
-         CHANGELOG.md) zijn Engels. -->
-    <p class="ver">{t('news.alleen_nl')}{#if plug.overupdates}{' '}<button class="mini" onclick={() => { onclose?.(); dash.open('overupdates') }}>{t('win.overupdates')}</button>{/if}</p>
-  {/if}
-  {#each entries as e (e.nr)}
+  {#each shown as e (e.nr)}
     <section class="e">
       <h3>{e.titel} <small>{e.datum}</small></h3>
       <ul>{#each e.items as it}<li>{it}</li>{/each}</ul>

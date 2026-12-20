@@ -43,3 +43,10 @@ def test_latest_nr_gelijk():
     m = re.search(r"export const LATEST_NEWS = (\d+)", text)
     assert m, "LATEST_NEWS ontbreekt in changelog-nr.js"
     assert int(m.group(1)) == max(nr for nr, _, _ in _entries()), "zet LATEST_NEWS in changelog-nr.js op het hoogste nr"
+
+
+def test_elk_item_ook_in_het_engels():
+    """Testronde 20/12 (Jonas: de app perfect tweetalig): changelog.en.js heeft voor elk nr de Engelse tekst."""
+    en = (SRC.parent / "changelog.en.js").read_text(encoding="utf-8")
+    nrs_en = {int(n) for n in re.findall(r"^  (\d+): \{$", en, re.M)}
+    assert nrs_en == {nr for nr, _, _ in _entries()}

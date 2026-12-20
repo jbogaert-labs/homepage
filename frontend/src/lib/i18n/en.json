@@ -272,7 +272,6 @@
  "news.titel": "what's new",
  "news.geinstalleerd": "Installed",
  "news.sinds": "since {tijd}",
- "news.alleen_nl": "The per-update change notes below are only available in Dutch. The English release notes are under About & updates and in CHANGELOG.md.",
  "news.zelf_instellen": "set up yourself",
  "news.terugzetten": "Something broken after an update? Run {terug} in the container: it restores the previous version, with the database from just before the update. {diag} gathers what went wrong into one file.",
  "news.gezien": "Got it",

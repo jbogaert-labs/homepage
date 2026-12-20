@@ -1,7 +1,8 @@
 // Wat er nieuw is, nieuwste bovenaan. Na een update toont het dashboard één keer wat je nog niet gezien hebt.
 // nr loopt op en verandert nooit: het dashboard onthoudt per gebruiker het hoogste nummer dat het al toonde.
 // "instellen": wat je zelf moet doen voor het werkt.
-// Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
+// Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr, en de Engelse tekst in changelog.en.js
+// (test_changelog.py en changelog.test.js controleren het).
 export const CHANGELOG = [
   {
     nr: 296,
