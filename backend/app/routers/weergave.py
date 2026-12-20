@@ -109,17 +109,43 @@ async def upload(request: Request, user: User = Depends(current_user), db: Async
     return await _store(db, request, user, bytes(data), None)
 
 
+def _forbidden_host(host: str) -> bool:
+    """De container zelf (loopback, ook als naam), link-local (o.a. cloud-metadata op 169.254.169.254) of 0.0.0.0.
+    Het LAN mag wel: daar staan de afbeeldingen, agenda's en cssthema meestal."""
+    host = host.strip("[]").rstrip(".").lower()
+    if host == "localhost" or host.endswith(".localhost") or host in ("ip6-localhost", "ip6-loopback"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return ip.is_loopback or ip.is_link_local or ip.is_unspecified
+
+
 def _check_url(url: str) -> str:
     parts = urlsplit(url.strip())
     if parts.scheme not in ("http", "https") or not parts.hostname or parts.username or parts.password:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Alleen een gewoon http(s)-adres")
-    try:
-        ip = ipaddress.ip_address(parts.hostname)
-    except ValueError:
-        ip = None
-    if ip is not None and (ip.is_loopback or ip.is_link_local or ip.is_unspecified):
+    if _forbidden_host(parts.hostname):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Dat adres kan niet")
     return url.strip()
+
+
+class BlockedRedirect(httpx.HTTPError):
+    """Een doorverwijzing naar een adres dat _check_url niet zou toelaten."""
+
+
+async def _check_hop(request: httpx.Request) -> None:
+    # Controleronde 20/12: _check_url keek alleen naar het eerste adres. Met follow_redirects kon een server dan
+    # doorverwijzen naar 127.0.0.1 of 169.254.169.254. httpx roept deze hook voor elk verzoek op, ook na een redirect.
+    if request.url.scheme not in ("http", "https") or _forbidden_host(request.url.host):
+        raise BlockedRedirect("doorverwijzing naar een adres dat niet mag")
+
+
+# Voor elke httpx-client die een adres uit _check_url ophaalt met follow_redirects.
+SAFE_HOOKS = {"request": [_check_hop]}
 
 
 # Het ophalen gaat via de container: van buitenaf hoort dat bij "acties" (anders kan wie het adres kent je LAN
@@ -132,7 +158,7 @@ async def from_url(data: UrlIn, request: Request, user: User = Depends(current_u
         # verify=False: de achtergrond staat vaak op een LAN-adres met een eigen certificaat; er komt alleen een
         # afbeelding binnen (soort en grootte gecontroleerd).
         async with httpx.AsyncClient(timeout=15, follow_redirects=True, verify=False,  # noqa: S501
-                                     headers={"User-Agent": "homepage-dashboard"}) as client:
+                                     headers={"User-Agent": "homepage-dashboard"}, event_hooks=SAFE_HOOKS) as client:
             async with client.stream("GET", url) as r:
                 if r.status_code >= 400:
                     raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Het adres antwoordde met fout {r.status_code}")

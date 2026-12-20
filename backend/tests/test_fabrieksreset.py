@@ -159,6 +159,8 @@ async def test_achtergrond_van_adres(authed, monkeypatch):
         seen.append(str(request.url))
         if request.url.path == "/geen.png":
             return httpx.Response(200, content=b"<html>")
+        if request.url.path == "/omweg.png":
+            return httpx.Response(302, headers={"Location": request.url.params["naar"]})
         return httpx.Response(200, content=PNG)
 
     real = httpx.AsyncClient
@@ -173,9 +175,22 @@ async def test_achtergrond_van_adres(authed, monkeypatch):
     assert r.json()["beeld"]["bron"] == "https://example.org/bg.png" and r.json()["beeld"]["mime"] == "image/png"
     r = await authed.post("/api/achtergrond/url", json={"url": "https://example.org/geen.png"})
     assert r.status_code == 415
-    for bad in ("file:///etc/passwd", "http://127.0.0.1:8000/api", "http://user:pw@x.org/a.png"):
+    for bad in ("file:///etc/passwd", "http://127.0.0.1:8000/api", "http://user:pw@x.org/a.png",
+                "http://localhost:8000/api", "http://LocalHost./api", "http://app.localhost/api",
+                "http://[::ffff:127.0.0.1]:8000/api", "http://169.254.169.254/latest/meta-data/"):
         r = await authed.post("/api/achtergrond/url", json={"url": bad})
         assert r.status_code == 400, bad
+    # Controleronde 20/12: ook een doorverwijzing naar zo'n adres gaat niet (elke stap wordt gecontroleerd).
+    for naar in ("http://127.0.0.1:8000/api/healthz", "http://169.254.169.254/latest/meta-data/",
+                 "http://localhost/x.png", "file:///etc/passwd"):
+        r = await authed.post("/api/achtergrond/url", json={"url": f"https://example.org/omweg.png?naar={naar}"})
+        assert r.status_code == 502 and "BlockedRedirect" in r.json()["detail"], (naar, r.text)
+    assert not [u for u in seen if "omweg" not in u and "example.org" not in u]
+    seen[:] = [u for u in seen if "omweg" not in u]
+    # Een doorverwijzing binnen het LAN of het internet blijft gewoon werken.
+    r = await authed.post("/api/achtergrond/url", json={"url": "https://example.org/omweg.png?naar=http://192.168.1.20/bg.png"})
+    assert r.status_code == 200, r.text
+    seen[:] = [u for u in seen if "omweg" not in u and "192.168.1.20" not in u]
     # Van buitenaf: hoort bij acties.
     r = await authed.post("/api/achtergrond/url", json={"url": "https://example.org/bg.png"}, headers=CF)
     assert r.status_code == 403 and r.json()["detail"] == "buiten:acties"

@@ -571,6 +571,21 @@ async def test_terminal_zonder_cookie(authed, sshd, monkeypatch):  # noqa: F811
     await ws.close()
 
 
+async def test_cronlog_meekijken_zonder_cookie(authed):
+    """Controleronde 20/12: de live cronlog (SSH met de bewaarde login) hoort bij de terminal. Thuis zonder login mag
+    het; van buitenaf zonder login nooit, ook niet als de terminal daar altijd aan staat."""
+    await _mode(authed, "overal")
+    ws = WS("/api/cron/ws/tail/ssh:999")
+    await ws.open()
+    assert await ws.json() == {"t": "error", "m": "Host niet gevonden"}
+    await ws.close()
+    assert (await authed.put("/api/outside/features/terminal", json={"mode": "aan"})).status_code == 200
+    ws = WS("/api/cron/ws/tail/ssh:999", ip=WAN)
+    await ws.open()
+    assert await ws.json() == {"t": "error", "m": "buiten:terminal"}
+    await ws.close()
+
+
 async def test_terminal_sluit_als_aanmelden_terug_aan_gaat(authed, sshd, monkeypatch):  # noqa: F811
     hid = await _host(authed, sshd)
     await _mode(authed, "overal")

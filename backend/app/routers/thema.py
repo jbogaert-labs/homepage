@@ -22,7 +22,7 @@ from .. import outside
 from ..db import ensure_state, get_db
 from ..deps import audit, current_user
 from ..models import AppState, User
-from .weergave import _check_url
+from .weergave import SAFE_HOOKS, _check_url
 
 router = APIRouter(prefix="/api/thema", tags=["weergave"])
 
@@ -93,7 +93,8 @@ async def fetch(url: str) -> dict[str, str]:
         # verify=False: cssthema draait vaak op een LAN-adres met een eigen certificaat. Er blijven alleen --alg-*-tokens
         # over (zie parse), dus een vervalst antwoord kan hoogstens kleuren veranderen.
         async with httpx.AsyncClient(timeout=10, follow_redirects=True, verify=False,  # noqa: S501
-                                     headers={"User-Agent": "homepage-dashboard", "Accept": "text/css,*/*;q=0.1"}) as client:
+                                     headers={"User-Agent": "homepage-dashboard", "Accept": "text/css,*/*;q=0.1"},
+                                     event_hooks=SAFE_HOOKS) as client:
             async with client.stream("GET", url) as r:
                 if r.status_code >= 400:
                     raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"cssthema antwoordde met fout {r.status_code}")

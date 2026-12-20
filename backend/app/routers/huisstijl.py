@@ -23,7 +23,7 @@ from ..db import ensure_state, get_db
 from ..deps import audit, current_user
 from ..models import AppState, HuisstijlLogo, User
 from .statuspagina import public_rate
-from .weergave import _check_url, sniff
+from .weergave import SAFE_HOOKS, _check_url, sniff
 
 router = APIRouter(tags=["huisstijl"])
 
@@ -126,7 +126,7 @@ async def from_url(data: UrlIn, request: Request, user: User = Depends(current_u
     url = _check_url(data.url)
     try:
         async with httpx.AsyncClient(timeout=15, follow_redirects=True, verify=False,  # noqa: S501 - zie weergave.py
-                                     headers={"User-Agent": "homepage-dashboard"}) as client:
+                                     headers={"User-Agent": "homepage-dashboard"}, event_hooks=SAFE_HOOKS) as client:
             async with client.stream("GET", url) as r:
                 if r.status_code >= 400:
                     raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Het adres antwoordde met fout {r.status_code}")
