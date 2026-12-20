@@ -1,7 +1,7 @@
 <script>
   import { t, dateLocale } from './i18n.js'
   import { onMount } from 'svelte'
-  import { api, withReauth } from './api.js'
+  import { api, setZonderLogin, withReauth } from './api.js'
   import { boom } from './fx.js'
   import { LATEST_NEWS as latestNews } from './changelog-nr.js'
   import { dash } from './dash.svelte.js'
@@ -30,6 +30,8 @@
   // vensters er zijn in windows.js.
   // zonder: zonder login binnen (geen 2FA-code nodig); sessie: er is ook een echte login op dit toestel.
   let { user, zonder = false, sessie = true, onlogout } = $props()
+  // Zonder echte sessie: api() vraagt zelf een login voor alles buiten het bekijken (security review 20/12).
+  $effect(() => setZonderLogin(zonder && !sessie))
   // Meteen, vóór de onderdelen eronder starten: anders vraagt bv. de rij van Widgets iets wat een kijker niet mag.
   // svelte-ignore state_referenced_locally
   dash.viewer = user.role === 'kijker'
@@ -259,7 +261,7 @@
         <p class="hint">
           {date}
           {#if zonder && !dash.viewer}{' · '}<button class="zl" onclick={() => dash.open('security', { tab: 'outside' })}
-            title={t('dash.zonder_login.title', { wat: t(sessie ? 'dash.wat.2fa' : 'dash.wat.login') })}>{t('dash.zonder_login')}</button>{/if}
+            title={sessie ? t('dash.zonder_login.title', { wat: t('dash.wat.2fa') }) : t('dash.zonder_login.title_lezen')}>{t('dash.zonder_login')}</button>{/if}
           {#if summary.up + summary.down > 0}
             {' · '}<span class="ok">{t('dash.up', { n: summary.up })}</span>{#if summary.down}{' · '}<button class="down" onclick={() => (dash.problemsOnly = true)}
               title={t('dash.down.title')}>{t('dash.down', { n: summary.down })}</button>{/if}{#if summary.maint}{' · '}<span class="maint">{t('dash.onderhoud', { n: summary.maint })}</span>{/if}{#if summary.paused}{' · '}<span class="maint">{t('dash.gepauzeerd', { n: summary.paused })}</span>{/if}

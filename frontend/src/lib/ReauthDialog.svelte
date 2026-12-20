@@ -19,6 +19,7 @@
 
   onMount(() => {
     const h = (e) => {
+      e.detail.handled = true
       if (pending) { more.push(e.detail); return }
       pending = e.detail
       code = ''

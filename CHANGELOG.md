@@ -70,6 +70,13 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   factory reset. Viewing the dashboard stays possible without signing in; the confirmation window asks for the
   password and code in place and then retries the action. A real session asks for a fresh code after 15 minutes, at
   home too. Switching sign-in or an outside feature to a stricter setting still works without signing in.
+- Sign-in switched off: a device at home without a real session may now only *view* the dashboard (tiles, status,
+  history, timeline, health, notifications). Everything else needs a real sign-in: webhook tokens, the layout export,
+  the audit log, sessions, SSH hosts, cron jobs, logs, configuration files, search, API test calls, scans, settings and
+  every change. The allowed routes are an explicit list (`app/zonderlogin_lezen.py`), so a new route stays closed until
+  it is added on purpose, and a test makes every read route choose. The dashboard opens the sign-in window by itself
+  when an action needs it. Changing the language, dismissing *What's new* and making sign-in stricter still work
+  without signing in; real sessions and API tokens are unaffected.
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 - Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,
   with sign-in switched off, an anonymous visitor from the internet could open the live cron log, which runs over SSH

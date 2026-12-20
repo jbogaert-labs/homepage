@@ -3114,5 +3114,7 @@
  "a11y.paginas": "Pages",
  "a11y.sleep_groep": "Drag group",
  "a11y.webzoek": "Web search bar",
- "a11y.certificaat": "certificate"
+ "a11y.certificaat": "certificate",
+ "api.login_nodig": "Sign in to see or do this: without login you can only view the dashboard.",
+ "dash.zonder_login.title_lezen": "On your LAN you can view the dashboard without login; everything else asks for your password and 2FA code. From outside, terminal, updates, actions and downloads are off. Change this: ⚿ → from outside."
 }
