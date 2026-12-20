@@ -23,7 +23,7 @@ CONF_DIR=/etc/homepage
 BK=/var/backups/homepage
 DB=homepage
 EIGENAAR=homepage
-LOG=/tmp/homepage-terugzetten.log
+LOG=$(mktemp /tmp/homepage-terugzetten.XXXXXX.log)  # eigen bestand, geen vaste naam in /tmp (review HP-04)
 HERSTELFOUTEN=/usr/local/sbin/homepage-herstelfouten
 DUMPINFO=/usr/local/sbin/homepage-dumpinfo
 

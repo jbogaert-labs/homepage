@@ -41,32 +41,30 @@ logger -t homepage "rsyslog ingesteld door het dashboard"
 echo "ok $(hostname)"
 '''
 
-# Draait op de SSH-host; schrijft CLIENT weg en voert het uit, eventueel ook in alle containers.
+# Draait op de SSH-host: CLIENT zit in een variabele (geen bestand in /tmp: een ander lid van /tmp kon dat vooraf
+# aanmaken en dan liep zijn script als root, security review HP-04), op de host en eventueel in alle containers.
 WRAPPER = r'''set -u
-cat > /tmp/hp-rsyslog.sh <<'HPSCRIPT'
-__CLIENT__
-HPSCRIPT
+C=__CLIENT__
 # Dit script komt via stdin binnen (sh -s): commando's krijgen /dev/null als stdin, anders eten ze de rest op.
-sh /tmp/hp-rsyslog.sh __TARGET__ __PORT__ </dev/null || echo "FOUT op $(hostname)"
+sh -c "$C" hp-rsyslog __TARGET__ __PORT__ </dev/null || echo "FOUT op $(hostname)"
 if [ "__CONTAINERS__" = 1 ]; then
   if ! command -v pct >/dev/null 2>&1; then echo "geen Proxmox-node (pct ontbreekt), containers overgeslagen"; exit 0; fi
   for id in $(pct list </dev/null | awk 'NR>1 && $2=="running" {print $1}'); do
     echo "--- CT $id"
-    pct push "$id" /tmp/hp-rsyslog.sh /tmp/hp-rsyslog.sh && pct exec "$id" -- sh /tmp/hp-rsyslog.sh __TARGET__ __PORT__ </dev/null || echo "FOUT in CT $id"
+    pct exec "$id" -- sh -c "$C" hp-rsyslog __TARGET__ __PORT__ </dev/null || echo "FOUT in CT $id"
   done
 fi
-rm -f /tmp/hp-rsyslog.sh
 '''
 
 
 def build(target: str, port: int, containers: bool) -> str:
-    return (WRAPPER.replace("__CLIENT__", CLIENT.strip())
+    return (WRAPPER.replace("__CLIENT__", shlex.quote(CLIENT.strip()))
             .replace("__TARGET__", shlex.quote(target))
             .replace("__PORT__", str(int(port)))
             .replace("__CONTAINERS__", "1" if containers else "0"))
 
 
 def manual(target: str, port: int) -> str:
-    """Wat je zelf als root op een machine plakt."""
-    return (f"cat > /tmp/hp-rsyslog.sh <<'HPSCRIPT'\n{CLIENT.strip()}\nHPSCRIPT\n"
-            f"sh /tmp/hp-rsyslog.sh {shlex.quote(target)} {int(port)}")
+    """Wat je zelf als root op een machine plakt: in een eigen map van mktemp, niet op een vaste plek in /tmp."""
+    return (f"d=$(mktemp -d) || exit 1\ncat > \"$d/hp-rsyslog.sh\" <<'HPSCRIPT'\n{CLIENT.strip()}\nHPSCRIPT\n"
+            f"sh \"$d/hp-rsyslog.sh\" {shlex.quote(target)} {int(port)}; rm -rf \"$d\"")

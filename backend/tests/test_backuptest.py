@@ -77,7 +77,7 @@ def test_terugzetten_en_installatie_gebruiken_het():
     # homepage-terugzetten keurt het terugzetten af zoals de test van de back-up, niet meer alleen op alembic_version,
     # en beslist net zo of er TimescaleDB nodig is.
     t = (DEPLOY / "terugzetten.sh").read_text()
-    assert "HERSTELFOUTEN=/usr/local/sbin/homepage-herstelfouten\n" in t and "LOG=/tmp/homepage-terugzetten.log\n" in t
+    assert "HERSTELFOUTEN=/usr/local/sbin/homepage-herstelfouten\n" in t and "LOG=$(mktemp /tmp/homepage-terugzetten.XXXXXX.log)" in t
     assert re.search(r'if ! fouten=\$\("\$HERSTELFOUTEN" "\$LOG"\)', t)
     assert "DUMPINFO=/usr/local/sbin/homepage-dumpinfo\n" in t and 'info=$(pg "$DUMPINFO" "$DUMP")' in t
     b = (DEPLOY / "homepage-backuptest.sh").read_text()

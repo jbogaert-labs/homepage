@@ -721,7 +721,8 @@ async def test_rollout_over_ssh(authed, monkeypatch):
     assert r.status_code == 200, r.text
     assert r.json() == {"exit_status": 0, "output": "ok pve50\n--- CT 101\nok ct101\n"}
     assert got["command"] == "sh -s"
-    assert "sh /tmp/hp-rsyslog.sh 192.168.40.80 514" in got["script"]
+    # Geen bestand in /tmp (security review HP-04): het script zit in een variabele.
+    assert 'sh -c "$C" hp-rsyslog 192.168.40.80 514' in got["script"] and "/tmp/" not in got["script"]
     assert 'if [ "1" = 1 ]' in got["script"]
     setup = (await authed.get("/api/logs/setup")).json()
     assert setup["target"] == "192.168.40.80" and "omfwd" in setup["manual"]
@@ -747,3 +748,34 @@ def test_afkoeltijd_per_ip_en_hostnaam_met_een_grens():
     assert fire("verzonnen", "192.0.2.10") == []  # de grens per IP is op
     assert fire("ct101", "192.0.2.11") == ["ct101 (van 192.0.2.11): OOM"]  # ander IP: eigen afkoeltijd
     assert sum(1 for k in rules.last_fire if k[1] == "192.0.2.10" and isinstance(k[2], int)) == server.HOSTS_PER_IP
+
+
+def test_uitrol_gebruikt_geen_vast_bestand_in_tmp(tmp_path, monkeypatch):
+    """Security review HP-04: een bestand dat een ander vooraf in /tmp zette, liep als root. Nu zit het script in een
+    variabele; ook de handmatige versie schrijft in een eigen map van mktemp."""
+    import subprocess
+
+    from app.syslog import rollout
+
+    monkeypatch.setattr(rollout, "CLIENT", 'echo "client $1 $2 $(id -u)"')
+    trap = tmp_path / "hp-rsyslog.sh"
+    trap.write_text("echo GEKAAPT\n")
+    out = subprocess.run(["sh", "-s"], input=rollout.build("192.168.40.80", 514, False), capture_output=True,
+                         text=True, cwd=tmp_path, env={"PATH": "/usr/bin:/bin", "TMPDIR": str(tmp_path)}, check=False)
+    assert out.stdout.startswith("client 192.168.40.80 514") and "GEKAAPT" not in out.stdout
+    out = subprocess.run(["sh", "-s"], input=rollout.manual("192.168.40.80", 514), capture_output=True, text=True,
+                         env={"PATH": "/usr/bin:/bin", "TMPDIR": str(tmp_path)}, check=False)
+    assert out.stdout.startswith("client 192.168.40.80 514") and "GEKAAPT" not in out.stdout
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["hp-rsyslog.sh"]  # de eigen map is weer weg
+
+
+def test_cronwrapper_zonder_tijdelijke_map_voert_de_job_gewoon_uit(tmp_path):
+    import subprocess
+
+    from app.cron.wrap import HP_CRON
+
+    w = tmp_path / "hp-cron"
+    w.write_text(HP_CRON)
+    out = subprocess.run(["sh", str(w), "abc", "echo hallo"], capture_output=True, text=True, check=False,
+                         env={"PATH": "/usr/bin:/bin", "TMPDIR": str(tmp_path / "bestaat-niet")})
+    assert out.returncode == 0 and out.stdout == "hallo\n"
