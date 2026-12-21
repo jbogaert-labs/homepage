@@ -3116,5 +3116,6 @@
  "a11y.webzoek": "Webzoekbalk",
  "a11y.certificaat": "certificaat",
  "api.login_nodig": "Log in om dit te zien of te doen: zonder login kan je het dashboard alleen bekijken.",
- "dash.zonder_login.title_lezen": "Op je LAN kan je het dashboard bekijken zonder login; al de rest vraagt je wachtwoord en 2FA-code. Van buitenaf staan terminal, updates, acties en downloads uit. Aanpassen: ⚿ → van buitenaf."
+ "dash.zonder_login.title_lezen": "Op je LAN kan je het dashboard bekijken zonder login; al de rest vraagt je wachtwoord en 2FA-code. Van buitenaf staan terminal, updates, acties en downloads uit. Aanpassen: ⚿ → van buitenaf.",
+ "import.tegels_overgeslagen": "{n} tegels niet geïmporteerd (ongeldig type of naam): {namen}."
 }
