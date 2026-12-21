@@ -2378,7 +2378,9 @@ test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await wis.click()
   await bevestig('Alles wissen')
   await confirm2fa(page.locator('#t'))
-  await expect(page.locator('#t')).toHaveValue(TOKEN)
+  // The reset rotates the setup code and prefills the new one (never the old code).
+  await expect(page.locator('#t')).not.toHaveValue('')
+  await expect(page.locator('#t')).not.toHaveValue(TOKEN)
   await expect(page.getByText('Fabrieksreset klaar')).toBeVisible()
   await expect(page.locator('html')).not.toHaveClass(/\bwall\b/)
   await page.fill('#u', 'opnieuw')
