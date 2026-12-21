@@ -14,6 +14,12 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-21
+
+Upgrade notes: with sign-in switched off (*home without login* or *everywhere without login*), a device without a real
+session can now only view the dashboard; everything else asks for password and 2FA code. Migration 0043 runs on
+start. Nothing to configure.
+
 ### Changed
 - *What's new* in the app is now bilingual: every entry has its English text, so the English interface no longer
   shows the per-update notes in Dutch.
@@ -315,7 +321,8 @@ lists below are what changed while preparing the public release.
 - Unsafe API requests that a browser marks as `Sec-Fetch-Site: cross-site` are refused, on top of the existing
   custom-header check.
 
-[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/jbogaert-labs/homepage/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/jbogaert-labs/homepage/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/jbogaert-labs/homepage/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/jbogaert-labs/homepage/compare/v0.10.0...v0.10.1

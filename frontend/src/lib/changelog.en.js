@@ -1,6 +1,16 @@
 // English texts of changelog.js, by nr: the title, the items and the setup steps (instellen), in the same order and
 // number as the Dutch entry. A new entry in changelog.js needs its English here too (test_changelog.py checks it).
 export const CHANGELOG_EN = {
+  298: {
+    titel: 'Security update: view-only without sign-in, and stricter scanners',
+    items: [
+      'Without sign-in (at home or everywhere) you can now only view the dashboard: tiles, status, history, timeline, health and notifications. Everything else (secrets, export, audit log, SSH, cron jobs, logs, scans, settings and every change) asks for your password and 2FA code; the sign-in window appears by itself.',
+      'The cron and update scanners no longer trust a machine\'s output as structure: a container or a user can no longer make the scanner read arbitrary files as root or forge results. Script contents are no longer stored. Following a cron log live needs a fresh 2FA code.',
+      'Fetching a background, logo, theme, calendar, search or webhook only goes to a checked address, also after a redirect. Exports and version differences no longer show keys in addresses. Viewers and API tokens no longer see error details in a tile\'s history.',
+      'Sign-in via Authentik is stricter (algorithms, issuer, redirect URI) and Attention warns when certificate verification is off. Failed sign-ins count across all nodes and after a restart. Docker trusts forwarded addresses only from its own network, and the setup code is replaced after use.',
+      'Fixed: an import with a very long description or an invalid type failed on PostgreSQL; log rules with nested repetition could stall the syslog receiver.',
+    ],
+  },
   297: {
     titel: "Dangerous functions always ask for a sign-in, and a faster widget row",
     items: [

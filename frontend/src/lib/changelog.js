@@ -5,6 +5,18 @@
 // (test_changelog.py en changelog.test.js controleren het).
 export const CHANGELOG = [
   {
+    nr: 298,
+    datum: '2026-12-21',
+    titel: 'Veiligheidsupdate: zonder login alleen kijken, en strengere scanners',
+    items: [
+      'Zonder login (thuis of overal) kan je het dashboard nu alleen bekijken: tegels, status, geschiedenis, tijdlijn, gezondheid en meldingen. Al de rest (geheimen, export, auditlog, SSH, cronjobs, logs, scans, instellingen en elke wijziging) vraagt je wachtwoord en 2FA-code; het inlogvenster verschijnt vanzelf.',
+      'De cron- en updatescanner vertrouwen de uitvoer van een machine niet meer als structuur: een container of een gebruiker kan de scanner geen willekeurige bestanden als root meer laten lezen of resultaten vervalsen. De inhoud van scripts wordt niet meer bewaard. Live meekijken in een cronlog vraagt een verse 2FA-code.',
+      'Een achtergrond, logo, thema, agenda, zoekopdracht of webhook ophalen gaat alleen nog naar een gecontroleerd adres, ook na een doorverwijzing. Exports en versieverschillen tonen geen sleutels in adressen meer. Kijkers en API-tokens zien geen foutdetails meer in de geschiedenis van een tegel.',
+      'Inloggen via Authentik is strenger (algoritmen, issuer, redirect-URI) en Aandacht waarschuwt als de certificaatcontrole uit staat. Mislukte logins tellen over alle nodes en na een herstart. Docker vertrouwt doorgestuurde adressen alleen van het eigen netwerk, en de setup-code wordt na gebruik vervangen.',
+      'Opgelost: een import met een heel lange beschrijving of een ongeldig type mislukte op PostgreSQL; logregels met een geneste herhaling konden de syslog-ontvanger stilleggen.',
+    ],
+  },
+  {
     nr: 297,
     datum: '2026-12-20',
     titel: "Gevaarlijke functies vragen altijd een login, en een snellere widgetrij",
