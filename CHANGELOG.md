@@ -115,6 +115,10 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   and stored checks no longer send them.
 - Links that a remote API supplies (a commit status, a release, a cluster) are only shown as links when they are plain
   `http://` or `https://` addresses, checked on the server and in the mini dashboard.
+- Failed sign-ins are now also counted across nodes and restarts: besides the counter in each API process, a sign-in
+  is refused when the shared audit log already holds the maximum number of failures from that address within the
+  window (since its last successful sign-in). With several nodes behind one address, an attacker no longer gets the
+  limit once per node, or again after a restart.
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 - Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,
   with sign-in switched off, an anonymous visitor from the internet could open the live cron log, which runs over SSH

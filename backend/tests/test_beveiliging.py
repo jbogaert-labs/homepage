@@ -597,3 +597,33 @@ async def test_install_refuses_unknown_targets_and_wildcards(authed):
     assert (await upgrade.plan_for(db, "pve:1:pve%")).host is None
     assert (await upgrade.plan_for(db, "pve:1:PVE50")).host.name == "pve50"
     await agen.aclose()
+
+
+async def test_mislukte_logins_gedeeld_over_nodes(authed):
+    """Security review 20/12 (HP-11): failures recorded by another node (or before a restart) count too. They come
+    from the shared audit log; the in-memory counter of this process is empty."""
+    ip = "203.0.113.77"
+    now = datetime.now(timezone.utc)
+    agen, db = await _db()
+    for i in range(5):
+        db.add(AuditLog(action="login_failed", ip=ip, detail={"username": "jonas"}, ts=now - timedelta(seconds=10 + i),
+                        node="node-twee"))
+    # Outside the window: does not count.
+    db.add(AuditLog(action="login_failed", ip="203.0.113.78", ts=now - timedelta(hours=5), detail={}))
+    await db.commit()
+    await agen.aclose()
+    limiter.clear()
+    attacker = _client(ip)
+    r = await _login(attacker, "fout-wachtwoord")
+    assert r.status_code == 429, r.text
+    assert "ip:203.0.113.77" not in limiter._fails  # a refused attempt does not count
+    other = _client("203.0.113.78")
+    assert (await _login(other, "fout-wachtwoord")).status_code == 401
+    # A successful login from that address afterwards starts the count again.
+    agen, db = await _db()
+    db.add(AuditLog(action="login", ip=ip, ts=now, detail={}))
+    await db.commit()
+    await agen.aclose()
+    assert (await _login(attacker, "fout-wachtwoord")).status_code == 401
+    await attacker.aclose()
+    await other.aclose()

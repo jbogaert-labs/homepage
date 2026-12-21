@@ -357,6 +357,23 @@ async def _noodweg(request: Request, db: AsyncSession) -> bool:
     return bool((await outside.where(request, db))["outside"])
 
 
+FAILED_ACTIONS = ("login_failed", "login_failed_totp")
+
+
+async def shared_failures(db: AsyncSession, ip: str) -> int:
+    """Security review 20/12 (HP-11): mislukte logins van dit adres binnen het venster, uit het auditlog. De teller in
+    het geheugen (security.LoginLimiter) geldt per proces: met drie nodes achter één adres had een aanvaller drie keer
+    zoveel pogingen, en na elke herstart opnieuw. Het auditlog delen alle nodes en het overleeft een herstart. Telt
+    alleen pogingen na de laatste geslaagde login van dit adres, zoals de teller in het geheugen dan ook wist."""
+    since = datetime.now(timezone.utc) - timedelta(minutes=get_settings().login_window_minutes)
+    last_ok = (await db.execute(select(func.max(AuditLog.ts)).where(
+        AuditLog.action == "login", AuditLog.ip == ip, AuditLog.ts >= since))).scalar()
+    if last_ok is not None:
+        since = max(since, last_ok if last_ok.tzinfo else last_ok.replace(tzinfo=timezone.utc))
+    return (await db.execute(select(func.count()).select_from(AuditLog).where(
+        AuditLog.action.in_(FAILED_ACTIONS), AuditLog.ip == ip, AuditLog.ts > since))).scalar_one()
+
+
 @router.post("/login")
 async def login(data: LoginIn, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     s = get_settings()
@@ -381,6 +398,10 @@ async def login(data: LoginIn, request: Request, response: Response, db: AsyncSe
         # Nog vóór de eerste await als mislukt tellen: zo zien verzoeken tegelijk elkaars poging, en raken er niet
         # meer door dan de limiet. Klopt het wachtwoord, dan wordt dit teruggedraaid of gewist.
         limiter.fail(ip_key, name_key)
+        # Daarna pas de teller die alle nodes delen (HP-11): een geweigerde poging telt dan niet mee.
+        if ip != "?" and await shared_failures(db, ip) >= s.login_max_failures:
+            limiter.undo(ip_key, name_key)
+            raise _too_many()
         user = (await db.execute(select(User).where(func.lower(User.username) == name))).scalar_one_or_none()
         if dev and not device_ok(dev, user):
             # Een cookie van vóór een nieuw wachtwoord: toch een onbekend toestel, met de teller per gebruikersnaam.
