@@ -95,6 +95,11 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   base on the same server, Authentik's "global" issuer mode) is refused. *Attention* warns as long as certificate
   verification is off. The unauthenticated start of a sign-in no longer records the redirect URI from an unknown
   `Host` header, so a forged header cannot raise a false warning or change the daily client secret check.
+- Docker: the API accepted `X-Forwarded-For` and `X-Forwarded-Proto` from any sender (`--forwarded-allow-ips '*'`),
+  so another container that could reach it directly could pose as a visitor at home. It now trusts only the compose
+  network it is attached to (override with `HOMEPAGE_FORWARDED_ALLOW_IPS`). The setup code is printed in the container
+  log only while no account exists, and it is replaced by a new one after the first account is created and after a
+  factory reset (the reset shows the new code as before).
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 - Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,
   with sign-in switched off, an anonymous visitor from the internet could open the live cron log, which runs over SSH

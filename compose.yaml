@@ -13,6 +13,8 @@ x-app: &app
     HOMEPAGE_COOKIE_SECURE: ${HOMEPAGE_COOKIE_SECURE:-auto}
     # Ook voor de API: verzoeken die als bezoeker het adres van de proxy dragen (geen X-Forwarded-For) tellen als buiten.
     HOMEPAGE_NPM_IP: ${HOMEPAGE_NPM_IP:-}
+    # From whom the API accepts X-Forwarded-For/-Proto. Empty = its own compose network (the web container).
+    HOMEPAGE_FORWARDED_ALLOW_IPS: ${HOMEPAGE_FORWARDED_ALLOW_IPS:-}
   volumes:
     - config:/etc/homepage
     - backups:/var/backups/homepage

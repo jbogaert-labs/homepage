@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import func, select, update
 
 from app.main import app
+from app.config import get_settings
 from app.db import get_db
 from app.models import Achtergrond, AppState, AuditLog, LogRule, Page, Service, Session, User
 from app.routers import fabrieksreset, weergave
@@ -46,7 +47,9 @@ async def test_reset_wist_alles_en_terug_naar_setup(authed):
 
     r = await authed.post("/api/fabrieksreset", json={"zin": "wis alles"})
     assert r.status_code == 200, r.text
-    assert r.json()["setup_code"] == SETUP_TOKEN
+    # Security review 20/12 (HP-10): a fresh code, not the one from the installation, and it is the one that works.
+    code = r.json()["setup_code"]
+    assert code and code != SETUP_TOKEN and get_settings().setup_token_file.read_text().strip() == code
 
     agen, db = await _db()
     for model in (Service, Page, User, Session, Achtergrond):
@@ -62,7 +65,9 @@ async def test_reset_wist_alles_en_terug_naar_setup(authed):
     authed.cookies.clear()
     st = (await authed.get("/api/auth/state")).json()
     assert st["setup_required"] is True and st["user"] is None
-    await do_setup(authed)
+    r = await authed.post("/api/auth/setup", json={"token": SETUP_TOKEN, "username": "jonas", "password": "een-lang-wachtwoord"})
+    assert r.status_code == 403  # the installation's code no longer works
+    await do_setup(authed, code)
     assert (await authed.get("/api/auth/state")).json()["mfa_ok"] is True
     assert (await authed.get("/api/achtergrond")).json()["beeld"] is None
 
@@ -292,7 +297,8 @@ async def test_cli_fabrieksreset(authed, monkeypatch, capsys):
     await agen.aclose()
     monkeypatch.setattr("builtins.input", lambda *_: "wis alles")
     assert await beheer.fabrieksreset(False) == 0
-    assert f"Setup-code: {SETUP_TOKEN}" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert f"Setup-code: {get_settings().setup_token_file.read_text().strip()}" in out and SETUP_TOKEN not in out
     agen, db = await _db()
     for model in (Service, User, Achtergrond):
         assert (await db.execute(select(func.count()).select_from(model))).scalar_one() == 0
