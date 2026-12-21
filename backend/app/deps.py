@@ -102,9 +102,11 @@ async def viewer_guard(conn: HTTPConnection, db: AsyncSession = Depends(get_db))
     from . import viewer
 
     token = conn.cookies.get(COOKIE)
-    if not token:
-        # Ronde 27 nr. 1: met een API-token (zonder cookie) alleen GET op wat een kijker mag, op elke route: ook routes
-        # die zelf alleen current_session vragen.
+    sess = await db.get(Session, token_id(token)) if token else None
+    if sess is None:
+        # Ronde 27 nr. 1: met een API-token (zonder geldige sessie) alleen GET op wat een kijker mag, op elke route:
+        # ook routes die zelf alleen current_session vragen. Security review 20/12 (HP-13): ook als er een cookie
+        # meekomt dat geen sessie is (Cookie: hp_session=x sloeg deze controle anders over).
         from . import apitokens
 
         if conn.scope["type"] == "http" and apitokens.bearer(conn) is not None:
@@ -115,8 +117,7 @@ async def viewer_guard(conn: HTTPConnection, db: AsyncSession = Depends(get_db))
     method = conn.scope.get("method", "WS") if conn.scope["type"] == "http" else "WS"
     if viewer.guard_allows(method, conn.scope["path"]):
         return
-    sess = await db.get(Session, token_id(token))
-    if sess is not None and viewer.is_viewer(sess.user):
+    if viewer.is_viewer(sess.user):
         raise HTTPException(status.HTTP_403_FORBIDDEN, viewer.DENIED)
 
 

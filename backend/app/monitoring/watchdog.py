@@ -138,6 +138,16 @@ async def _report_node(maker: async_sessionmaker) -> None:
         log.exception("node melden mislukt")
 
 
+async def _release_orphaned_slot(db) -> None:
+    """Security review 20/12 (HP-16): een verweesd slot van de checks vrijgeven gebeurde in /api/healthz (een GET
+    zonder login). Nu hier, in de bewaking van de API, die elke minuut kijkt of de worker leeft."""
+    from .. import werkerslot
+
+    slot = await werkerslot.status(db)
+    if slot and slot["wacht_s"] >= werkerslot.WAIT_WARN.total_seconds():
+        await werkerslot.release_if_orphaned(db, slot)
+
+
 async def api_loop(maker: async_sessionmaker) -> None:
     """Elke minuut: leeft de worker? Zo niet, dan meldt de API dat (één keer) en stuurt hij de meldingen naar de
     gsm, want dat doet normaal de worker."""
@@ -155,6 +165,8 @@ async def api_loop(maker: async_sessionmaker) -> None:
                     if not status["ok"] and status["at"]:
                         from . import webpush
                         await webpush.run_webpush(db, client)
+                    if not status["ok"]:
+                        await _release_orphaned_slot(db)
             except asyncio.CancelledError:
                 raise
             except Exception:

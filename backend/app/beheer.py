@@ -111,9 +111,13 @@ async def wachtwoord(naam: str | None) -> int:
         user.password_hash = await hash_password_async(pw)
         user.password_temp_until = None
         n = (await db.execute(delete(Session).where(Session.user_id == user.id))).rowcount
-        _audit(db, user, "wachtwoord", cli=True)
+        # Security review 20/12 (HP-17b): ook de API-tokens, zoals bij accountherstel en 2FA wissen. Wie na een
+        # vermoedelijke inbraak het wachtwoord vernieuwt, wil niet dat een token van de inbreker blijft werken.
+        t = (await db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))).rowcount
+        _audit(db, user, "wachtwoord", cli=True, tokens=t)
         await db.commit()
     print(f"Nieuw wachtwoord voor {user.username}; {n} sessies zijn afgemeld (bekende toestellen ook).")
+    print(f"{t} API-tokens ingetrokken.")
     return 0
 
 

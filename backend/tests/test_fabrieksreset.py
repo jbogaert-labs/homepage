@@ -274,9 +274,16 @@ async def test_cli_2fa_reset_en_wachtwoord(authed, monkeypatch, capsys):
     r = await authed.post("/api/auth/totp/enable", json={"code": pyotp.TOTP(secret).now()})
     assert r.status_code == 200, r.text
 
+    # Security review 20/12 (HP-17b): a password reset also revokes the API tokens.
+    tok = (await authed.post("/api/tokens", json={"name": "van-de-inbreker"})).json()["token"]
+    assert (await authed.get("/api/layout", headers={"Authorization": f"Bearer {tok}"}, cookies={})).status_code == 200
     pw = iter(["nieuw-wachtwoord-123", "nieuw-wachtwoord-123"])
     monkeypatch.setattr(beheer.getpass, "getpass", lambda *_: next(pw))
     assert await beheer.wachtwoord("jonas") == 0
+    from app.models import ApiToken
+    agen, db = await _db()
+    assert (await db.execute(select(func.count()).select_from(ApiToken))).scalar_one() == 0
+    await agen.aclose()
     authed.cookies.clear()
     r = await authed.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD})
     assert r.status_code == 401

@@ -100,6 +100,16 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   network it is attached to (override with `HOMEPAGE_FORWARDED_ALLOW_IPS`). The setup code is printed in the container
   log only while no account exists, and it is replaced by a new one after the first account is created and after a
   factory reset (the reset shows the new code as before).
+- `/api/healthz` (no sign-in needed at home) no longer names the nodes that hold or wait for the check lock, and no
+  longer ends an orphaned lock holder's database session itself: the API's own watchdog does that every minute.
+- An API token sent together with a cookie that is not a valid session is now held to the same read-only rule as
+  without a cookie.
+- Resetting a password from the command line (`homepage-beheer wachtwoord`) also revokes that account's API tokens,
+  as account recovery and the 2FA reset already did.
+- Log rules: a regular expression with a repeated repetition (such as `(a+)+`) is refused when saved, and an existing
+  one is skipped by the syslog receiver. A crafted log line could otherwise stall the receiver.
+- Checks cannot send proxy headers (`X-Forwarded-*`, `Forwarded`, `X-Real-IP`, `CF-Connecting-IP`, `X-Homepage-*`),
+  and stored checks no longer send them.
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 - Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,
   with sign-in switched off, an anonymous visitor from the internet could open the live cron log, which runs over SSH

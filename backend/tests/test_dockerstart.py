@@ -11,14 +11,14 @@ from .conftest import PASSWORD, SETUP_TOKEN
 ROUTE = """Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT
 eth0\t00000000\t010012AC\t0003\t0\t0\t0\t00000000\t0\t0\t0
 eth0\t000012AC\t00000000\t0001\t0\t0\t0\t0000FFFF\t0\t0\t0
-eth1\t0010A8C0\t00000000\t0001\t0\t0\t0\t00FFFFFF\t0\t0\t0
-eth1\t0000000A\t0110A8C0\t0003\t0\t0\t0\t000000FF\t0\t0\t0
+eth1\t0014A8C0\t00000000\t0001\t0\t0\t0\t00FFFFFF\t0\t0\t0
+eth1\t0000000A\t0114A8C0\t0003\t0\t0\t0\t000000FF\t0\t0\t0
 lo\t0000007F\t00000000\t0001\t0\t0\t0\t000000FF\t0\t0\t0
 """
 
 
 def test_alleen_rechtstreekse_netwerken():
-    assert dockerstart.networks(ROUTE) == ["172.18.0.0/16", "192.168.16.0/24"]
+    assert dockerstart.networks(ROUTE) == ["172.18.0.0/16", "192.168.20.0/24"]
     assert dockerstart.networks("kop\n") == []
 
 
@@ -27,7 +27,7 @@ def test_netten_en_terugval(tmp_path, monkeypatch, capsys):
     f.write_text(ROUTE)
     monkeypatch.setattr(dockerstart, "ROUTE", f)
     assert dockerstart.main(["netten"]) == 0
-    assert capsys.readouterr().out.strip() == "172.18.0.0/16,192.168.16.0/24"
+    assert capsys.readouterr().out.strip() == "172.18.0.0/16,192.168.20.0/24"
     monkeypatch.setattr(dockerstart, "ROUTE", tmp_path / "weg")
     dockerstart.main(["netten"])
     assert capsys.readouterr().out.strip() == "127.0.0.1"
