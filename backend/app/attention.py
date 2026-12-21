@@ -1113,6 +1113,19 @@ async def oidc_secret(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
                  {"window": "security", "tab": "sso"}, sig="fout", since=v.get("at"))]
 
 
+async def oidc_insecure(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Security review 20/12 (HP-09a): zolang de certificaatcontrole naar Authentik uit staat, blijft dat in Aandacht.
+    Wie dan tussen het dashboard en Authentik zit, leest het client secret en kan zich als eender wie aanmelden."""
+    v = await _state(db, "oidc")
+    if not (v.get("enabled") and v.get("insecure")):
+        return []
+    return [item("oidc-insecure", "warn", "beveiliging", "Inloggen via Authentik controleert het certificaat niet",
+                 "Wie tussen het dashboard en Authentik zit (bv. via ARP of DNS op het LAN), leest dan het client secret "
+                 "mee en kan zich aanmelden als eender welk gekoppeld account. Geef Authentik een geldig certificaat of "
+                 "voeg je eigen CA toe aan de container, en zet daarna in ⚿ → authentik de certificaatcontrole weer aan.",
+                 {"window": "security", "tab": "sso"}, sig="insecure")]
+
+
 async def oidc_redirect_http(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     """Ronde 31 nr. 5: de laatste login via Authentik begon met een redirect-URI over http."""
     v = await _state(db, "oidc_redirect")
@@ -1238,7 +1251,7 @@ async def cloud_quota(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_redirect_http, worker_slot, proxy_untrusted, proxy_no_xff, proxy_direct, node_klok, node_schijf, cloud_quota)
+           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_insecure, oidc_redirect_http, worker_slot, proxy_untrusted, proxy_no_xff, proxy_direct, node_klok, node_schijf, cloud_quota)
 
 
 log = logging.getLogger("homepage.aandacht")

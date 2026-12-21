@@ -89,6 +89,12 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 - Layout export and version history: a key in a tile address, a check target or a tile's settings (for example an
   ICS feed with `?apikey=`, or a value under a name such as `password`) is now shown as `***` in every export format
   (own YAML, homepage.dev, Dashy) and in the changes between versions. The tile itself keeps the value.
+- Sign-in via Authentik (OIDC): an ID token is only accepted with an algorithm the provider announces in its
+  discovery document; HS256/384/512 (signed with the client secret) only when announced and never with certificate
+  verification switched off. A discovery document that reports another issuer than the configured one (other than its
+  base on the same server, Authentik's "global" issuer mode) is refused. *Attention* warns as long as certificate
+  verification is off. The unauthenticated start of a sign-in no longer records the redirect URI from an unknown
+  `Host` header, so a forged header cannot raise a false warning or change the daily client secret check.
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 - Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,
   with sign-in switched off, an anonymous visitor from the internet could open the live cron log, which runs over SSH

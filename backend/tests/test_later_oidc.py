@@ -72,7 +72,9 @@ class Provider:
     def __call__(self, req: httpx.Request) -> httpx.Response:
         p = req.url.path
         if p.endswith("/.well-known/openid-configuration"):
-            return httpx.Response(200, json={"issuer": self.issuer, "authorization_endpoint": "https://auth.example.com/application/o/authorize/",
+            # Authentik announces HS256 when the provider has no signing key (it then signs with the client secret).
+            return httpx.Response(200, json={"issuer": self.issuer, "id_token_signing_alg_values_supported": [self.token_alg],
+                                             "authorization_endpoint": "https://auth.example.com/application/o/authorize/",
                                              "token_endpoint": "https://auth.example.com/application/o/token/",
                                              "jwks_uri": "https://auth.example.com/application/o/homepage/jwks/"})
         if p.endswith("/jwks/"):
@@ -377,6 +379,7 @@ async def test_oidc_mfa_optional_and_hs256(authed, provider):
     await authed.post("/api/auth/logout")
     provider.claims = {"amr": None}
     provider.token_alg = "HS256"  # Authentik zonder signing key tekent met het client secret
+    oidc._cache.clear()  # ... and then announces HS256 in its discovery
     r = await _login(authed, provider)
     assert (await authed.get("/api/auth/state")).json()["mfa_ok"], r.text
 
@@ -686,3 +689,64 @@ async def test_groepen_claim_leeg_is_groups(authed, provider):
     assert r.status_code == 200 and r.json()["groups_claim"] == "groups"
     r = await authed.put("/api/auth/oidc/settings", json=SETTINGS)  # een oude client zonder het veld
     assert r.json()["groups_claim"] == "groups"
+
+
+# --- security review 20/12 (HP-09) ------------------------------------------------------------------------------
+
+async def test_hs256_alleen_als_aangekondigd_en_met_certificaatcontrole(authed, provider):
+    await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "require_mfa": False})
+    await _link(authed, provider)
+    await authed.post("/api/auth/logout")
+    provider.claims = {"amr": None}
+    # The provider announces RS256 but an HS256 token signed with the client secret arrives: refused.
+    provider.token_alg = "RS256"
+    oidc._cache.clear()
+    await oidc_router.discovery(oidc_router.client(False), ISSUER)
+    provider.token_alg = "HS256"
+    r = await _login(authed, provider)
+    assert "HS256" in r.text and not (await authed.get("/api/auth/state")).json()["mfa_ok"]
+    # Announced, but without certificate verification: refused too.
+    assert oidc.allowed_algs({"id_token_signing_alg_values_supported": ["HS256", "RS256"]}, insecure=True) == ("RS256",)
+    assert oidc.allowed_algs({"id_token_signing_alg_values_supported": ["HS256"]}, insecure=False) == ("HS256",)
+    assert oidc.allowed_algs({}, insecure=False) == ("RS256",)
+    assert oidc.allowed_algs({"id_token_signing_alg_values_supported": ["none", "RS256"]}, False) == ("RS256",)
+
+
+def test_issuer_van_de_discovery():
+    base = "https://auth.example.com/application/o/dashboard/"
+    assert oidc.same_issuer(base, base) and oidc.same_issuer(base.rstrip("/"), base)
+    assert oidc.same_issuer("https://auth.example.com/", base)  # Authentik "global" issuer mode
+    for other in ("https://evil.example/application/o/dashboard/", "http://auth.example.com/application/o/dashboard/",
+                  "https://auth.example.com:8443/application/o/dashboard/", "https://auth.example.com/application/o/ander/"):
+        assert not oidc.same_issuer(other, base), other
+
+
+async def test_discovery_met_een_andere_issuer_geweigerd(authed, provider):
+    provider.issuer = "https://evil.example/application/o/dashboard/"
+    oidc._cache.clear()
+    r = await authed.put("/api/auth/oidc/settings", json=SETTINGS)
+    assert r.status_code == 400 and "issuer" in r.json()["detail"], r.text
+
+
+async def test_redirect_uri_uit_een_vreemde_host_niet_onthouden(authed, provider):
+    from app.models import AppState
+
+    from .test_capacity import _db
+
+    await authed.put("/api/auth/oidc/settings", json=SETTINGS)
+    r = await authed.get("/api/auth/oidc/start", headers={"Host": "vervalst.example"})
+    assert r.status_code == 303
+    agen, db = await _db()
+    assert await db.get(AppState, oidc_router.REDIRECT_KEY) is None
+    ok = await db.get(AppState, oidc_router.REDIRECT_OK_KEY)
+    assert ok is None or "vervalst" not in ok.value.get("uri", "")
+    await agen.aclose()
+
+
+async def test_aandacht_zonder_certificaatcontrole(authed, provider):
+    await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "insecure": True})
+    items = (await authed.get("/api/attention")).json()["items"]
+    assert any(i["key"] == "oidc-insecure" for i in items)
+    await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "insecure": False})
+    items = (await authed.get("/api/attention")).json()["items"]
+    assert not any(i["key"] == "oidc-insecure" for i in items)
