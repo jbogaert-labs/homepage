@@ -8,6 +8,7 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 import yaml
+from pydantic import ValidationError
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import func, select
@@ -21,7 +22,8 @@ from ..layout import load_pages, record_revision
 from ..masking import mask_response
 from ..models import Group, Page, Service, Session, User
 from ..monitoring.checks import PING_COUNT, PING_SIZE, endpoint_of
-from ..schemas import BODY_METHODS, HTTP_METHODS, PING_SIZE_MAX, TAG, CheckIn, ImportIn, clean_check, clean_tags
+from ..schemas import (BODY_METHODS, HTTP_METHODS, PING_SIZE_MAX, TAG, CheckIn, ImportIn, ServiceIn, clean_check,
+                       clean_tags)
 from ..security import encrypt_json
 
 router = APIRouter(prefix="/api", tags=["import"])
@@ -1029,6 +1031,7 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
     target = await db.get(Page, data.page_id) if data.page_id else None
     n_groups = n_services = 0
     skipped: list[str] = []
+    tiles_skipped: list[str] = []
     first_page: int | None = None  # ronde 15 nr. 3: daar springt het dashboard na de import naartoe
     for page_name, groups in parsed:
         page = target
@@ -1049,6 +1052,13 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
             await db.flush()
             n_groups += 1
             for pos, s in enumerate(services):
+                # Security review 20/12 (HP-12): dezelfde grenzen als een tegel die je zelf maakt (ServiceIn). Was: een
+                # beschrijving van 150.000 tekens of een type als mapping ging zo de database in (op PostgreSQL een
+                # 500 zonder aanwijzing). Een tegel die niet past, slaat de import over en meldt hem.
+                fields = _import_fields(s, group.id)
+                if fields is None:
+                    tiles_skipped.append(str(s.get("name"))[:80])
+                    continue
                 try:
                     check = clean_check(s.get("check") if isinstance(s.get("check"), dict) else None)
                 except ValueError:
@@ -1056,12 +1066,10 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
                 if (s.get("check") and not check) or s.get("kuma_type"):
                     skipped.append(str(s["name"])[:80])
                 db.add(Service(
-                    group_id=group.id, position=pos, name=str(s["name"])[:80],
-                    description=s.get("description"), url=_clean_url(s.get("url")), icon=_clean_icon(s.get("icon")),
-                    type=s.get("type") or "link", check=check, config=import_config(s.get("config")),
+                    group_id=group.id, position=pos, **fields, check=check, config=import_config(s.get("config")),
                     notes=str(s["notes"])[:20000] if s.get("notes") else None,
                     tags=clean_tags(s.get("tags") or []),
-                    secrets=encrypt_json(s.get("secrets") or {}),
+                    secrets=encrypt_json(_import_secrets(s.get("secrets"))),
                 ))
                 n_services += 1
     await audit(db, request, user, "import", groups=n_groups, services=n_services)
@@ -1070,7 +1078,33 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
     out = {"groups": n_groups, "services": n_services, "page_id": first_page}
     if skipped:
         out["checks_skipped"] = skipped
+    if tiles_skipped:
+        out["tiles_skipped"] = tiles_skipped
     return out
+
+
+def _import_fields(s: dict, group_id: int) -> dict | None:
+    """Naam, beschrijving, adres, icoon en type van een geïmporteerde tegel, gecontroleerd zoals ServiceIn. Een te
+    lange beschrijving wordt ingekort (zoals bij de andere formaten); een ongeldig type of een naam die geen tekst is,
+    maakt de tegel ongeldig (None)."""
+    desc = s.get("description")
+    kind = s.get("type") or "link"
+    if not isinstance(kind, str) or isinstance(s.get("name"), (dict, list)):
+        return None
+    try:
+        fields = ServiceIn(group_id=group_id, name=str(s["name"]).strip()[:80] or "?",
+                           description=str(desc)[:255] if isinstance(desc, (str, int, float)) and desc != "" else None,
+                           url=_clean_url(s.get("url")), icon=_clean_icon(s.get("icon")), type=kind)
+    except ValidationError:
+        return None
+    return fields.model_dump(include={"name", "description", "url", "icon", "type"})
+
+
+def _import_secrets(value) -> dict:
+    """Alleen tekst onder tekst: zoals de secrets van een tegel die je zelf bewaart."""
+    if not isinstance(value, dict):
+        return {}
+    return {str(k)[:100]: v for k, v in value.items() if isinstance(v, str)}
 
 
 def _export_check(check: dict | None) -> dict | None:

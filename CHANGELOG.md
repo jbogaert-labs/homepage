@@ -25,6 +25,9 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 - Dutch interface: the save confirmation says "Opgeslagen." everywhere (it was "Bewaard." in some windows).
 
 ### Fixed
+- Import of the own YAML format: tiles now get the same limits as tiles you create yourself. A very long description
+  is cut to 255 characters; a tile with an invalid type or name is skipped and listed after the import, instead of the
+  whole import failing on PostgreSQL with a server error.
 - Cron jobs → run now: a WebSocket message that was not a JSON object stopped the running job.
 - Runbooks on a cluster: a run is executed by the API of one node, but every other node saw it as "not running in this
   process" and marked it *interrupted* as soon as you opened the runbook list through that node, while it kept running.
@@ -110,6 +113,8 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   one is skipped by the syslog receiver. A crafted log line could otherwise stall the receiver.
 - Checks cannot send proxy headers (`X-Forwarded-*`, `Forwarded`, `X-Real-IP`, `CF-Connecting-IP`, `X-Homepage-*`),
   and stored checks no longer send them.
+- Links that a remote API supplies (a commit status, a release, a cluster) are only shown as links when they are plain
+  `http://` or `https://` addresses, checked on the server and in the mini dashboard.
 - certifi, dnspython and opentelemetry-api updated for known vulnerabilities; vite (development server) to 6.4.6.
 - Cron jobs → live log: the WebSocket now counts as part of the *terminal* feature for visits from outside. Before,
   with sign-in switched off, an anonymous visitor from the internet could open the live cron log, which runs over SSH

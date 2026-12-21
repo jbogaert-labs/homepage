@@ -157,6 +157,7 @@
       </div>
     {/if}
     {#if result}<p class="ok">{t('import.klaar', { groepen: result.groups, n: result.services })}</p>
+      {#if result.tiles_skipped?.length}<p class="hint">{t('import.tegels_overgeslagen', { n: result.tiles_skipped.length, namen: result.tiles_skipped.slice(0, 8).join(', ') + (result.tiles_skipped.length > 8 ? ' …' : '') })}</p>{/if}
       {#if result.checks_skipped?.length}<p class="hint">{t('import.overgeslagen', { n: result.checks_skipped.length, namen: result.checks_skipped.slice(0, 8).join(', ') + (result.checks_skipped.length > 8 ? ' …' : '') })}</p>{/if}
     {/if}
     <div class="row">

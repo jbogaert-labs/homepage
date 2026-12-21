@@ -75,3 +75,36 @@ async def test_logregel_met_geneste_herhaling_geweigerd_en_overgeslagen(authed):
     rules.set([LogRule(name="oud", pattern="(a+)+$", max_severity=7, level="warn", cooldown_minutes=0, enabled=True),
                LogRule(name="goed", pattern="fail", max_severity=7, level="warn", cooldown_minutes=0, enabled=True)])
     assert [r.name for r, _ in rules.rules] == ["goed"]
+
+
+async def test_import_eigen_formaat_met_de_grenzen_van_een_tegel(authed):
+    """HP-12: a description of 150,000 characters is cut like the other formats; an invalid type or a mapping as name
+    skips that tile and says so, instead of a 500 on PostgreSQL."""
+    import yaml as _yaml
+
+    doc = {"version": 1, "pages": [{"name": "Import", "groups": [{"name": "G", "services": [
+        {"name": "Lang", "description": "x" * 150_000, "url": "https://lang.example"},
+        {"name": "Type", "type": "t" * 300},
+        {"name": "Mapping", "type": {"a": 1}},
+        {"name": {"geen": "tekst"}},
+        {"name": "Geheim", "secrets": {"key": "waarde", "fout": {"x": 1}}},
+        {"name": "Gewoon", "url": "https://gewoon.example"}]}]}]}
+    r = await authed.post("/api/import", json={"yaml": _yaml.safe_dump(doc)})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["services"] == 3 and len(out["tiles_skipped"]) == 3, out
+    layout = (await authed.get("/api/layout")).json()
+    tiles = {s["name"]: s for p in layout["pages"] for g in p["groups"] for s in g["services"]}
+    assert len(tiles["Lang"]["description"]) == 255 and "Gewoon" in tiles and "Type" not in tiles
+
+
+def test_links_van_een_api_alleen_http():
+    from app.routers.integrations import safe_links
+
+    data = {"sections": [{"href": "javascript:alert(1)", "rows": [[{"v": "a", "href": "https://ci.example/run/1"},
+                                                                    {"v": "b", "href": "data:text/html,x"},
+                                                                    {"v": "c", "href": " JavaScript:alert(1)"}]]}],
+            "href": "http://192.168.40.9/"}
+    out = safe_links(data)
+    assert out["href"] == "http://192.168.40.9/" and out["sections"][0]["href"] is None
+    assert [c.get("href") for c in out["sections"][0]["rows"][0]] == ["https://ci.example/run/1", None, None]

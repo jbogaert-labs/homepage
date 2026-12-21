@@ -10,6 +10,9 @@
   import ClusterForgeBeheer from './ClusterForgeBeheer.svelte'
   import { t, tHtml } from './i18n.js'
 
+  // Security review 20/12 (HP-14): links van een API op afstand alleen als gewone http(s)-link (de server filtert ook).
+  const safeHref = (h) => (typeof h === 'string' && /^https?:\/\//i.test(h.trim()) ? h.trim() : null)
+
   // Gegevens en acties van de integratie in het mini dashboard.
   let { service, groups = [], onchanged } = $props()
 
@@ -111,7 +114,7 @@
         <div class="sec">
           <div class="sh">
             <span class="st">{sec.title}</span>
-            {#if sec.href}<a class="open" href={sec.href} target="_blank" rel="noopener">{t('alg.openen')} ↗</a>{/if}
+            {#if safeHref(sec.href)}<a class="open" href={safeHref(sec.href)} target="_blank" rel="noopener">{t('alg.openen')} ↗</a>{/if}
             {#if sec.filter && sec.rows.length > 8}
               <input class="filter" placeholder="filter" bind:value={filters[i]} />
             {/if}
@@ -143,7 +146,7 @@
                 <tbody>
                   {#each visible(sec, i) as r}
                     <tr>
-                      {#each rowCells(r) as c}<td class="lv-{c.level || 'none'}">{#if cellColor(c)}<span class="feed" style="background:{cellColor(c)}" aria-hidden="true"></span>{/if}{#if c.href}<a href={c.href} target="_blank" rel="noopener">{value(c.v)}</a>{:else}{value(c.v)}{/if}</td>{/each}
+                      {#each rowCells(r) as c}<td class="lv-{c.level || 'none'}">{#if cellColor(c)}<span class="feed" style="background:{cellColor(c)}" aria-hidden="true"></span>{/if}{#if safeHref(c.href)}<a href={safeHref(c.href)} target="_blank" rel="noopener">{value(c.v)}</a>{:else}{value(c.v)}{/if}</td>{/each}
                       {#if rowActions(r).length}
                         <td class="acts">
                           {#each rowActions(r) as a}

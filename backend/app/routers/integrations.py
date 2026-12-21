@@ -215,7 +215,24 @@ async def integration_detail(service_id: int, user: User = Depends(current_user)
     if extra:
         data = {**data, "sections": [*data.get("sections", []), *extra]}
     api = s.__dict__.get("api")
-    return {"label": REGISTRY[s.type].label + (f" · {api.name}" if api else ""), "api_id": s.api_id, **data}
+    return safe_links({"label": REGISTRY[s.type].label + (f" · {api.name}" if api else ""), "api_id": s.api_id, **data})
+
+
+def safe_href(value):
+    """Security review 20/12 (HP-14): een link van een API op afstand (een commit-status, een release, ...) alleen als
+    gewone http(s)-link. javascript:, data: en dergelijke worden None."""
+    if isinstance(value, str) and value.strip().lower().startswith(("http://", "https://")):
+        return value.strip()
+    return None
+
+
+def safe_links(obj):
+    """Elke "href" in een antwoord van een integratie door safe_href."""
+    if isinstance(obj, dict):
+        return {k: safe_href(v) if k == "href" else safe_links(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [safe_links(v) for v in obj]
+    return obj
 
 
 class ActionIn(BaseModel):
