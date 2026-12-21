@@ -1,7 +1,9 @@
 import asyncio
+import contextlib
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import time
 from collections import deque
@@ -93,6 +95,25 @@ def encrypt_json(data: dict) -> str | None:
 
 def decrypt_json(value: str | None) -> dict:
     return json.loads(decrypt(value)) if value else {}
+
+
+def rotate_setup_token() -> str | None:
+    """Security review 20/12 (HP-10): een nieuwe setup-code, na het eerste account en bij een fabrieksreset. De oude
+    stond in de installatielog en (Docker) in de log van de container; die mag na gebruik niet meer gelden. None als
+    het bestand niet te schrijven is (dan blijft de oude: die geldt toch alleen zolang er geen account is)."""
+    path = get_settings().setup_token_file
+    code = secrets.token_urlsafe(18)
+    tmp = path.with_name(path.name + ".nieuw")
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(code + "\n")
+        os.replace(tmp, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+        return None
+    return code
 
 
 def check_setup_token(given: str) -> bool:

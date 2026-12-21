@@ -13,9 +13,12 @@ fi
 case "${1:-api}" in
   api)
     alembic upgrade head
-    echo "Setup-code voor het eerste account (setup code for the first account): $(cat "$CONF/setup-token")"
-    # Alleen bereikbaar in het netwerk van compose (de web-container zet X-Forwarded-For zelf).
-    exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*' \
+    # Alleen zolang er nog geen account is (security review 20/12): daarna hoort de code niet meer in de log.
+    python -m app.dockerstart setupcode || true
+    # X-Forwarded-For en -Proto alleen van het eigen compose-netwerk (de web-container zet ze zelf), niet van eender
+    # welke afzender: HOMEPAGE_FORWARDED_ALLOW_IPS overschrijft dat (komma-gescheiden adressen of netwerken).
+    FWD="${HOMEPAGE_FORWARDED_ALLOW_IPS:-$(python -m app.dockerstart netten)}"
+    exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips "$FWD" \
       --no-access-log --no-server-header --timeout-graceful-shutdown 10 ;;
   worker) exec python -m app.monitoring.worker ;;
   syslog) exec python -m app.syslog.server ;;

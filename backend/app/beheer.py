@@ -203,6 +203,9 @@ async def fabrieksreset(ja: bool) -> int:
         _audit(db, None, "fabrieksreset", door="commandoregel")
         await db.commit()
     print("Alles gewist. Open het dashboard en maak opnieuw een account aan.")
+    from .security import rotate_setup_token
+
+    rotate_setup_token()
     try:
         code = get_settings().setup_token_file.read_text().strip()
         print(f"Setup-code: {code}")

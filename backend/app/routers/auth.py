@@ -24,6 +24,7 @@ from ..security import (
     DEVICE_DAYS,
     USER_FAILURE_FACTOR,
     check_setup_token,
+    rotate_setup_token,
     decrypt,
     device_ok,
     device_token,
@@ -289,6 +290,8 @@ async def setup(data: SetupIn, request: Request, response: Response, db: AsyncSe
     await _start_session(db, request, response, user, mfa_ok=False)
     await audit(db, request, user, "setup")
     await db.commit()
+    # De gebruikte code (in de installatielog, bij Docker ook in de log van de container) geldt niet meer.
+    rotate_setup_token()
     return {"ok": True}
 
 

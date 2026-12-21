@@ -34,6 +34,7 @@ from ..deps import COOKIE, audit, current_user, recent_auth
 from ..health.selfcheck import list_dumps
 from ..models import (ApiConnection, AppState, Base, CheckResult, LogEntry, LogRule, Notification, Page, Service,
                       SshHost, User)
+from ..security import rotate_setup_token
 
 router = APIRouter(prefix="/api/fabrieksreset", tags=["fabrieksreset"])
 
@@ -243,8 +244,11 @@ async def reset(data: ResetIn, request: Request, response: Response, user: User 
     response.delete_cookie(COOKIE, path="/")
     # De setup-code staat in /etc/homepage/setup-token (de API mag die lezen). Wie de reset deed, krijgt hem meteen:
     # anders moet hij eerst in de container gaan kijken.
-    try:
-        code = get_settings().setup_token_file.read_text().strip() or None
-    except OSError:
-        code = None
+    # Security review 20/12 (HP-10): een nieuwe code, niet die van de installatie (die in logs kan staan).
+    code = rotate_setup_token()
+    if code is None:
+        try:
+            code = get_settings().setup_token_file.read_text().strip() or None
+        except OSError:
+            code = None
     return {"ok": True, "setup_code": code}

@@ -69,6 +69,12 @@ H = {"X-Requested-With": "homepage"}
 
 
 @pytest.fixture(autouse=True)
+def setup_token_file():
+    """De setup-code wordt na het eerste account vervangen (security review 20/12): elke test begint met de bekende."""
+    (_tmp / "setup-token").write_text(SETUP_TOKEN + "\n")
+
+
+@pytest.fixture(autouse=True)
 def totp_clock(monkeypatch):
     """Elke nieuwe TOTP-code in een test hoort bij de volgende stap van 30 s (en de server telt mee):
     de server weigert een code die al gebruikt is, ook binnen hetzelfde venster."""
@@ -175,8 +181,8 @@ async def client(migrated):
     await engine.dispose()
 
 
-async def do_setup(c: AsyncClient) -> str:
-    r = await c.post("/api/auth/setup", json={"token": SETUP_TOKEN, "username": "jonas", "password": PASSWORD})
+async def do_setup(c: AsyncClient, token: str = SETUP_TOKEN) -> str:
+    r = await c.post("/api/auth/setup", json={"token": token, "username": "jonas", "password": PASSWORD})
     assert r.status_code == 200, r.text
     r = await c.get("/api/auth/totp/enroll")
     secret = r.json()["secret"]
