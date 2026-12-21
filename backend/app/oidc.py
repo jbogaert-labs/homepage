@@ -13,6 +13,7 @@ import hmac
 import json
 import secrets
 import time
+from urllib.parse import urlsplit
 
 import httpx
 from cryptography.exceptions import InvalidSignature
@@ -59,6 +60,16 @@ async def _get_json(client: httpx.AsyncClient, url: str) -> dict:
         raise OidcError("Provider gaf geen JSON terug") from e
 
 
+def same_issuer(reported: str, configured: str) -> bool:
+    """Dezelfde issuer, of (Authentik met Issuer mode "global") de basis ervan op dezelfde server: de discovery van
+    https://auth.example/application/o/app/ meldt dan https://auth.example/. Een andere server of poort nooit."""
+    a, b = urlsplit(reported.strip()), urlsplit(configured.strip())
+    if (a.scheme, a.netloc.lower()) != (b.scheme, b.netloc.lower()) or a.query or a.fragment:
+        return False
+    pa, pb = a.path.rstrip("/") + "/", b.path.rstrip("/") + "/"
+    return pb.startswith(pa)
+
+
 async def discovery(client: httpx.AsyncClient, issuer: str, fresh: bool = False) -> dict:
     url = issuer.rstrip("/") + "/.well-known/openid-configuration"
     hit = _cache.get(url)
@@ -68,6 +79,10 @@ async def discovery(client: httpx.AsyncClient, issuer: str, fresh: bool = False)
     for k in ("authorization_endpoint", "token_endpoint", "issuer"):
         if not data.get(k):
             raise OidcError(f"Discovery mist {k}")
+    # Security review 20/12 (HP-09c): de discovery moet over dezelfde issuer gaan als ingesteld (OpenID Connect
+    # Discovery 1.0, 4.3), of de basis ervan (same_issuer). Een andere = een verkeerd adres of iemand ertussen.
+    if not same_issuer(str(data["issuer"]), issuer):
+        raise OidcError(f"De discovery meldt issuer {str(data['issuer'])[:200]}, niet {issuer[:200]}")
     _cache[url] = (time.monotonic() + DISCOVERY_TTL, data)
     return data
 
@@ -97,8 +112,24 @@ def _public_key(jwk: dict):
 HASHES = {"256": hashes.SHA256, "384": hashes.SHA384, "512": hashes.SHA512}
 
 
-def verify_signature(token: str, keys: list[dict], client_secret: str | None) -> tuple[dict, dict]:
-    """Controleert de handtekening en geeft (header, claims). Gooit OidcError als het niet klopt."""
+ASYMMETRIC = ("RS256", "RS384", "RS512", "ES256", "ES384", "ES512")
+SYMMETRIC = ("HS256", "HS384", "HS512")
+
+
+def allowed_algs(disc: dict, insecure: bool) -> tuple[str, ...]:
+    """Security review 20/12 (HP-09b): welke algoritmen een ID-token mag hebben. Alleen wat de provider zelf
+    aankondigt (id_token_signing_alg_values_supported; zonder die lijst RS256, de standaard). HS (met het client
+    secret als sleutel) alleen als de provider het aankondigt, en nooit zonder certificaatcontrole: wie dan ertussen
+    zit, leest het secret mee uit het tokenverzoek en tekent er zelf een token mee."""
+    said = disc.get("id_token_signing_alg_values_supported")
+    said = [a for a in said if isinstance(a, str)] if isinstance(said, list) else ["RS256"]
+    return tuple(a for a in said if a in ASYMMETRIC or (a in SYMMETRIC and not insecure))
+
+
+def verify_signature(token: str, keys: list[dict], client_secret: str | None,
+                     algs: tuple[str, ...] = ASYMMETRIC) -> tuple[dict, dict]:
+    """Controleert de handtekening en geeft (header, claims). Gooit OidcError als het niet klopt. algs: de toegelaten
+    algoritmen (allowed_algs); standaard alleen asymmetrische."""
     try:
         h64, p64, s64 = token.split(".")
         header = json.loads(b64url_decode(h64))
@@ -109,7 +140,7 @@ def verify_signature(token: str, keys: list[dict], client_secret: str | None) ->
     alg = str(header.get("alg") or "")
     signed = f"{h64}.{p64}".encode()
     bits = alg[2:]
-    if bits not in HASHES or alg[:2] not in ("RS", "ES", "HS"):
+    if bits not in HASHES or alg[:2] not in ("RS", "ES", "HS") or alg not in algs:
         raise OidcError(f"Algoritme {alg or 'none'} niet toegelaten")
     if alg.startswith("HS"):
         if not client_secret:

@@ -29,7 +29,8 @@ from ..config import get_settings
 from ..db import get_db
 from ..deps import audit, client_ip, current_session, current_user, notify, recent_auth, secure_cookie
 from ..models import AppState, Session, User
-from ..oidc import OidcError, check_claims, discovery, has_mfa, jwks, pkce_pair, subject_is_name, verify_signature
+from ..oidc import (OidcError, allowed_algs, check_claims, discovery, has_mfa, jwks, pkce_pair, subject_is_name,
+                    verify_signature)
 from ..security import DEVICE_COOKIE, decrypt, device_ok, encrypt, read_device
 from .auth import _start_session, first_group_login, new_ip_notice, revoke_group_sessions
 
@@ -323,10 +324,24 @@ async def _note_redirect(db: AsyncSession, uri: str) -> None:
             ok.value = {"uri": uri}
 
 
+async def _known_base(request: Request, db: AsyncSession, cfg: dict) -> bool:
+    """Komt de redirect-URI uit een ingesteld adres (HOMEPAGE_PUBLIC_URL of de basis-URL in ⚿ → authentik), of uit een
+    naam waarop al iemand met een echte login binnenkwam (zonderlogin.trusted)?"""
+    from .. import zonderlogin
+
+    if cfg.get("redirect_base") or get_settings().public_url.strip().startswith(("https://", "http://")):
+        return True
+    host = (urlparse(_redirect_uri(request, cfg)).hostname or "").lower()
+    return zonderlogin.trusted(host, await zonderlogin.settings(db))
+
+
 async def _authorize(request: Request, db: AsyncSession, cfg: dict, **extra) -> tuple[str, str]:
     """Begin van een login of koppeling: (adres bij Authentik, inhoud van het state-cookie, met extra erin).
     Gooit OidcError als de provider niet bruikbaar is."""
-    await _note_redirect(db, _redirect_uri(request, cfg))
+    # Security review 20/12 (HP-09d): /start vraagt geen login. Een redirect-URI uit een Host-header die het dashboard
+    # niet kent, mag Aandacht of de dagelijkse controle van het secret dus niet veranderen.
+    if await _known_base(request, db, cfg):
+        await _note_redirect(db, _redirect_uri(request, cfg))
     # Geen transactie open laten terwijl de provider antwoordt.
     await db.commit()
     disc = await discovery(client(bool(cfg.get("insecure"))), cfg["issuer"])
@@ -626,13 +641,14 @@ async def callback(request: Request, code: str | None = None, state: str | None 
         if not id_token or not isinstance(id_token, str):
             raise OidcError("Geen ID-token ontvangen")
         keys = await jwks(http, disc["jwks_uri"]) if disc.get("jwks_uri") else []
+        algs = allowed_algs(disc, bool(cfg.get("insecure")))
         try:
-            _, claims = verify_signature(id_token, keys, secret)
+            _, claims = verify_signature(id_token, keys, secret, algs)
         except OidcError:
             if not disc.get("jwks_uri"):
                 raise
             # Misschien heeft de provider nieuwe sleutels: één keer opnieuw ophalen.
-            _, claims = verify_signature(id_token, await jwks(http, disc["jwks_uri"], fresh=True), secret)
+            _, claims = verify_signature(id_token, await jwks(http, disc["jwks_uri"], fresh=True), secret, algs)
         check_claims(claims, disc["issuer"], cfg["client_id"], saved["n"])
     except OidcError as e:
         return await _fail(db, request, saved, await _waar(db, str(e)))

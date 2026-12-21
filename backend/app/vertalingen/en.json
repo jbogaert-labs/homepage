@@ -3498,5 +3498,8 @@
  "de reverse proxy gaf het adres van de bezoeker niet door (X-Forwarded-For)": "the reverse proxy did not pass on the address of the visitor (X-Forwarded-For)",
  "Bezig met ophalen…": "Fetching…",
  "Er kijken al te veel vensters live mee: sluit er eerst een": "Too many windows are already following live: close one first",
- "Dat adres kan niet: het wijst naar de container zelf of naar link-local": "That address is not allowed: it points to the container itself or to a link-local address"
+ "Dat adres kan niet: het wijst naar de container zelf of naar link-local": "That address is not allowed: it points to the container itself or to a link-local address",
+ "Inloggen via Authentik controleert het certificaat niet": "Sign-in via Authentik does not verify the certificate",
+ "Wie tussen het dashboard en Authentik zit (bv. via ARP of DNS op het LAN), leest dan het client secret mee en kan zich aanmelden als eender welk gekoppeld account. Geef Authentik een geldig certificaat of voeg je eigen CA toe aan de container, en zet daarna in ⚿ → authentik de certificaatcontrole weer aan.": "Anyone between the dashboard and Authentik (for example through ARP or DNS on the LAN) can then read the client secret and sign in as any linked account. Give Authentik a valid certificate or add your own CA to the container, then turn certificate verification back on in ⚿ → authentik.",
+ "De discovery meldt issuer {0}, niet {1}": "The discovery document reports issuer {0}, not {1}"
 }
