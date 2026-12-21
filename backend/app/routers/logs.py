@@ -166,6 +166,11 @@ class RuleIn(BaseModel):
                 re.compile(v)
             except re.error as e:
                 raise ValueError(f"Ongeldige regex: {e}") from e
+            from ..regexveilig import risky
+
+            if risky(v):
+                raise ValueError("Deze regex herhaalt een herhaling (zoals (a+)+ of (\\w*\\s?)*): op een gemaakte "
+                                 "logregel kan dat de ontvanger lang stilleggen. Schrijf hem zonder geneste herhaling.")
         return v or None
 
     @field_validator("host")

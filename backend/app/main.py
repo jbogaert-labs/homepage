@@ -242,15 +242,14 @@ async def healthz(request: Request, db: AsyncSession = Depends(get_db)):
     from . import codeversie
     body = {"ok": ok, "herstart": codeversie.api_stale()}
     if not ok:
-        # Uitrolbug 13/12: wacht de worker op het slot van de checks (ClusterForge)? Dat apart zeggen, en een verweesd
-        # slot vrijgeven (app/werkerslot.py).
+        # Uitrolbug 13/12: wacht de worker op het slot van de checks (ClusterForge)? Dat apart zeggen. Security review
+        # 20/12 (HP-16): zonder de namen van de nodes (dit vraagt geen login), en een GET verandert niets: een verweesd
+        # slot geeft de bewaking van de API vrij (monitoring/watchdog.api_loop), de details staan in Aandacht.
         from . import werkerslot
         try:
             slot = await werkerslot.status(db)
             if slot and slot["wacht_s"] >= werkerslot.WAIT_WARN.total_seconds():
                 body["worker"] = "wacht op slot"
-                body["slot"] = {k: slot[k] for k in ("houder", "wachtend", "wacht_s", "verweesd")}
-                body["slot"]["vrijgegeven"] = await werkerslot.release_if_orphaned(db, slot)
         except Exception:
             log.exception("healthz: slot van de checks")
     return JSONResponse(body, status_code=200 if ok else 503)

@@ -25,12 +25,21 @@ FRONTEND_HEADER = re.compile(r"^(x-requested-with|sec-fetch-[a-z0-9-]*)$", re.I)
 
 
 def without_frontend_headers(headers: dict | None) -> dict:
-    return {k: v for k, v in (headers or {}).items() if not FRONTEND_HEADER.match(str(k))}
+    return {k: v for k, v in (headers or {}).items()
+            if not FRONTEND_HEADER.match(str(k)) and not PROXY_HEADER.match(str(k))}
+
+
+# Security review 20/12 (HP-17d): headers waarmee een proxy het adres of het schema van de bezoeker doorgeeft, of die
+# de eigen nginx zet (x-homepage-*). Een check naar het dashboard zelf mag zich daarmee niet als iemand anders voordoen.
+PROXY_HEADER = re.compile(r"^(x-forwarded-[a-z0-9-]*|forwarded|x-real-ip|x-client-ip|true-client-ip|cf-connecting-ip"
+                          r"|cf-visitor|cf-ipcountry|x-homepage-[a-z0-9-]*)$", re.I)
 
 
 def check_header_name(k: str) -> None:
     if FRONTEND_HEADER.match(k):
         raise ValueError(f"Header {k} kan niet: daaraan herkent het dashboard je browser")
+    if PROXY_HEADER.match(k):
+        raise ValueError(f"Header {k} kan niet: die zet alleen een proxy")
 CONTAINER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 
 

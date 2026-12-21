@@ -1,0 +1,77 @@
+"""Security review 20/12: HP-13 (token rule with a meaningless cookie), HP-16 (/api/healthz tells nothing and changes
+nothing) and HP-17d (checks cannot send proxy headers)."""
+
+import pytest
+
+from app import werkerslot
+from app.schemas import CheckIn, without_frontend_headers
+
+from .test_ronde27 import _bare
+
+
+async def test_token_met_een_nepcookie_blijft_alleen_lezen(authed):
+    tok = (await authed.post("/api/tokens", json={"name": "wand"})).json()["token"]
+    async with _bare() as bare:
+        h = {"Authorization": f"Bearer {tok}", "X-Requested-With": "homepage", "Cookie": "hp_session=x"}
+        for method, path in (("POST", "/api/auth/logout"), ("GET", "/api/auth/totp/enroll"),
+                             ("POST", "/api/auth/password/nieuw"), ("GET", "/api/webhooks")):
+            r = await bare.request(method, path, headers=h, json={})
+            assert r.status_code == 403 and "API-token" in r.json()["detail"], (method, path, r.text)
+        assert (await bare.get("/api/layout", headers=h)).status_code == 200
+
+
+async def test_healthz_zonder_namen_en_zonder_vrijgeven(authed, monkeypatch):
+    from app.monitoring import watchdog
+
+    async def ziek(db):
+        return False
+
+    async def slot(db, now=None):
+        return {"houder": "node-twee", "houder_pid": 4242, "houder_idle_s": 900, "wachtend": ["node-een"],
+                "wacht_s": 900, "verweesd": True}
+    released = []
+
+    async def release(db, s):
+        released.append(s["houder_pid"])
+        return True
+    monkeypatch.setattr(watchdog, "healthy", ziek)
+    monkeypatch.setattr(watchdog, "_healthz", None)
+    monkeypatch.setattr(werkerslot, "status", slot)
+    monkeypatch.setattr(werkerslot, "release_if_orphaned", release)
+    async with _bare() as bare:
+        r = await bare.get("/api/healthz")
+    assert r.status_code == 503 and r.json()["worker"] == "wacht op slot"
+    assert "node-" not in r.text and "slot" not in r.json() and released == []
+    # The API's own watchdog releases it instead.
+    await watchdog._release_orphaned_slot(None)
+    assert released == [4242]
+
+
+@pytest.mark.parametrize("name", ["X-Forwarded-For", "x-forwarded-proto", "Forwarded", "X-Real-IP", "CF-Connecting-IP",
+                                  "X-Homepage-Via-CF", "True-Client-IP"])
+def test_check_mag_geen_proxyheaders_sturen(name):
+    with pytest.raises(ValueError, match="proxy"):
+        CheckIn.model_validate({"type": "http", "target": "http://192.168.40.9/", "headers": {name: "192.168.40.1"}})
+    # A check stored before this change does not send it either.
+    assert without_frontend_headers({name: "x", "Accept": "y"}) == {"Accept": "y"}
+
+
+@pytest.mark.parametrize(("pattern", "bad"), [("(a+)+", True), (r"(\w*\s?)*$", True), ("(?:x+y?)*z", True),
+                                              (r"(\d+\.){3}\d+", False), ("error|fail", False),
+                                              ("sshd.*Failed password", False), ("^.*timeout.*$", False)])
+def test_regex_met_geneste_herhaling(pattern, bad):
+    from app.regexveilig import risky
+    assert risky(pattern) is bad
+
+
+async def test_logregel_met_geneste_herhaling_geweigerd_en_overgeslagen(authed):
+    from app.models import LogRule
+    from app.syslog.server import Rules
+
+    r = await authed.post("/api/logs/rules", json={"name": "traag", "pattern": "(a+)+$"})
+    assert r.status_code == 422 and "herhaling" in r.text, r.text
+    assert (await authed.post("/api/logs/rules", json={"name": "ok", "pattern": "Failed password"})).status_code in (200, 201)
+    rules = Rules()
+    rules.set([LogRule(name="oud", pattern="(a+)+$", max_severity=7, level="warn", cooldown_minutes=0, enabled=True),
+               LogRule(name="goed", pattern="fail", max_severity=7, level="warn", cooldown_minutes=0, enabled=True)])
+    assert [r.name for r, _ in rules.rules] == ["goed"]
