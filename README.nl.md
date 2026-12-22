@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/screenshots/dashboard.png" alt="Homepage-dashboard" width="900">
+  <img src="docs/assets/screenshots/demo.gif" alt="Homepage-dashboard" width="900">
 </p>
 
 <details>
@@ -35,6 +35,7 @@
 
 | | |
 |---|---|
+| ![Dashboard](docs/assets/screenshots/dashboard.png) | |
 | ![Aandacht](docs/assets/screenshots/attention.png) | ![Schijfgezondheid](docs/assets/screenshots/disk-health.png) |
 | ![Tijdlijn](docs/assets/screenshots/timeline.png) | ![CVE-radar](docs/assets/screenshots/cve-radar.png) |
 

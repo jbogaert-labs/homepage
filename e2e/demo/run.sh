@@ -3,7 +3,8 @@
 # Needs: PostgreSQL (DEMO_DB_URL, an empty database that may be overwritten), the backend's Python packages,
 # Node with the e2e packages (cd e2e && npm ci) and ffmpeg for the GIF.
 #   DEMO_DB_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1/homepage_demo e2e/demo/run.sh
-# PYTHON (default python3) and PW_CHROMIUM (a Chromium binary) can be set too.
+# PYTHON (default python3) and PW_CHROMIUM (a Chromium binary) can be set too. ICONS_VIA_GITHUB=1 loads the tile
+# icons from raw.githubusercontent.com instead of cdn.jsdelivr.net (for a network without jsDelivr).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PY="${PYTHON:-python3}"
@@ -20,6 +21,8 @@ trap stop EXIT
 export HOMEPAGE_DATABASE_URL="$DEMO_DB_URL"
 export HOMEPAGE_SECRET_KEY_FILE="$TMP/secret.key" HOMEPAGE_SETUP_TOKEN_FILE="$TMP/setup-token"
 export HOMEPAGE_COOKIE_SECURE=false HOMEPAGE_TAAL="${HOMEPAGE_TAAL:-en}" SETUP_TOKEN=demo-setup-token
+# The CVE radar screenshot needs its (experimental) plugin; no public IP lookups from a demo.
+export HOMEPAGE_EXPERIMENTAL_PLUGINS=1 HOMEPAGE_PUBLIC_IP_CHECK=false
 echo "$SETUP_TOKEN" > "$TMP/setup-token"
 "$PY" -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" > "$TMP/secret.key"
 
@@ -29,6 +32,9 @@ cd "$ROOT/backend"
 "$PY" -m uvicorn app.main:app --host 127.0.0.1 --port "$API_PORT" > "$TMP/api.log" 2>&1 &
 PIDS+=($!)
 for _ in $(seq 30); do curl -fs -o /dev/null "http://127.0.0.1:$API_PORT/api/ping" && break; sleep 1; done
+# The worker, as on a real installation: otherwise Attention says that it is not running.
+"$PY" -m app.monitoring.worker > "$TMP/worker.log" 2>&1 &
+PIDS+=($!)
 
 cd "$ROOT/frontend"
 [ -d dist ] || npm run build >/dev/null
