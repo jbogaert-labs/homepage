@@ -14,6 +14,20 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+Upgrade notes: migration 0044 keeps the experimental plugins switched on for an installation that already has an
+account. Nothing to configure.
+
+### Changed
+- The nine experimental plugins (WAN exposure, CVE radar, threat feeds, certificates and domain, active bans, API keys
+  and usage, IP reputation, search, cloud apps) are off on a new installation, so a fresh install no longer contacts
+  Shodan, CISA, FIRST, Spamhaus, Tor, abuse.ch, crt.sh or Docker Hub on its own. Turn them on under *Settings →
+  Branding*, or set `HOMEPAGE_EXPERIMENTAL_PLUGINS=1`.
+- Docs: *Configuration → Outgoing connections* lists every address the dashboard contacts, why, how often and how to
+  switch it off.
+- The CSV export of a tile is sent in blocks of 1,000 rows: 30 days took about 10 seconds.
+- A new tile with an http(s) address is monitored by default: an HTTP(S) check on its URL every 60 seconds, with a
+  *Monitor this address* box right under the URL to switch it off. Existing tiles are not changed.
+
 ### Fixed
 - English interface: Dutch text left on several screens. *Attention* now says "· for 2 days" for a tile that is
   down; the widget row, *Widgets → Cards* and the *Settings checklist* show English titles; the edit-mode buttons
@@ -23,15 +37,6 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
   search bar also takes `is:maintenance`, `is:paused` and `is:nocheck`.
 - Backend translation: short templates such as "{0} uur" are now used when the value is a number, so durations like
   "3 uur" become "3 h" instead of staying Dutch.
-
-### Changed
-- The CSV export of a tile is sent in blocks of 1,000 rows: 30 days took about 10 seconds.
-
-### Changed
-- A new tile with an http(s) address is monitored by default: an HTTP(S) check on its URL every 60 seconds, with a
-  *Monitor this address* box right under the URL to switch it off. Existing tiles are not changed.
-
-### Fixed
 - Demo data: `python -m app.demo` no longer crashes on a fresh installation once the worker has run its first
   minute. On the Debian install, `homepage-beheer demo` now runs it with the service's settings (the FAQ used `sudo`,
   which a minimal Debian container does not have).

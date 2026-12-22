@@ -23,6 +23,8 @@ os.environ.update(
     # De tests controleren de brontekst (Nederlands); sinds 0.10.0 vertaalt de backend naar de standaardtaal (en).
     # tests/test_vertaling_backend.py controleert de Engelse kant apart.
     HOMEPAGE_TAAL="nl",
+    # De experimentele plugins standaard aan, zoals vóór nakijkronde 22/12 (tests/test_plugins_standaard.py test uit).
+    HOMEPAGE_EXPERIMENTAL_PLUGINS="1",
 )
 
 from app.db import get_db
