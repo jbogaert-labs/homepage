@@ -201,7 +201,7 @@
   async function testCheck() {
     proef = { busy: true }
     try {
-      proef = await api('/checks/proef', { method: 'POST', body: { check: buildCheck(), url: url.trim() || null } })
+      proef = await api('/checks/proef', { method: 'POST', body: { check: buildCheck(), url: url.trim() || null, service_id: s.id ?? null } })
     } catch (e) { proef = { ok: false, error: e.message } }
   }
   const proefText = (p) => p.ok
@@ -212,7 +212,7 @@
   async function testWebhook() {
     hookTest = { busy: true }
     try {
-      hookTest = await api('/checks/webhook-proef', { method: 'POST', body: { webhook: webhook.trim(), name: name.trim() || null } })
+      hookTest = await api('/checks/webhook-proef', { method: 'POST', body: { webhook: webhook.trim(), name: name.trim() || null, service_id: s.id ?? null } })
     } catch (e) { hookTest = { ok: false, error: e.message } }
   }
 

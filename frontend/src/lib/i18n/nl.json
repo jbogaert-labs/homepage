@@ -2779,7 +2779,7 @@
  "sf.mtu": "Zoals ping -s: groter om een MTU-probleem (VPN, tunnel) te zien",
  "sf.webhook": "Webhook bij een melding (optioneel)",
  "sf.webhook_ph": "https://discord.com/api/webhooks/... of http://192.0.2.50:8123/api/webhook/...",
- "sf.webhook_help": "Down, nog down en weer bereikbaar gaan als JSON naar dit adres (Discord, Slack, Home Assistant, n8n). Niet bij \"Melden: niet\". Het adres gaat niet mee in een export.",
+ "sf.webhook_help": "Down, nog down en weer bereikbaar gaan als JSON naar dit adres (Discord, Slack, Home Assistant, n8n). Niet bij \"Melden: niet\". Het adres wordt versleuteld bewaard en verschijnt als https://host/***: laat het zo staan om het te houden. Het gaat niet mee in een export.",
  "sf.invert": "omgekeerd: gezond als het <b>niet</b> lukt (een poort die dicht moet blijven, een oude server die uit moet staan)",
  "sf.paused": "check gepauzeerd (stilzetten of meldingen uitzetten vraagt je 2FA)",
  "sf.parent": "Hangt af van (draait op)",

@@ -34,6 +34,17 @@ LOCK = zlib.crc32(b"homepage:checkhooks")
 STATUS = {"err": "down", "warn": "down", "ok": "up", "info": "info"}
 
 
+def _hook(service: Service) -> str | None:
+    """Het webhook-adres van de check: versleuteld bewaard (HP-08, inlinesecrets), of nog in de check (oude rij)."""
+    from .. import inlinesecrets
+    from ..security import decrypt_json
+    try:
+        secrets = decrypt_json(service.secrets) if service.secrets else {}
+    except Exception:  # noqa: BLE001 - onleesbaar (andere sleutel): dan geen webhook
+        secrets = {}
+    return inlinesecrets.webhook_of(service.check, secrets)
+
+
 def payload(n: Notification, service: Service) -> dict:
     status = STATUS.get(n.level, "info")
     line = f"{n.title}: {n.body}" if n.body else n.title
@@ -103,7 +114,7 @@ async def run_hooks(db: AsyncSession, client: httpx.AsyncClient, now: datetime |
     per: dict[int, list[Notification]] = {}
     for n in rows:
         service = services.get(n.service_id)
-        if service is not None and (service.check or {}).get("webhook"):
+        if service is not None and _hook(service):
             per.setdefault(service.id, []).append(n)
     errors = dict(value.get("fouten") or {})
     when = (now or datetime.now(timezone.utc)).isoformat()
@@ -111,9 +122,10 @@ async def run_hooks(db: AsyncSession, client: httpx.AsyncClient, now: datetime |
 
     async def one(sid: int) -> int:
         service, ok = services[sid], 0
+        url = _hook(service)
         async with gate:
             for n in per[sid]:
-                error = await send(client, service.check["webhook"], payload(n, service))
+                error = await send(client, url, payload(n, service))
                 if error:
                     log.warning("webhook van %s mislukt: %s", service.name, error)
                     old = errors.get(str(sid)) or {}

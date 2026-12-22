@@ -100,6 +100,25 @@ if ! git -C "$APP_DIR" fetch -q origin "refs/tags/$TAG:refs/tags/$TAG"; then
   status mislukt ophalen "Versie $TAG niet gevonden op $(git -C "$APP_DIR" remote get-url origin 2>/dev/null || echo origin). Er is niets veranderd."
   exit 1
 fi
+# Security review (HP-15): staat er in de versie die nu draait een sleutel van de uitgever (deploy/allowed_signers),
+# dan moet de tag daarmee ondertekend zijn, voor er iets als root uit de nieuwe versie draait. De sleutel komt uit
+# de draaiende versie, niet uit de nieuwe: wie een tag kan verplaatsen, kan zo niet ook de sleutel vervangen.
+SIGNERS="$APP_DIR/deploy/allowed_signers"
+if grep -qvE '^[[:space:]]*(#|$)' "$SIGNERS" 2>/dev/null; then
+  SIGNERS_KOPIE=$(mktemp)
+  cp "$SIGNERS" "$SIGNERS_KOPIE"
+  if ! git -C "$APP_DIR" -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen -c gpg.ssh.allowedSignersFile="$SIGNERS_KOPIE" \
+       verify-tag "refs/tags/$TAG" >/dev/null 2>&1; then
+    rm -f "$SIGNERS_KOPIE"
+    git -C "$APP_DIR" tag -d "$TAG" >/dev/null 2>&1 || true
+    status mislukt ophalen "Versie $TAG is niet ondertekend met de sleutel van de uitgever. Er is niets veranderd."
+    exit 1
+  fi
+  rm -f "$SIGNERS_KOPIE"
+  echo "Handtekening van $TAG klopt (sleutel van de uitgever)."
+else
+  echo "Geen sleutel van de uitgever in deze versie (deploy/allowed_signers): de handtekening van $TAG is niet nagekeken."
+fi
 git -C "$APP_DIR" checkout -q -f --detach "refs/tags/$TAG"
 NIEUW=$(git -C "$APP_DIR" rev-parse HEAD)
 

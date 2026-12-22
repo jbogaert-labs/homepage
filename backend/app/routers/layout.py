@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import outside, tilestate, viewer
+from .. import inlinesecrets, outside, tilestate, viewer
 from ..db import get_db
 from ..deps import audit, confirm_silence, current_session, current_user, notify, recent_auth
 from ..integrations import REGISTRY
@@ -165,6 +165,8 @@ def _apply_secrets(service: Service, secrets: dict[str, str | None] | None) -> N
         return
     current = decrypt_json(service.secrets)
     for k, v in secrets.items():
+        if inlinesecrets.reserved(k):
+            continue  # webhook, community en adressen met een sleutel gaan via check en config (HP-08)
         if v in (None, ""):
             current.pop(k, None)
         else:
@@ -198,6 +200,15 @@ def _fetches(data: ServiceIn) -> bool:
     return data.type in REGISTRY and data.api_id is None
 
 
+def _inline(data: ServiceIn, stored: dict) -> None:
+    """HP-08: gemaskeerde waarden uit het formulier (webhook, community, ?apikey=***) moeten bij een bewaard geheim
+    horen; anders vraagt het formulier om ze opnieuw in te typen. Het verplaatsen zelf doet inlinesecrets.normalize."""
+    try:
+        inlinesecrets.take(data.check, data.config, stored)
+    except inlinesecrets.MaskedValue as e:
+        raise HTTPException(422, str(e)) from None
+
+
 @router.post("/services", status_code=201)
 async def create_service(data: ServiceIn, request: Request, sess: Session = Depends(current_session),
                          user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
@@ -206,6 +217,7 @@ async def create_service(data: ServiceIn, request: Request, sess: Session = Depe
     await _api_type(db, data)
     if _fetches(data):
         await outside.require(request, db, "acties", sess, user)
+    _inline(data, {})
     service = Service(**data.model_dump(exclude={"secrets", "tags"}), tags=data.tags or [],
                       position=await _next_position(db, Service.position, Service.group_id, data.group_id))
     _apply_secrets(service, data.secrets)
@@ -273,7 +285,9 @@ async def update_service(service_id: int, data: ServiceIn, request: Request, ses
         await outside.require(request, db, "acties", sess, user)
     # Bewaarde secrets naar een ander adres of type sturen = ze kunnen weglekken: vraagt een recente 2FA,
     # tenzij alle secrets in hetzelfde verzoek opnieuw ingegeven (of gewist) worden.
-    stored = set(decrypt_json(service.secrets)) if moved and service.secrets else set()
+    old_secrets = decrypt_json(service.secrets) if service.secrets else {}
+    _inline(data, old_secrets)
+    stored = set(inlinesecrets.public_keys(old_secrets)) if moved else set()
     if stored and not stored <= set(data.secrets or {}):
         await recent_auth(sess, user)
         await audit(db, request, user, "service_target_changed", service=service.name, url=data.url,
@@ -305,6 +319,11 @@ async def update_service(service_id: int, data: ServiceIn, request: Request, ses
         setattr(service, k, v)
     if restarted:
         service.check_changed_at = datetime.now(timezone.utc)
+    # Het formulier stuurt een bewaarde webhook of community gemaskeerd terug; ontbreekt ze, dan is ze gewist.
+    if not (data.check or {}).get("webhook"):
+        inlinesecrets.forget_webhook(service)
+    if not (data.check or {}).get("community"):
+        inlinesecrets.forget_community(service)
     if data.secrets is not None:
         _apply_secrets(service, data.secrets)
         await audit(db, request, user, "service_secrets_changed", service=service.name, keys=sorted(data.secrets))

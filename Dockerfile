@@ -2,14 +2,16 @@
 # de gebouwde frontend, dezelfde nginx-configuratie als install.sh). De GitHub Action bouwt ze naar GHCR.
 #   docker build --target app -t homepage .      docker build --target web -t homepage-web .
 
-FROM node:22-alpine AS frontend
+# Basisimages op digest (security review, HP-15): opnieuw bouwen geeft precies het geteste image, niet wat de tag
+# intussen is. Dependabot (docker) stelt de nieuwe digest voor als de tag verschuift.
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS frontend
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund --loglevel=error
 COPY frontend/ ./
 RUN npm run build --silent
 
-FROM python:3.13-slim-trixie AS app
+FROM python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS app
 ARG VERSION=dev
 ARG COMMIT=""
 ARG BUILD_DATE=""
@@ -28,7 +30,7 @@ WORKDIR /app/backend
 COPY backend/requirements.lock ./
 # pip is only needed to install: removing it (and the wheels ensurepip keeps) takes its vendored libraries, such as
 # urllib3 and msgpack, and their CVEs out of the image. Nothing at runtime uses pip.
-RUN pip install --no-cache-dir --no-deps -r requirements.lock \
+RUN pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock \
     && python -m pip uninstall -y -q pip \
     && rm -rf /usr/local/lib/python3.*/ensurepip/_bundled
 COPY backend/ ./
@@ -46,7 +48,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
 ENTRYPOINT ["homepage-entrypoint"]
 CMD ["api"]
 
-FROM nginx:1.31-alpine AS web
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS web
 # Security fixes from Alpine that are newer than the nginx base image (busybox, openssl, ...).
 RUN apk upgrade --no-cache
 COPY --from=frontend /src/frontend/dist /opt/homepage/frontend/dist

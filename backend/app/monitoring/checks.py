@@ -786,11 +786,28 @@ async def run_check(check: dict, url: str | None, clients: HttpClients | None = 
     return out
 
 
+async def _with_community(maker, sid: int, check: dict) -> dict:
+    """HP-08: de SNMP-community staat versleuteld bij de tegel (inlinesecrets), niet in de check."""
+    from sqlalchemy import select
+
+    from .. import inlinesecrets
+    from ..models import Service
+    from ..security import decrypt_json
+    async with maker() as db:
+        stored = (await db.execute(select(Service.secrets).where(Service.id == sid))).scalar_one_or_none()
+    try:
+        return inlinesecrets.real_check(check, decrypt_json(stored) if stored else {})
+    except Exception:  # noqa: BLE001 - onleesbaar: dan de standaardcommunity, en de check meldt wat er misgaat
+        return check
+
+
 async def check_service(maker, sid: int, check: dict, url: str | None, clients: HttpClients) -> Outcome:
     """Eender welke check van tegel sid, ook de containercheck en de API van de tegel (die hebben de database nodig
     voor de sleutels). Een push-check heeft niets om na te kijken: die wacht op signalen."""
     if check.get("type") not in NOT_HERE:
         from . import routes
+        if check.get("type") == "snmp" and not check.get("community"):
+            check = await _with_community(maker, sid, check)
         return await run_check(check, url, clients, await routes.table(maker))
     if check.get("type") == "push":
         return Outcome(False, error="Een push-check wacht op signalen")

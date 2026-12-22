@@ -25,7 +25,7 @@ from ..security import LoginLimiter, decrypt_json, encrypt
 
 router = APIRouter(prefix="/api/webpush", tags=["webpush"])
 
-renew_limiter = LoginLimiter()
+renew_limiter = LoginLimiter()  # per proces volstaat: 256 bits toeval (zie sharedlimits.py)
 RENEW_MAX_FAILURES = 10
 _DUMMY = "0" * 64
 

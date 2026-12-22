@@ -98,6 +98,8 @@ for an existing installation see *Installation → Requirements*.
   you use the same key elsewhere.
 - SECURITY.md says that no human third party has audited the project yet; the 0.12.0 release notes call the review
   "a separate AI-assisted security review".
+- CI: a run that has started on `main` is never cancelled; only a pending one is replaced by the run of the newest
+  merge. The documentation deploy uses a per-attempt artifact name and retries once after 30 seconds.
 
 ### Fixed
 - ntfy messages started with "Homepage:" instead of the new name; they now start with "LabBeacon:".
@@ -141,6 +143,21 @@ for an existing installation see *Installation → Requirements*.
   or an incident note signs you in first and then loads the full data.
 - Cron scan: Proxmox and Backup Server jobs are only read from the SSH host itself, not from the containers on it. If a
   Backup Server runs in a container, add that container as an SSH host.
+- Webhook addresses, SNMP communities and secret values inside configuration (such as `?apikey=` in a calendar
+  feed) now live in the encrypted secrets field and are shown masked; they are never sent back to the browser.
+  Migration 0047 moves existing values, including those in saved revisions. Existing checks and calendars keep
+  working; type a new value to change one.
+- Outgoing requests to user-configured addresses also refuse private addresses hidden in NAT64, 6to4, Teredo and
+  IPv4-compatible IPv6 forms, and try every checked address of a host in turn.
+- Failed sign-in, two-factor and re-authentication attempts per account are now counted in the database, so the
+  limit holds across processes and cluster nodes (migration 0046). API tokens, push keys and forward-auth use long
+  random secrets and keep a local limit.
+- Python dependencies are installed with `--require-hashes` from hash-pinned lock files, and container base images
+  are pinned by digest.
+- The self-update checks the signature of the new release tag before it runs anything as root, as soon as a release
+  ships a publisher key in `deploy/allowed_signers`. Until then tags are not checked.
+- Upgrading from a version before 0.12.0: replace any secret that was in a monitored cron script and delete database
+  dumps made before 0.12.0 (see the security guide).
 
 ## [0.12.0] - 2026-12-21
 

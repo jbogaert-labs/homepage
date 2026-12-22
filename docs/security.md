@@ -16,6 +16,10 @@ Only the latest release receives security fixes. Update with *Manage → About &
 - **Secrets** (API keys, SSH keys, TOTP) are encrypted with `/etc/homepage/secret.key`. Keep a copy of that file
   (see [Backup](backup.md)); every node of a cluster needs the same file.
 - **Self-update** runs as root but only accepts a release tag and always fetches from the repository's own `origin`.
+  When the running version ships a publisher key in `deploy/allowed_signers`, the new tag must be signed with that
+  key before anything from the new version runs.
+- **Secrets inside checks**: webhook addresses, SNMP communities and keys in configuration values (such as `?apikey=`
+  in a calendar feed) are stored in the encrypted secrets field and shown masked. To change one, type the new value.
 - **Read-only API tokens** for scripts and other apps; actions need a recent 2FA confirmation and are audited.
 - `/.well-known/security.txt` is served with the contact you set in `HOMEPAGE_SECURITY_CONTACT`.
 
@@ -47,3 +51,10 @@ forged Cloudflare headers, or a public IP address. Everything else counts as **h
   connection under Docker Desktop), or a trusted proxy that did not pass on `X-Forwarded-For`.
 - **Without login at home** (⚿ → *Sign-in*) means: every device on your LAN or VPN uses the dashboard as the first
   administrator, terminal and files included. Only choose it on a network where you trust every device.
+
+## After upgrading from a version before 0.12.0
+
+- **Monitored cron scripts**: versions before 0.12.0 stored the contents of monitored cron scripts in the database.
+  If such a script contains a password, token or key, replace that secret: it may also be in older backups.
+- **Old database dumps**: delete database dumps and backups made before 0.12.0 once you no longer need them, or keep
+  them somewhere only administrators can read. They can still contain those script contents.

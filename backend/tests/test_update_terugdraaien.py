@@ -20,14 +20,25 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from .conftest import BACKEND, TEST_DB
 
-PIN = re.compile(r"^([A-Za-z0-9._-]+)==([A-Za-z0-9.!+_-]+)$")
+PIN = re.compile(r"^([A-Za-z0-9._-]+)==([A-Za-z0-9.!+_-]+)((?: --hash=sha256:[0-9a-f]{64})*)$")
+
+
+def _requirements(name: str) -> list[str]:
+    """De regels van een lock, met de vervolgregels (\\ en de hashes eronder) erbij."""
+    out: list[str] = []
+    for line in (BACKEND / name).read_text().splitlines():
+        if line.startswith("#") or not line.strip():
+            continue
+        if out and out[-1].endswith("\\"):
+            out[-1] = out[-1][:-1].rstrip() + " " + line.strip()
+        else:
+            out.append(line.strip())
+    return out
 
 
 def _lock(name: str) -> tuple[dict[str, str], list[str]]:
     pins, other = {}, []
-    for line in (BACKEND / name).read_text().splitlines():
-        if not line or line.startswith("#"):
-            continue
+    for line in _requirements(name):
         m = PIN.match(line)
         if m:
             assert canonicalize_name(m[1]) not in pins, f"{name}: {m[1]} staat er twee keer in"
@@ -35,6 +46,22 @@ def _lock(name: str) -> tuple[dict[str, str], list[str]]:
         else:
             other.append(line)
     return pins, other
+
+
+def test_lock_met_hashes():
+    """Security review (HP-15): elke versie met de sha256 van haar bestanden (scripts/lock_hashes.py), en install.sh,
+    het image en de CI installeren met --require-hashes."""
+    for name in ("requirements.lock", "requirements-dev.lock"):
+        for line in _requirements(name):
+            if line.startswith("-r "):
+                continue
+            assert " --hash=sha256:" in line, f"{name}: geen hash bij {line.split()[0]}"
+    root = BACKEND.parent
+    assert '--require-hashes --no-deps -r "$lock"' in (root / "deploy/install.sh").read_text()
+    assert "--require-hashes --no-deps -r requirements.lock" in (root / "Dockerfile").read_text()
+    ci = [x for x in (root / ".github/workflows/ci.yml").read_text().splitlines()
+          if re.search(r"pip install .*-r \S*requirements[-a-z]*\.lock", x)]
+    assert ci and all("--require-hashes" in x for x in ci), ci
 
 
 def test_lock_vast_en_volgens_pyproject():

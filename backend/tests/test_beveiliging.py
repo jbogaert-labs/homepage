@@ -8,12 +8,12 @@ from datetime import datetime, timedelta, timezone
 
 import pyotp
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 
 from app import security
 from app.db import get_db
 from app.main import app
-from app.models import AppState, AuditLog, ConfigVersion, Notification, Session, SshHost
+from app.models import AppState, AuditLog, ConfigVersion, LimitHit, Notification, Session, SshHost
 from app.monitoring import configs, upgrade
 from app.security import DEVICE_COOKIE, LoginLimiter, encrypt, limiter
 
@@ -110,7 +110,12 @@ async def test_reauth_rate_limited(authed):
     assert r.status_code == 429 and "Te veel" in r.json()["detail"]
     r = await authed.post("/api/auth/password", json={"current": PASSWORD, "new": "nog-een-lang-wachtwoord"})
     assert r.status_code == 429
+    # The window passes: the in-memory counter and the one shared by all nodes (HP-11) are empty again.
     limiter._fails.clear()
+    agen, db = await _db()
+    await db.execute(delete(LimitHit))
+    await db.commit()
+    await agen.aclose()
     await _reauth(authed)
 
 

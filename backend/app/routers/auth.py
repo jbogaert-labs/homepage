@@ -12,7 +12,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
-from .. import bestanden, herstel, outside, viewer, zonderlogin
+from .. import bestanden, herstel, outside, sharedlimits, viewer, zonderlogin
 from ..config import get_settings
 from ..db import get_db
 from ..deps import (COOKIE, GROUP_SESSION, audit, full_login, group_session_days, client_country, client_ip, current_session, current_user, limit_ip, notify,
@@ -405,6 +405,13 @@ async def login(data: LoginIn, request: Request, response: Response, db: AsyncSe
         if ip != "?" and await shared_failures(db, ip) >= s.login_max_failures:
             limiter.undo(ip_key, name_key)
             raise _too_many()
+        # Per gebruikersnaam (of bekend toestel) en voor de 2FA-code tellen alle nodes samen (HP-11, sharedlimits).
+        if await sharedlimits.blocked(db, totp_key):
+            limiter.undo(ip_key, name_key)
+            raise _too_many()
+        if await sharedlimits.blocked(db, name_key, limit=name_limit):
+            limiter.undo(ip_key, name_key)
+            raise _too_many() if dev else _closed_for_new()
         user = (await db.execute(select(User).where(func.lower(User.username) == name))).scalar_one_or_none()
         if dev and not device_ok(dev, user):
             # Een cookie van vóór een nieuw wachtwoord: toch een onbekend toestel, met de teller per gebruikersnaam.
@@ -419,6 +426,7 @@ async def login(data: LoginIn, request: Request, response: Response, db: AsyncSe
         await db.commit()
         ok = await verify_password_async(pw_hash, data.password)
     if not ok:
+        await sharedlimits.fail(db, name_key)
         await audit(db, request, user, "login_failed", username=data.username[:64])
         if user is not None and not dev:
             _closed_notice(db, user, user_key, user_limit)
@@ -442,7 +450,11 @@ async def login(data: LoginIn, request: Request, response: Response, db: AsyncSe
             limiter.undo(ip_key, name_key)
             raise _too_many()
         limiter.fail(totp_key)
+        if await sharedlimits.blocked(db, totp_key):
+            limiter.undo(ip_key, name_key, totp_key)
+            raise _too_many()
         if not await _claim_totp(db, user, data.code):
+            await sharedlimits.fail(db, totp_key)
             await audit(db, request, user, "login_failed_totp")
             if not dev:
                 _closed_notice(db, user, user_key, user_limit)
@@ -454,6 +466,7 @@ async def login(data: LoginIn, request: Request, response: Response, db: AsyncSe
     # Op een bekend toestel blijft de teller per gebruikersnaam staan: die geldt hier niet, en wissen zou ze weer
     # openzetten voor wie ze vulde.
     limiter.reset(ip_key, name_key, totp_key)
+    await sharedlimits.reset(db, name_key, totp_key)
     new_ip_notice(db, request, user, known=dev is not None)
     noodweg = await _noodweg(request, db)
     if noodweg:
@@ -489,11 +502,16 @@ async def reauth(data: ReauthIn, request: Request, sess: Session = Depends(curre
     if limiter.blocked(*keys):
         raise _too_many()
     limiter.fail(*keys)  # vóór de eerste await, zoals bij het inloggen
+    if await sharedlimits.blocked(db, *keys):  # alle nodes samen (HP-11)
+        limiter.undo(*keys)
+        raise _too_many()
     if not await _claim_totp(db, user, data.code):
+        await sharedlimits.fail(db, *keys)
         await audit(db, request, user, "reauth_failed")
         await db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Bevestiging mislukt")
     limiter.reset(*keys)
+    await sharedlimits.reset(db, *keys)
     sess.auth_at = datetime.now(timezone.utc)
     await db.commit()
     return {"ok": True}
@@ -520,14 +538,20 @@ async def change_password(data: PasswordIn, request: Request, response: Response
         if not free:
             raise _busy()
         limiter.fail(*keys, *shared)  # vóór de eerste await
+        if (await sharedlimits.blocked(db, *keys)
+                or (shared and await sharedlimits.blocked(db, *shared, limit=shared_limit))):
+            limiter.undo(*keys, *shared)  # alle nodes samen (HP-11)
+            raise _too_many()
         await db.commit()  # geen verbinding vasthouden terwijl argon2 rekent
         ok = await verify_password_async(user.password_hash, data.current)
         new_hash = await hash_password_async(data.new) if ok else None
     if not ok:
+        await sharedlimits.fail(db, *keys, *shared)
         await audit(db, request, user, "password_change_failed")
         await db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Huidig wachtwoord klopt niet")
     limiter.reset(*keys, *shared)
+    await sharedlimits.reset(db, *keys, *shared)
     user.password_hash = new_hash
     # Alle andere sessies afmelden, en de vernieuwgeheimen van de gsm's laten vervallen. Het nieuwe wachtwoord maakt
     # ook alle bekende toestellen weer onbekend (hun cookie hangt aan de hash); dit toestel krijgt hieronder een nieuw.
@@ -554,6 +578,10 @@ async def herstel_aanvragen(data: HerstelIn, request: Request, db: AsyncSession 
     if limiter.blocked(key):
         raise _too_many()
     limiter.fail(key)  # elke aanvraag telt: hoogstens login_max_failures per venster per IP
+    if await sharedlimits.blocked(db, key):  # ook over alle nodes samen (HP-11)
+        limiter.undo(key)
+        raise _too_many()
+    await sharedlimits.fail(db, key)
     login = data.login.strip()
     now = datetime.now(timezone.utc)
     user = (await db.execute(select(User).where(func.lower(User.username) == login.lower()))).scalar_one_or_none()

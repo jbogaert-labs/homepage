@@ -39,13 +39,17 @@ def build(service, clients) -> Integration:
     api = service.__dict__.get("api") if getattr(service, "api_id", None) else None
     if getattr(service, "api_id", None) and api is None:
         raise IntegrationError("API niet gevonden: kies opnieuw een API voor deze tegel")
+    from .. import inlinesecrets
+
+    # HP-08: sleutels in adressen (?apikey=) staan versleuteld bij de tegel; hier komen ze weer in de instellingen.
+    own = decrypt_json(service.secrets)
+    config = inlinesecrets.real_config(service.config, own)
     if api is not None:
-        return from_api(api, service.config, clients)
+        return from_api(api, config, clients)
     cls = REGISTRY.get(service.type)
     if cls is None:
         raise IntegrationError(f"Geen integratie voor type '{service.type}'")
-    config = service.config or {}
-    return cls(service.url, config, decrypt_json(service.secrets), clients.get(bool(config.get("insecure"))))
+    return cls(service.url, config, inlinesecrets.without_reserved(own), clients.get(bool(config.get("insecure"))))
 
 
 def from_api(api, tile_config: dict | None, clients) -> Integration:
@@ -55,9 +59,12 @@ def from_api(api, tile_config: dict | None, clients) -> Integration:
     cls = REGISTRY.get(api.kind)
     if cls is None:
         raise IntegrationError(f"Geen integratie voor type '{api.kind}'")
+    from .. import inlinesecrets
+
     tile = {k: v for k, v in (tile_config or {}).items() if k not in API_ONLY}
-    config = {**(api.config or {}), **tile, "url": api.url}
-    integ = cls(api.url, config, decrypt_json(api.secrets), clients.get(bool(config.get("insecure"))))
+    secrets = decrypt_json(api.secrets)
+    config = {**inlinesecrets.real_config(api.config, secrets), **tile, "url": api.url}
+    integ = cls(api.url, config, inlinesecrets.without_reserved(secrets), clients.get(bool(config.get("insecure"))))
     integ.calls = [call_dict(c) for c in api.calls]
     return integ
 

@@ -82,9 +82,10 @@ bouw_venv() {
   fi
   rm -rf "$d"
   python3 -m venv "$d"
-  "$d/bin/pip" install -q --upgrade pip
-  # Precies wat in de lock staat, niets anders; pip check controleert dat er niets ontbreekt.
-  "$d/bin/pip" install -q --no-deps -r "$lock"
+  # Precies wat in de lock staat, niets anders, en elk bestand met de hash uit de lock (HP-15): een ander bestand
+  # onder dezelfde versie wordt geweigerd. pip check controleert dat er niets ontbreekt. Geen pip-upgrade vooraf: die
+  # zou zonder hash binnenkomen; de pip van Debian 12 en 13 kan dit al.
+  "$d/bin/pip" install -q --require-hashes --no-deps -r "$lock"
   "$d/bin/pip" check
   touch "$d/.klaar"
   echo "Bibliotheken: $VENV_NIEUW gebouwd."

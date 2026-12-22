@@ -141,3 +141,61 @@ def test_onbekende_tag_verandert_niets(omgeving):
     r, st, head = omgeving["run"]("v9.9.9")
     assert r.returncode == 1 and st["toestand"] == "mislukt" and st["stap"] == "ophalen"
     assert head == omgeving["prev"]
+
+
+def _sleutel(tmp_path, naam: str) -> tuple[Path, str]:
+    key = tmp_path / naam
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", naam, "-f", str(key)], check=True)
+    return key, (tmp_path / f"{naam}.pub").read_text().strip()
+
+
+@pytest.fixture
+def ondertekend(tmp_path):
+    """Security review (HP-15): een versie met de sleutel van de uitgever in deploy/allowed_signers. Daarna een tag die
+    met die sleutel ondertekend is, een tag zonder handtekening en een tag van een andere sleutel."""
+    if not shutil.which("ssh-keygen"):
+        pytest.skip("ssh-keygen ontbreekt")
+    uitgever, pub = _sleutel(tmp_path, "uitgever")
+    ander, _ = _sleutel(tmp_path, "ander")
+    origin = tmp_path / "origin"
+    (origin / "deploy").mkdir(parents=True)
+    _git("init", "-q", "-b", "main", cwd=origin)
+    (origin / "deploy" / "install.sh").write_text("#!/bin/sh\nexit 0\n")
+    (origin / "deploy" / "allowed_signers").write_text(f"# sleutel van de uitgever\nuitgever namespaces=\"git\" {pub}\n")
+    _git("add", ".", cwd=origin)
+    _git("commit", "-qm", "v0.9.0", cwd=origin)
+    _git("tag", "v0.9.0", cwd=origin)
+    (origin / "deploy" / "install.sh").write_text(INSTALL)
+    _git("commit", "-qam", "v0.9.1", cwd=origin)
+    for tag, key in (("v0.9.1", uitgever), ("v0.9.3", ander)):
+        _git("-c", "gpg.format=ssh", "-c", "gpg.ssh.program=ssh-keygen", "-c", f"user.signingkey={key}", "tag", "-s", "-m", tag, tag, cwd=origin)
+    _git("tag", "v0.9.2", cwd=origin)  # niet ondertekend
+    return origin
+
+
+@pytest.mark.parametrize(("tag", "ok"), [("v0.9.1", True), ("v0.9.2", False), ("v0.9.3", False)])
+def test_tag_moet_ondertekend_zijn_met_de_sleutel_van_de_uitgever(ondertekend, tmp_path, tag, ok):
+    app = tmp_path / "app"
+    _git("clone", "-q", str(ondertekend), str(app), cwd=tmp_path)
+    _git("checkout", "-q", "--detach", "v0.9.0", cwd=app)
+    prev = subprocess.run(["git", "rev-parse", "HEAD"], cwd=app, capture_output=True, text=True).stdout.strip()
+    _git("tag", "-d", "v0.9.1", "v0.9.2", "v0.9.3", cwd=app)  # zoals een installatie: de nieuwe tag komt pas bij fetch
+    conf = tmp_path / "etc"
+    conf.mkdir()
+    (conf / "homepage.env").write_text("ORIGINEEL=1\n")
+    (conf / "versie").write_text(f"versie=v0.9.0\ncommit={prev}\n")
+    health = tmp_path / "health.json"
+    health.write_text('{"ok": false}')
+    env = {**os.environ, "HOME": str(tmp_path), "HOMEPAGE_ZU_DIR": str(tmp_path / "zu"), "HOMEPAGE_ZU_APP": str(app),
+           "HOMEPAGE_ZU_CONF": str(conf), "HOMEPAGE_ZU_BK": str(tmp_path / "bk"),
+           "HOMEPAGE_ZU_LOCK": str(tmp_path / "zu.lock"), "HOMEPAGE_HEALTH_URL": f"file://{health}",
+           "HOMEPAGE_HEALTH_SEC": "2", "FAKE_HEALTH": str(health), "FAKE_MODE": "ok"}
+    r = subprocess.run(["bash", str(SCRIPT), "--tag", tag], env=env, capture_output=True, text=True, timeout=60)
+    st = json.loads((tmp_path / "zu" / "status.json").read_text())
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=app, capture_output=True, text=True).stdout.strip()
+    if ok:
+        assert r.returncode == 0 and st["toestand"] == "klaar", r.stdout + r.stderr
+        assert "Handtekening van v0.9.1 klopt" in r.stdout
+    else:
+        assert r.returncode == 1 and st["toestand"] == "mislukt" and "niet ondertekend" in st["bericht"]
+        assert head == prev and (conf / "homepage.env").read_text() == "ORIGINEEL=1\n"

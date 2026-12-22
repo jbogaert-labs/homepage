@@ -206,6 +206,17 @@ class AuditLog(Base):
     node: Mapped[str | None] = mapped_column(String(64), default=this_node)
 
 
+class LimitHit(Base):
+    """Security review (HP-11): mislukte pogingen per sleutel (gebruikersnaam, 2FA, bevestigen), gedeeld door alle
+    processen en nodes. Rijen ouder dan het venster ruimt sharedlimits.py zelf op."""
+    __tablename__ = "limit_hits"
+    __table_args__ = (Index("ix_limit_hits_key_at", "key", "at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True)
+    key: Mapped[str] = mapped_column(String(160))
+    at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+
+
 class Notification(Base):
     __tablename__ = "notifications"
     __table_args__ = (
@@ -818,3 +829,9 @@ class RunbookRun(Base):
     results: Mapped[list] = mapped_column(Json, default=list)
     # De node waarop de run loopt (migratie 0042; oude runs None = deze node).
     node: Mapped[str | None] = mapped_column(String(64), default=this_node)
+
+
+# Security review (HP-08): webhook, community en sleutels in adressen altijd versleuteld bewaren.
+from . import inlinesecrets
+
+inlinesecrets.install()

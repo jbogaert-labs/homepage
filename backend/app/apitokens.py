@@ -98,6 +98,7 @@ async def session_for(request: Request, db: AsyncSession) -> Session | None:
     token = bearer(request)
     if token is None:
         return None
+    # Per proces volstaat: een token is 256 bits toeval, niet te raden (zie sharedlimits.py).
     key = f"tok:{limit_ip(request)}"
     if limiter.blocked(key):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Te veel foute tokens, probeer later opnieuw")

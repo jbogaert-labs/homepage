@@ -2779,7 +2779,7 @@
  "sf.mtu": "Like ping -s: larger to see an MTU problem (VPN, tunnel)",
  "sf.webhook": "Webhook on an alert (optional)",
  "sf.webhook_ph": "https://discord.com/api/webhooks/... or http://192.0.2.50:8123/api/webhook/...",
- "sf.webhook_help": "Down, still down and reachable again go as JSON to this address (Discord, Slack, Home Assistant, n8n). Not with \"Alert: no\". The address isn't included in an export.",
+ "sf.webhook_help": "Down, still down and reachable again go as JSON to this address (Discord, Slack, Home Assistant, n8n). Not with \"Alert: no\". The address is stored encrypted and shown as https://host/***: leave it like that to keep it. It isn't included in an export.",
  "sf.invert": "inverted: healthy if it does <b>not</b> succeed (a port that must stay closed, an old server that must stay off)",
  "sf.paused": "check paused (pausing or turning off alerts asks your 2FA)",
  "sf.parent": "Depends on (runs on)",

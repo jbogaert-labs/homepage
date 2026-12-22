@@ -12,6 +12,8 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run. On main a started run always finishes; a run that is still
+# waiting is replaced by the run of the newest merge, which tests everything before it too.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -88,7 +90,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: libraries from requirements(-dev).lock
-        run: pip install --no-deps -r requirements-dev.lock && pip check
+        run: pip install --require-hashes --no-deps -r requirements-dev.lock && pip check
       - name: lock complete for pyproject.toml
         run: |
           pip install --dry-run --quiet --report /tmp/lock.json ".[dev]"
@@ -193,7 +195,7 @@ jobs:
         run: |
           mkdir -p /tmp/hp
           echo "$HOMEPAGE_SETUP_TOKEN" > /tmp/hp/setup-token
-          pip install -q --no-deps -r backend/requirements.lock
+          pip install -q --require-hashes --no-deps -r backend/requirements.lock
           python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" > /tmp/hp/secret.key
           cd backend && alembic upgrade head
           nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/hp/api.log 2>&1 &
