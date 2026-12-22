@@ -22,6 +22,19 @@
   let type = $state(s.type || 'link')
   const c0 = s.check || {}
   let checkType = $state(c0.type || '')
+  // Een nieuwe tegel met een http(s)-adres wordt standaard bewaakt (nakijkronde 22/12, G2): HTTP(S)-check op de URL,
+  // elke 60 s. Alleen zolang de gebruiker zelf geen check kiest; een bestaande tegel verandert niet.
+  let bewaak = $state(!untrack(() => service))
+  let autoCheck = $state(false)
+  const httpUrl = (u) => /^https?:\/\/[^\s/]/i.test(u.trim())
+  $effect(() => {
+    if (service) return
+    const wil = bewaak && httpUrl(url)
+    untrack(() => {
+      if (wil && !checkType) { checkType = 'http'; autoCheck = true }
+      else if (!wil && autoCheck && checkType === 'http') { checkType = ''; autoCheck = false }
+    })
+  })
   let checkTarget = $state(c0.target || '')
   let checkInterval = $state(c0.interval || 60)
   let checkInsecure = $state(!!c0.insecure)
@@ -363,6 +376,9 @@
       <div class="full">
         <label class="lbl" for="sf-url">URL</label>
         <input id="sf-url" type="url" bind:value={url} placeholder="https://proxmox50.example.com" />
+        {#if !service && (!checkType || autoCheck)}
+          <label class="chk"><input type="checkbox" bind:checked={bewaak} /> {t('sf.bewaak')}</label>
+        {/if}
       </div>
       <div class="full">
         <label class="lbl" for="sf-desc">{t('sf.omschrijving')}</label>
@@ -394,7 +410,7 @@
       <div class="grid">
         <div>
           <label class="lbl" for="sf-ct">Check</label>
-          <select id="sf-ct" bind:value={checkType} onchange={() => { if (!c0.down_after) downAfter = baseDown(checkType) }}>
+          <select id="sf-ct" bind:value={checkType} onchange={() => { autoCheck = false; if (!checkType) bewaak = false; if (!c0.down_after) downAfter = baseDown(checkType) }}>
             <option value="">{t('alg.geen')}</option>
             {#each CHECK_GROUPS as [label, kinds]}
               <optgroup {label}>
