@@ -518,6 +518,15 @@ def test_regels_herschrijven():
     assert new.endswith("\n")
 
 
+@pytest.mark.parametrize("sep", ["\r", "\x0b", "\x0c", "\x1c", "\x85", "\u2028", "\u2029"])
+def test_alleen_een_newline_is_een_nieuwe_regel(sep):
+    """What sshd reads as one line stays one line: a comment cannot turn into a key of its own."""
+    other = f"ssh-ed25519 AAAAandere jonas@pc{sep}ssh-ed25519 AAAAderde x"
+    new, n = ssh_pin.rewrite(f"{other}\nssh-ed25519 {BLOB} hp", BLOB, "192.168.50.156")
+    assert n == 1 and new == f'{other}\nfrom="192.168.50.156" ssh-ed25519 {BLOB} hp'
+    assert ssh_pin.control_chars(other) is (sep not in "\u2028\u2029")
+
+
 
 def test_vastzetten_alleen_eigen_ips(monkeypatch):
     """Ronde 3: from= krijgt alleen de IP's van de dashboard-container zelf. Wat een machine meldt (SSH_CLIENT) of wat
@@ -568,7 +577,11 @@ class PinServer(asyncssh.SSHServer):
         self.conn = conn
 
     def begin_auth(self, username):
-        self.conn.set_authorized_keys(os.path.join(self.home, ".ssh", "authorized_keys"))
+        # asyncssh only reads UTF-8 here; sshd takes any bytes.
+        copy = os.path.join(self.home, "sshd-copy")
+        with open(os.path.join(self.home, ".ssh", "authorized_keys"), "rb") as f, open(copy, "w") as out:
+            out.write(f.read().decode(errors="replace"))
+        self.conn.set_authorized_keys(copy)
         return True
 
 
@@ -590,7 +603,7 @@ async def pin_sshd(tmp_path):
         async def feed():
             try:
                 while data := await process.stdin.read(65536):
-                    p.stdin.write(data.encode())
+                    p.stdin.write(data)
                     await p.stdin.drain()
             finally:
                 p.stdin.close()
@@ -599,13 +612,15 @@ async def pin_sshd(tmp_path):
         out, err = await asyncio.gather(p.stdout.read(), p.stderr.read())
         await p.wait()
         t.cancel()
-        process.stdout.write(out.decode())
-        process.stderr.write(err.decode())
+        process.stdout.write(out)
+        process.stderr.write(err)
+        if state.get("after"):
+            state["after"](process.command)
         process.exit(p.returncode)
 
     host_key = asyncssh.generate_private_key("ssh-ed25519")
     server = await asyncssh.create_server(lambda: PinServer(str(home)), "127.0.0.1", 0, server_host_keys=[host_key],
-                                          process_factory=handle)
+                                          process_factory=handle, encoding=None)
     port = server.sockets[0].getsockname()[1]
     yield {"port": port, "host_key": host_key, "key": key, "ak": ak, "state": state}
     server.close()
@@ -656,6 +671,46 @@ async def test_vastzetten_zet_terug_als_het_dashboard_er_niet_meer_in_kan(authed
     res = r.json()["results"][str(hid)]
     assert res["error"].startswith("Teruggezet"), res
     assert pin_sshd["ak"].read_text() == before
+
+
+async def test_vastzetten_laat_andere_bytes_staan_en_weigert_stuurtekens(authed, pin_sshd):
+    hid = await _pin_host(authed, pin_sshd)
+    ak = pin_sshd["ak"]
+    own = ak.read_bytes().split(b"\n")[1]
+    # Not UTF-8, and a line separator that only Python knows: both stay as they were.
+    other = b"ssh-ed25519 AAAAandere caf\xe9 \xe2\x80\xa8 x\n\n# einde"
+    ak.write_bytes(own + b"\n" + other)
+    res = (await authed.post("/api/ssh/pin", json={"host_ids": [hid]})).json()["results"][str(hid)]
+    assert res["state"] == "vast" and res["changed"] == 1, res
+    assert ak.read_bytes() == b'from="127.0.0.1" ' + own + b"\n" + other
+
+    before = own + b"\nssh-ed25519 AAAAandere x\rssh-ed25519 AAAAderde y\n"
+    ak.write_bytes(before)
+    res = (await authed.post("/api/ssh/pin", json={"host_ids": [hid]})).json()["results"][str(hid)]
+    assert "stuurtekens" in res["error"] and res["state"] == "los", res
+    assert ak.read_bytes() == before
+
+
+@pytest.mark.parametrize("broken", [False, True])
+async def test_vastzetten_leest_terug(authed, pin_sshd, broken):
+    """The file is not what was written: the old one goes back, and the message says when that failed too."""
+    hid = await _pin_host(authed, pin_sshd)
+    ak = pin_sshd["ak"]
+    before = ak.read_bytes()
+
+    def after(command):
+        if "ONVOLLEDIG" in command:
+            ak.write_bytes(ak.read_bytes()[:-9])
+            if broken:
+                (ak.parent / "authorized_keys.homepage-bak").unlink()
+
+    pin_sshd["state"]["after"] = after
+    res = (await authed.post("/api/ssh/pin", json={"host_ids": [hid]})).json()["results"][str(hid)]
+    if broken:
+        assert res["error"].startswith("Terugzetten mislukt"), res
+    else:
+        assert res["error"].startswith("Teruggezet: het bestand was"), res
+        assert ak.read_bytes() == before
 
 
 @pytest.mark.parametrize("sender", ["*", "127.0.0.0/8", "127.0.0.1,*", '127.0.0.1",command="touch${{IFS}}{pwnd}',

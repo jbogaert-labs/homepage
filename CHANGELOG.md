@@ -52,6 +52,9 @@ for an existing installation see *Installation → Requirements*.
 - The 2FA step of the first account no longer claims the dashboard can be reached from outside.
 - Log rules: a pattern that repeats a choice with overlapping parts, such as `(a|aa)+`, is refused when you save it, like
   nested repetition already was. An existing rule with such a pattern is skipped, and the log says so.
+- Pinning the dashboard's SSH key: the rest of `authorized_keys` now stays exactly as it was, byte for byte. The file is
+  read back after writing, and the old one is restored if it differs. A file with control characters (Windows line
+  endings, for example) is left alone, with a message.
 
 ### Fixed
 - English interface: Dutch text left on several screens. *Attention* now says "· for 2 days" for a tile that is
