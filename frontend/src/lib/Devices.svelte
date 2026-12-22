@@ -115,7 +115,7 @@
   .mono { font-size: 12px }
   .pv { cursor: help; border-bottom: 1px dotted var(--line-2) }
   .ports { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 3px }
-  .ports span { font-size: 11px; padding: 0 5px; border-radius: 5px; border: 1px solid var(--line-2); color: #a9c7ff }
+  .ports span { font-size: 11px; padding: 0 5px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--link) }
   .chk { display: flex; gap: 4px; align-items: center; font-size: 11.5px; color: var(--muted) }
   .chk input { width: auto }
   .act { white-space: nowrap; text-align: right }

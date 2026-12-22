@@ -28,7 +28,7 @@
 </div>
 
 <style>
-  .ov { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .65); padding: 2vh 1vw; display: flex }
+  .ov { position: fixed; inset: 0; z-index: 60; background: rgba(var(--shade), .65); padding: 2vh 1vw; display: flex }
   .ov.hidden { display: none }
   .win { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden }
   .bar .x { flex: none }

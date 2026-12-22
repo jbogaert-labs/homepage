@@ -7,7 +7,7 @@
   import { applyHuisstijl } from './huisstijl.svelte.js'
   import { loadPlugins } from './plugins.svelte.js'
   import { hexToRgb, rgbToHex, PALET } from './huisstijl.js'
-  import { shrink } from './wall.js'
+  import { applyWall, shrink } from './wall.js'
 
   // Instellingen → Huisstijl (plugins, 2026-12-07): eigen logo, naam en accentkleur, met een live voorbeeld.
   // De achtergrond zelf staat in Weergave. Je eigen login en de knop van Authentik zijn geen plugin: die werken altijd.
@@ -32,8 +32,29 @@
     applyHuisstijl(r)
   }
 
+  // De achtergrond (dezelfde als in Weergave): hier aan/uit, kiezen en terug naar de standaard.
+  let wall = $state(null)
+  let wallFile = $state()
+  async function wallRun(fn) {
+    busy = true; error = ''; msg = ''
+    try {
+      wall = await fn()
+      applyWall(wall)
+    } catch (e) { error = e.message } finally { busy = false }
+  }
+  const wallPut = (aan) => wallRun(() => api('/achtergrond', { method: 'PUT', body: {
+    aan, effecten: wall.effecten, dimmen: wall.dimmen, vervagen: wall.vervagen } }))
+  const wallUpload = (f) => wallRun(async () => api('/achtergrond/beeld', { method: 'POST', body: await shrink(f) }))
+  const wallRemove = () => wallRun(() => api('/achtergrond/beeld', { method: 'DELETE' }))
+  function wallPick(e) {
+    const f = e.currentTarget.files?.[0]
+    e.currentTarget.value = ''
+    if (f) wallUpload(f)
+  }
+
   onMount(async () => {
     try {
+      api('/achtergrond').then((r) => { wall = r }, () => {})
       fill(await api('/huisstijl'))
       plugins = await api('/plugins')
     } catch (e) { error = e.message }
@@ -56,7 +77,7 @@
   }
   const save = () => run(() => api('/huisstijl', { method: 'PUT', body: { accent, titel: titel.trim() } }), t('wg.opgeslagen'))
   const reset = () => run(() => api('/huisstijl', { method: 'PUT', body: { accent: null, titel: titel.trim() } }), t('hs.terug_gewoon'))
-  const upload = (f) => run(async () => api('/huisstijl/logo', { method: 'POST', body: await shrink(f, 512, 500_000) }))
+  const upload = (f) => run(async () => api('/huisstijl/logo', { method: 'POST', body: await shrink(f, 512, 1_000_000) }))
   const fetchUrl = () => run(() => api('/huisstijl/logo/url', { method: 'POST', body: { url: url.trim() } }))
   const removeLogo = () => run(() => api('/huisstijl/logo', { method: 'DELETE' }))
 
@@ -120,7 +141,7 @@
 
     <h3 class="h th">Logo</h3>
     <div class="row">
-      <input bind:this={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden onchange={pick} />
+      <input bind:this={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onchange={pick} />
       <button class="btn alt" disabled={busy} onclick={() => file.click()}>{t('hs.kies_logo')}</button>
       {#if cfg.logo}<button class="btn alt danger" disabled={busy} onclick={removeLogo}>{t('hs.logo_weg')}</button>{/if}
     </div>
@@ -143,8 +164,25 @@
     <div class="row">
       <button class="btn" disabled={busy} onclick={save}>{t('hs.opslaan')}</button>
       {#if cfg.accent}<button class="btn alt" disabled={busy} onclick={reset}>{t('hs.gewoon')}</button>{/if}
-      <button class="btn alt" onclick={() => dash.open('weergave')}>{t('hs.achtergrond')}</button>
     </div>
+
+    {#if wall}
+      <h3 class="h th">{t('hs.achtergrond_kop')}</h3>
+      {#if wall.beeld}
+        <div class="wp" style="background-image: url(&quot;{wall.beeld.url}&quot;)" role="img" aria-label={t('hs.achtergrond_kop')}></div>
+        <label class="chk"><input type="checkbox" checked={wall.aan !== false} disabled={busy}
+          onchange={(e) => wallPut(e.currentTarget.checked)} /> {t('hs.achtergrond_aan')}</label>
+      {:else}
+        <p class="hint small">{t('wg.nu_gewoon')}</p>
+      {/if}
+      <div class="row">
+        <input bind:this={wallFile} type="file" accept="image/png,image/jpeg,image/webp" hidden onchange={wallPick} />
+        <button class="btn alt" disabled={busy} onclick={() => wallFile.click()}>{t('wg.kies')}</button>
+        {#if wall.beeld}<button class="btn alt danger" disabled={busy} onclick={wallRemove}>{t('wg.standaard')}</button>{/if}
+        <button class="btn alt" onclick={() => dash.open('weergave')}>{t('hs.achtergrond')}</button>
+      </div>
+      <p class="hint small">{t('hs.achtergrond_formaten')}</p>
+    {/if}
   {:else if cfg}
     <p class="hint">{t('hs.uit')}</p>
   {/if}
@@ -166,11 +204,12 @@
   .rgb input[type=color] { width: 44px; height: 32px; padding: 0; border: 0; background: none }
   .pv { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin: 6px 0 12px;
         display: grid; gap: 10px; background: var(--card) }
-  .pv .bar { display: flex; align-items: center; gap: 8px; color: rgb(var(--accent)); font-weight: 600 }
+  .pv .bar { display: flex; align-items: center; gap: 8px; color: var(--accent-ink); font-weight: 600 }
   .pv .bar img { height: 24px; max-width: 120px; object-fit: contain }
   .pv .tile { border: 1px solid rgba(var(--accent), .45); border-radius: 10px; padding: 8px 10px;
               box-shadow: 0 0 12px rgba(var(--accent), .25) }
   .pv .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok) }
   .pv .btn { justify-self: start; border-color: rgb(var(--accent)) }
   .ok { color: var(--ok); font-size: 12.5px }
+  .wp { height: 90px; border-radius: 10px; border: 1px solid var(--line); background: center/cover no-repeat; margin: 6px 0 8px }
 </style>

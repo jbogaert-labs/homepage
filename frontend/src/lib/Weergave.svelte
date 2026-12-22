@@ -132,8 +132,8 @@
     applyWall(cfg)
     clearTimeout(saveTimer)
     saveTimer = setTimeout(() => {
-      const { effecten, dimmen, vervagen } = cfg
-      api('/achtergrond', { method: 'PUT', body: { effecten, dimmen: +dimmen, vervagen: +vervagen } })
+      const { aan, effecten, dimmen, vervagen } = cfg
+      api('/achtergrond', { method: 'PUT', body: { aan: aan !== false, effecten, dimmen: +dimmen, vervagen: +vervagen } })
         .then((r) => { cfg = r; applyWall(r) })
         .catch((e) => { error = e.message })
     }, 400)
@@ -174,6 +174,8 @@
     {#if error}<p class="err">{error}</p>{/if}
 
     {#if cfg.beeld}
+      <label class="chk"><input type="checkbox" bind:checked={cfg.aan} onchange={change} />
+        {t('hs.achtergrond_aan')}</label>
       <span class="lbl">{t('wg.effecten')}</span>
       <label class="chk"><input type="checkbox" bind:checked={cfg.effecten} onchange={change} />
         {t('wg.effecten_lang')}</label>
@@ -295,7 +297,7 @@
   .h { margin: 0 0 4px; font-size: 14px; color: var(--text-h) }
   .pv { height: 150px; border-radius: 10px; border: 1px solid var(--line-2); background: center/cover no-repeat;
         display: flex; align-items: flex-end; margin-bottom: 6px; overflow: hidden }
-  .pv span { font-size: 11.5px; padding: 4px 8px; background: rgba(0, 0, 0, .65); color: var(--muted); width: 100%;
+  .pv span { font-size: 11.5px; padding: 4px 8px; background: rgba(var(--shade), .65); color: var(--muted); width: 100%;
              overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   form.row input { flex: 1 }
   .rng { width: 100%; accent-color: #bbb }

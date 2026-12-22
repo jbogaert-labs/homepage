@@ -5,6 +5,17 @@
 // (test_changelog.py en changelog.test.js controleren het).
 export const CHANGELOG = [
   {
+    nr: 301,
+    datum: '2026-12-22',
+    titel: 'Lichte modus en meer huisstijl',
+    items: [
+      'Kies donker, licht of volgens het systeem: Instellingen → Modus. Elke gebruiker kiest zelf, ook een alleen-lezen account (◐ bovenaan). Zonder keuze blijft het donker, zoals voorheen.',
+      'Een eigen accentkleur kleurt nu ook de knoppen; de tekst erop wordt vanzelf bijna zwart of wit. Links en randen worden per modus zo aangepast dat ze leesbaar blijven.',
+      'Huisstijl toont nu ook de achtergrond: aan of uit zetten zonder de foto te verliezen, een andere kiezen of terug naar de standaard. Met een achtergrond staat de inhoud op een paneel, zodat alles leesbaar blijft.',
+      'Logo tot 1 MB en achtergrond tot 5 MB, als PNG, JPEG of WebP (een andere foto wordt eerst omgezet).',
+    ],
+  },
+  {
     nr: 300,
     datum: '2026-12-22',
     titel: 'Een rustiger start en beter op de gsm',

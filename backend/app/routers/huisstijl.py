@@ -6,7 +6,7 @@ blijft in Weergave (routers/weergave.py); hier komt erbij wat het dashboard herk
   kleur geeft (niets anders), begrensd per IP. Aanmelden zelf (eigen wachtwoord en 2FA, de knop van Authentik)
   verandert niet: dat is geen plugin.
 
-Het logo: PNG, JPEG, WebP, GIF of AVIF, herkend aan de eerste bytes. Geen SVG (kan script bevatten)."""
+Het logo: PNG, JPEG of WebP tot 1 MB, herkend aan de eerste bytes. Geen SVG (kan script bevatten)."""
 
 import hashlib
 import re
@@ -24,13 +24,13 @@ from ..deps import audit, current_user
 from ..models import AppState, HuisstijlLogo, User
 from .statuspagina import public_rate
 from ..uitgaand import checked_transport
-from .weergave import SAFE_HOOKS, _check_url, fetch_failed, sniff
+from .weergave import NIEUW, SAFE_HOOKS, _check_url, fetch_failed, sniff
 
 router = APIRouter(tags=["huisstijl"])
 
 STATE_KEY = "huisstijl"
-MAX_UPLOAD = 512_000
-MAX_URL = 2_000_000
+MAX_UPLOAD = 1_000_000
+MAX_URL = 1_000_000
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 CACHE = {"Cache-Control": "public, max-age=31536000, immutable"}
 
@@ -97,9 +97,9 @@ async def write(data: HuisstijlIn, request: Request, user: User = Depends(curren
 
 async def _store(db: AsyncSession, request: Request, user: User, data: bytes, bron: str | None) -> dict:
     mime = sniff(data)
-    if mime is None:
+    if mime not in NIEUW:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-                            "Geen afbeelding die het dashboard kent: gebruik PNG, JPEG, WebP, GIF of AVIF (geen SVG)")
+                            "Geen afbeelding die het dashboard kent: gebruik PNG, JPEG of WebP (geen SVG)")
     await db.execute(delete(HuisstijlLogo))
     db.add(HuisstijlLogo(mime=mime, data=data, sha=hashlib.sha256(data).hexdigest(), bron=bron,
                          updated_at=datetime.now(timezone.utc)))
@@ -114,7 +114,7 @@ async def upload(request: Request, user: User = Depends(current_user), db: Async
     async for chunk in request.stream():
         data += chunk
         if len(data) > MAX_UPLOAD:
-            raise HTTPException(413, "Te groot (meer dan 500 kB): een logo hoeft niet groter dan 512 pixels")
+            raise HTTPException(413, "Te groot (meer dan 1 MB): een logo hoeft niet groter dan 512 pixels")
     if not data:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Leeg bestand")
     return await _store(db, request, user, bytes(data), None)
@@ -135,7 +135,7 @@ async def from_url(data: UrlIn, request: Request, user: User = Depends(current_u
                 async for chunk in r.aiter_bytes():
                     body += chunk
                     if len(body) > MAX_URL:
-                        raise HTTPException(413, "Te groot (meer dan 2 MB)")
+                        raise HTTPException(413, "Te groot (meer dan 1 MB)")
     except httpx.HTTPError as e:
         raise fetch_failed(e) from None
     if not body:

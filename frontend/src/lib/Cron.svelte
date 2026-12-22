@@ -232,13 +232,13 @@
   .strip { display: flex; gap: 2px; align-items: center }
   .strip i { width: 6px; height: 14px; border-radius: 2px; background: var(--dim) }
   .tg { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0 }
-  .to { font-size: 11px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line-2); color: #a9c7ff; max-width: 100%;
+  .to { font-size: 11px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--link); max-width: 100%;
         overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .s-ok { color: var(--ok) } i.s-ok { background: var(--ok) }
   .s-fout { color: var(--err) } i.s-fout { background: var(--err) }
   .s-gemist { color: var(--mid) } i.s-gemist { background: var(--mid) }
-  .s-gestart { color: #9fc3a9 } i.s-gestart { background: #5f7f68 }
-  .s-bezig { color: #a9c7ff } i.s-bezig { background: #a9c7ff; animation: pulse 1.2s infinite }
+  .s-gestart { color: var(--ok-dim) } i.s-gestart { background: #5f7f68 }
+  .s-bezig { color: var(--link) } i.s-bezig { background: var(--link); animation: pulse 1.2s infinite }
   .s-gestopt, .s-none { color: var(--dim) }
   @keyframes pulse { 50% { opacity: .35 } }
   .msel { display: none; width: auto }

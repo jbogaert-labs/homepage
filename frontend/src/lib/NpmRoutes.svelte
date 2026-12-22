@@ -125,6 +125,6 @@
   .tw { max-height: 320px; overflow: auto }
   table { width: 100%; border-collapse: collapse; font-size: 12.5px }
   th { text-align: left; color: var(--muted); font-weight: normal; padding: 3px 6px }
-  td { padding: 3px 6px; border-top: 1px solid rgba(255, 255, 255, .06); overflow-wrap: anywhere }
+  td { padding: 3px 6px; border-top: 1px solid rgba(var(--ink), .06); overflow-wrap: anywhere }
   td:first-child { overflow-wrap: normal }
 </style>

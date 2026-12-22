@@ -57,7 +57,11 @@ export function startBackground(canvas) {
       c.font = '11px monospace'
       // Met een thema uit cssthema: de punten in het accent van dat thema.
       const rgb = fxRgb()
-      const dot = rgb || '220,220,220', bit = rgb || '200,200,200', line = rgb || '200,200,200', ms = rgb || '255,255,255'
+      // Lichte modus: donkere punten op de lichte achtergrond.
+      const licht = document.documentElement.dataset.mode === 'light'
+      const base = licht ? '90,96,104' : null
+      const dot = rgb || base || '220,220,220', bit = rgb || base || '200,200,200', line = rgb || base || '200,200,200'
+      const ms = rgb || base || '255,255,255'
       for (const p of P) {
         p.x += p.vx; p.y += p.vy
         if (p.x < 0 || p.x > W) p.vx *= -1

@@ -238,27 +238,27 @@
   .day { color: var(--muted); font-size: 11.5px; text-transform: lowercase; margin: 14px 0 4px; letter-spacing: .04em }
   .tl { list-style: none; margin: 0; padding: 0 }
   .tl li { display: grid; grid-template-columns: 44px 14px 1fr; gap: 8px; align-items: start; padding: 4px 0; position: relative }
-  .tl li::before { content: ''; position: absolute; left: 58px; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, .08) }
+  .tl li::before { content: ''; position: absolute; left: 58px; top: 0; bottom: 0; width: 1px; background: rgba(var(--ink), .08) }
   .t { color: var(--dim); font-size: 11.5px; text-align: right; padding-top: 2px }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: #777; margin: 5px 0 0 1px; position: relative; z-index: 1 }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line-3); margin: 5px 0 0 1px; position: relative; z-index: 1 }
   .lv-ok .dot { background: var(--ok) }
   .lv-warn .dot { background: var(--mid) }
   .lv-err .dot { background: var(--err) }
-  .k-wijziging .dot, .k-actie .dot { background: #a9c7ff }
+  .k-wijziging .dot, .k-actie .dot { background: var(--link) }
   .what { min-width: 0; font-size: 12.5px }
   .what b { font-weight: 500; color: var(--text-h) }
   .what p { margin: 2px 0 0; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; font-size: 12px }
   .kind { font-size: 10.5px; color: var(--dim); margin-right: 6px; text-transform: uppercase; letter-spacing: .05em }
   .per { margin: 0 0 8px }
   .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px }
-  .stat { padding: 10px 12px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .08) }
+  .stat { padding: 10px 12px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(var(--ink), .08) }
   .stat b { display: block; font-size: 18px; color: var(--text-h); font-weight: 500 }
   .stat small { color: var(--muted); font-size: 11px }
   .stat.g b { color: var(--ok) }
   .stat.w b { color: var(--mid) }
   .stat.e b { color: var(--err) }
   .cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 4px 22px; margin-top: 12px }
-  .ln { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, .05) }
+  .ln { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid rgba(var(--ink), .05) }
   .ln span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .ln small { color: var(--dim) }
   .ln b { font-weight: 500; white-space: nowrap }

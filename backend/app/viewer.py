@@ -41,6 +41,8 @@ ALLOWED = [
     # Zijn eigen taal (niet de standaard van de installatie).
     ("GET", re.compile(r"^/api/taal$")),
     ("PUT", re.compile(r"^/api/taal$")),
+    # Zijn eigen kleurmodus (donker, licht of volgens het systeem).
+    ("PUT", re.compile(r"^/api/auth/kleurmodus$")),
     # Eigen favorieten (alleen tegels die hij toch al ziet).
     ("GET", re.compile(r"^/api/favorieten$")),
     ("PUT", re.compile(r"^/api/favorieten$")),

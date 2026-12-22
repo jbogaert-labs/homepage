@@ -123,10 +123,10 @@
 
 <style>
   .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px }
-  .tbl th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .1) }
-  .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .05) }
+  .tbl th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(var(--ink), .1) }
+  .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(var(--ink), .05) }
   .tbl tr.off td { opacity: .45 }
-  .tbl code { color: #d6e6ff }
+  .tbl code { color: var(--code) }
   .acts { text-align: right; white-space: nowrap }
   .m { color: var(--dim) }
   .add { margin-top: 12px }

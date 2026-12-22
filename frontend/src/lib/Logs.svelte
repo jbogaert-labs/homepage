@@ -278,15 +278,15 @@
   .filters .q { flex: 1; min-width: 180px }
   .filters select { width: auto }
   .hist { height: 42px; width: calc(100% - 24px); margin: 0 12px 6px }
-  .hist .t { fill: rgba(255, 255, 255, .18) }
+  .hist .t { fill: rgba(var(--ink), .18) }
   .hist .w { fill: var(--mid) }
   .hist .e { fill: var(--err) }
   .hnote { margin: 0 12px 6px; color: var(--dim); font-size: 11.5px }
   .list { flex: 1; overflow: auto; font-size: 12px; border-top: 1px solid var(--line) }
-  .ln { display: grid; grid-template-columns: auto 120px 110px 58px 1fr; gap: 10px; padding: 2px 12px; border-bottom: 1px solid rgba(255, 255, 255, .03); align-items: baseline }
-  .ln:hover { background: rgba(255, 255, 255, .04) }
+  .ln { display: grid; grid-template-columns: auto 120px 110px 58px 1fr; gap: 10px; padding: 2px 12px; border-bottom: 1px solid rgba(var(--ink), .03); align-items: baseline }
+  .ln:hover { background: rgba(var(--ink), .04) }
   .ts { color: var(--dim); white-space: nowrap }
-  .host { background: none; border: 0; padding: 0; font: inherit; color: #a9c7ff; cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .host { background: none; border: 0; padding: 0; font: inherit; color: var(--link); cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .app { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .sev { color: var(--dim); font-size: 11px }
   .msg { white-space: pre-wrap; word-break: break-word; color: var(--text) }

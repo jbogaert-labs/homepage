@@ -359,11 +359,11 @@
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px }
   .url { color: var(--muted); font-size: 12.5px; word-break: break-all }
   .tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px }
-  .tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .12); color: var(--muted); font-family: inherit }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--fill); border: 1px solid rgba(var(--ink), .12); color: var(--muted); font-family: inherit }
   button.tag { cursor: pointer }
   button.tag:hover { color: var(--text-h); border-color: var(--line-2) }
   .kgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px }
-  .kpi { padding: 10px 12px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .08) }
+  .kpi { padding: 10px 12px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(var(--ink), .08) }
   .kpi b { display: block; font-size: 18px; color: var(--text-h); margin: 2px 0 }
   .kpi small { display: block; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .kpi.up { border-color: rgba(143, 214, 164, .5) }
@@ -382,9 +382,9 @@
   .kpi.down b, .kpi.bad b { color: var(--err) }
   .rng { margin-top: 16px }
   .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px }
-  .tbl th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .1) }
-  .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .05); vertical-align: top; word-break: break-word }
-  .tbl tr:hover td { background: rgba(255, 255, 255, .04) }
+  .tbl th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(var(--ink), .1) }
+  .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(var(--ink), .05); vertical-align: top; word-break: break-word }
+  .tbl tr:hover td { background: rgba(var(--ink), .04) }
   .o { color: var(--ok) }
   .e { color: var(--err) }
   .m { color: var(--muted) }

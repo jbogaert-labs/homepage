@@ -107,10 +107,10 @@
   .st.on { color: var(--ok) }
   .st.on::before { content: '● '; animation: blink 1.4s infinite }
   @keyframes blink { 50% { opacity: .3 } }
-  .log { flex: 1; overflow: auto; background: #0c0c0c; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px }
+  .log { flex: 1; overflow: auto; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px }
   .l { white-space: pre-wrap; word-break: break-all; color: var(--text); line-height: 1.5 }
-  .l.cmd { color: #9fb7d6 }
-  .l.out { color: #ccc }
+  .l.cmd { color: var(--link) }
+  .l.out { color: var(--text) }
   .l.ok { color: var(--ok) }
   .l.bad { color: var(--err) }
   .l.dim { color: var(--dim) }

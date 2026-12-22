@@ -78,7 +78,7 @@
   .nh { display: flex; align-items: center; gap: 8px }
   .nh .lbl { margin: 0 }
   .tip { margin: 0 }
-  .md { padding: 10px 14px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .08);
+  .md { padding: 10px 14px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(var(--ink), .08);
         font-size: 13px; line-height: 1.6; margin-top: 6px; overflow-wrap: anywhere }
   .md :global(h3), .md :global(h4), .md :global(h5), .md :global(h6) { margin: 10px 0 4px; color: var(--text-h); font-size: 13.5px }
   .md :global(:first-child) { margin-top: 0 }
@@ -86,8 +86,8 @@
   .md :global(ul), .md :global(ol) { margin: 6px 0; padding-left: 22px }
   .md :global(li.task) { list-style: '☐  ' }
   .md :global(li.task.done) { list-style: '☑  '; color: var(--muted) }
-  .md :global(code) { background: rgba(255, 255, 255, .08); padding: 1px 5px; border-radius: 5px }
+  .md :global(code) { background: rgba(var(--ink), .08); padding: 1px 5px; border-radius: 5px }
   .md :global(pre) { margin: 8px 0 }
   .md :global(pre code) { background: none; padding: 0 }
-  .md :global(a) { color: #a9c7ff }
+  .md :global(a) { color: var(--link) }
 </style>

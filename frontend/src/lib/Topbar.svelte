@@ -8,6 +8,8 @@
   import { pwa } from './pwa.svelte.js'
   import Notifications from './Notifications.svelte'
   import { t } from './i18n.js'
+  import { api } from './api.js'
+  import { MODI, gekozen, kiesModus } from './kleurmodus.js'
 
   // De titelbalk: Aandacht (wat nu mis is, het enige getal dat telt), Meldingen (gebeurtenissen) en drie menu's met
   // leesbare namen. Op de gsm staan de drie menu's samen achter ☰.
@@ -92,6 +94,19 @@
     dash.setFx(!dash.fx)
     if (dash.fx) storm()
   }
+  // Donker → licht → systeem → donker. Op dit toestel meteen, en bij de gebruiker bewaard (ook een kijker).
+  const MODE_LABEL = { donker: 'top.modus_donker', licht: 'top.modus_licht', systeem: 'top.modus_systeem' }
+  let modus = $state(gekozen())
+  function nextMode() {
+    modus = MODI[(MODI.indexOf(gekozen()) + 1) % MODI.length]
+    kiesModus(modus)
+    api('/auth/kleurmodus', { method: 'PUT', body: { modus } }).catch(() => { /* zonder login: alleen dit toestel */ })
+  }
+  $effect(() => {
+    const sync = () => (modus = gekozen())
+    addEventListener('hp:modus', sync)
+    return () => removeEventListener('hp:modus', sync)
+  })
   function logout() {
     shut()
     onlogout()
@@ -118,6 +133,10 @@
       <span class="nm">{t('top.effecten', { stand: t(dash.fx ? 'top.aan' : 'top.uit') })}</span>
       <small>{t('top.effecten.hint')}</small>
     </button>
+    <button class="it" role="menuitem" onclick={nextMode}>
+      <span class="nm">{t('top.modus', { stand: t(MODE_LABEL[modus]) })}</span><code>◐</code>
+      <small>{t('top.modus.hint')}</small>
+    </button>
     {#if uitloggen}
       <button class="it" role="menuitem" onclick={logout} title={t('top.uitloggen')}>
         <span class="nm">{t('top.uitloggen')}</span><code>⏻</code>
@@ -132,6 +151,8 @@
 {#if dash.viewer}
   <!-- Alleen-lezen account: geen Aandacht, meldingen of menu's, alleen uitloggen. -->
   <span class="ro" title={t('top.alleen_lezen.title')}>{t('top.alleen_lezen')}</span>
+  <button class="mini" onclick={nextMode} title={t('top.modus.title', { stand: t(MODE_LABEL[modus]) })}
+          aria-label={t('top.modus.title', { stand: t(MODE_LABEL[modus]) })}>◐</button>
   {#if uitloggen}<button class="mini" onclick={logout}>{t('top.uitloggen_kort')}</button>{/if}
 {:else}
 {#if dash.where?.outside}
@@ -189,7 +210,7 @@
   .dd {
     position: absolute; z-index: 10; width: min(360px, calc(100% - 24px)); max-height: min(75vh, 640px); overflow: auto;
     padding: 6px; display: flex; flex-direction: column; gap: 2px; white-space: normal; text-align: left;
-    background: rgba(18, 18, 18, .97); border: 1px solid var(--line-2); box-shadow: 0 12px 40px rgba(0, 0, 0, .6)
+    background: rgba(var(--panel), .97); border: 1px solid var(--line-2); box-shadow: 0 12px 40px rgba(0, 0, 0, .6)
   }
   .sec { flex: none; font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 10px 10px 2px }
   .sec:first-child { padding-top: 4px }
@@ -198,7 +219,7 @@
     padding: 8px 10px; border-radius: 9px; min-height: 44px; flex: none
   }
   .it:hover, .it:focus-visible { background: var(--fill-h) }
-  .it:focus-visible { outline: 2px solid #fff; outline-offset: -2px }
+  .it:focus-visible { outline: 2px solid var(--text-h); outline-offset: -2px }
   .it.sel { background: var(--fill) }
   .nm { color: var(--text-h); font-size: 13.5px }
   .it code { color: var(--muted); font-size: 11.5px; align-self: center }

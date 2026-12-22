@@ -63,8 +63,8 @@
   .leaf.on { background: rgba(122, 162, 255, .16) }
   .leaf .k { color: var(--muted); flex: none }
   .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-  .v.string { color: #b5e8a8 }
-  .v.number { color: #ffd38a }
-  .v.boolean, .v.null { color: #f0a8ff }
+  .v.string { color: var(--j-str) }
+  .v.number { color: var(--j-num) }
+  .v.boolean, .v.null { color: var(--j-bool) }
   pre { white-space: pre-wrap; margin: 0 }
 </style>

@@ -376,7 +376,7 @@
   .banner.w { border-color: rgba(230, 181, 107, .5) }
   .banner small { color: var(--muted) }
   .seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px }
-  .tile { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .05);
+  .tile { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(var(--ink), .05);
           font-size: 12.5px }
   .tile.pick { cursor: pointer }
   .tile.pick input { width: auto; accent-color: #bbb; flex-shrink: 0 }

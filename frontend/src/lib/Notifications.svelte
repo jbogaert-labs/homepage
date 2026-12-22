@@ -139,7 +139,7 @@
   /* Onder de titelbalk, tegen de rechterrand van de kaart (die is de referentie, niet de knop). */
   .npanel {
     position: absolute; right: 12px; width: min(400px, calc(100% - 24px)); z-index: 10;
-    white-space: normal; padding: 10px; color: var(--text); text-align: left; background: rgba(18, 18, 18, .97)
+    white-space: normal; padding: 10px; color: var(--text); text-align: left; background: rgba(var(--panel), .97)
   }
   .head { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 12px; color: var(--muted) }
   .head span { flex: 1 }
@@ -147,10 +147,10 @@
   .items { max-height: 60vh; overflow: auto }
   .n {
     padding: 8px 10px; margin-bottom: 6px; border-radius: 8px; background: var(--fill);
-    border: 1px solid rgba(255, 255, 255, .06); border-left: 3px solid var(--line-2); font-size: 12.5px; color: var(--muted)
+    border: 1px solid rgba(var(--ink), .06); border-left: 3px solid var(--line-2); font-size: 12.5px; color: var(--muted)
   }
   /* Ongelezen: helder en met een gekleurde rand; gelezen blijft goed leesbaar, alleen rustiger. */
-  .n.unread { color: var(--text); background: rgba(255, 255, 255, .07) }
+  .n.unread { color: var(--text); background: rgba(var(--ink), .07) }
   .n.unread .t { color: var(--text-h) }
   .n.go { cursor: pointer }
   .n.go:hover { background: var(--fill-h) }

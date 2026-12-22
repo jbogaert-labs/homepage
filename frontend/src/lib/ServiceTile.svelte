@@ -187,10 +187,10 @@
 <style>
   .tile {
     position: relative; display: flex; gap: 10px; align-items: center; padding: 10px 12px; min-height: 58px; min-width: 0;
-    border-radius: 10px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .06); border-left: 3px solid #555;
+    border-radius: 10px; background: var(--fill); border: 1px solid rgba(var(--ink), .06); border-left: 3px solid var(--line-3);
     text-decoration: none; color: var(--text); transition: background .2s, border-color .2s, transform .1s;
   }
-  .tile:hover { background: var(--fill-h); border-color: rgba(255, 255, 255, .18); border-left-color: #999 }
+  .tile:hover { background: var(--fill-h); border-color: rgba(var(--ink), .18); border-left-color: var(--dim) }
   .tile:active { transform: scale(.98) }
   .tile.editing { cursor: grab; border-style: dashed; border-left-style: solid }
   .tile.dragging { opacity: .35 }
@@ -201,7 +201,7 @@
   .ic img.hidden { display: none }
   .letter {
     width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center;
-    background: rgba(255, 255, 255, .1); color: var(--text-h); font-weight: 700
+    background: rgba(var(--ink), .1); color: var(--text-h); font-weight: 700
   }
   .txt { display: flex; flex-direction: column; min-width: 0 }
   /* Een lange naam mag over twee regels (G11), de omschrijving blijft één regel; de volle tekst staat in de tooltip. */
@@ -230,7 +230,7 @@
   .vb i { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--dim); box-sizing: border-box }
   .vb.up i { border-color: var(--ok) }
   .vb.down i { border-color: var(--err); background: var(--err) }
-  .tile.paused { border-left-color: #666; opacity: .65 }
+  .tile.paused { border-left-color: var(--line-3); opacity: .65 }
   .dt { color: var(--mid); margin-right: 4px }
   .ps { color: var(--dim); margin-right: 4px }
   .ut { color: var(--mid); margin-right: 4px }
@@ -252,7 +252,7 @@
   .upd.sec { color: var(--mid) }
   .downtxt { color: var(--err); margin-right: 4px; text-transform: uppercase; font-size: 11px; letter-spacing: .06em }
   .spark { position: absolute; left: 56px; right: 12px; bottom: 3px; width: calc(100% - 68px); height: 12px; pointer-events: none }
-  .spark path { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: 1.2; vector-effect: non-scaling-stroke }
+  .spark path { fill: none; stroke: rgba(var(--ink), .22); stroke-width: 1.2; vector-effect: non-scaling-stroke }
   /* Details: een echte knop van 30 px (36 px op een touchscreen) in de hoek, zodat je de link ernaast niet raakt. */
   .info {
     position: absolute; top: 3px; right: 3px; width: 30px; height: 30px; display: grid; place-items: center;
@@ -260,7 +260,7 @@
     border-radius: 8px; opacity: 0; transition: opacity .15s
   }
   .tile:hover .info, .info:focus-visible { opacity: 1 }
-  .info:hover, .info:focus-visible { color: var(--text-h); background: rgba(255, 255, 255, .1); border-color: var(--line-2) }
+  .info:hover, .info:focus-visible { color: var(--text-h); background: rgba(var(--ink), .1); border-color: var(--line-2) }
   .bk { margin-right: 6px; font-size: 11px; color: var(--muted) }
   .bk.lv-warn { color: var(--mid) }
   .bk.lv-err { color: var(--err) }
@@ -273,11 +273,11 @@
   .fav.solo { right: 3px }
   .fav.on { opacity: .8; color: var(--mid) }
   .tile:hover .fav, .fav:focus-visible { opacity: 1 }
-  .fav:hover, .fav:focus-visible { color: var(--text-h); background: rgba(255, 255, 255, .1) }
+  .fav:hover, .fav:focus-visible { color: var(--text-h); background: rgba(var(--ink), .1) }
   @media (hover: none) {
     .fav { top: 0; right: 40px; width: 34px; height: 38px }
     .fav.solo { right: 0; opacity: 1 }
-    .info { opacity: 1; top: 0; right: 0; width: 38px; height: 38px; border-radius: 0 10px 0 10px; background: rgba(255, 255, 255, .05) }
+    .info { opacity: 1; top: 0; right: 0; width: 38px; height: 38px; border-radius: 0 10px 0 10px; background: rgba(var(--ink), .05) }
     .tile { padding-right: 40px }
   }
 </style>

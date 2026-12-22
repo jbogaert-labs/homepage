@@ -247,7 +247,7 @@
 </Modal>
 
 <style>
-  .pulse { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #a9c7ff; margin-left: 6px; animation: p 1.2s infinite }
+  .pulse { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--link); margin-left: 6px; animation: p 1.2s infinite }
   @keyframes p { 50% { opacity: .3 } }
   .on-dot { color: var(--ok); margin-left: 5px; font-size: 9px }
   .on-dot.pr { color: var(--mid) }
@@ -262,9 +262,9 @@
   .acts { white-space: nowrap }
   summary { color: var(--muted); font-size: 12px; cursor: pointer }
   .ref { font-size: 12px; color: var(--mid); margin: 0 0 6px }
-  .lnk { background: none; border: 0; color: #a9c7ff; cursor: pointer; font: inherit; text-decoration: underline; padding: 0 0 0 6px }
+  .lnk { background: none; border: 0; color: var(--link); cursor: pointer; font: inherit; text-decoration: underline; padding: 0 0 0 6px }
   .sec { color: var(--mid); font-size: 12px }
-  .tg { border-radius: 10px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .08); margin-bottom: 6px }
+  .tg { border-radius: 10px; background: var(--fill); border: 1px solid rgba(var(--ink), .08); margin-bottom: 6px }
   .tg.bad { border-color: rgba(229, 139, 139, .3) }
   .hrow { display: flex; align-items: center; padding-left: 10px }
   .hd { all: unset; box-sizing: border-box; flex: 1; display: flex; gap: 12px; align-items: center; padding: 8px 12px; cursor: pointer }
@@ -282,7 +282,7 @@
   .cnt.zero { color: var(--ok) }
   .ar { color: var(--muted); font-size: 11px }
   .pk { width: 100%; border-collapse: collapse; font-size: 12px; margin: 0 0 6px }
-  .pk td { padding: 3px 12px; border-top: 1px solid rgba(255, 255, 255, .05); white-space: nowrap }
+  .pk td { padding: 3px 12px; border-top: 1px solid rgba(var(--ink), .05); white-space: nowrap }
   .pk td:first-child { width: 40%; white-space: normal; overflow-wrap: anywhere }
   .pk tr.s td:first-child { color: var(--mid) }
   .m { color: var(--dim) }
@@ -294,14 +294,14 @@
   .runs b { font-weight: 500; color: var(--text-h) }
   .st-ok, .st-teruggedraaid, .o { color: var(--ok) }
   .st-fout, .st-services_down, .st-terugdraaien_mislukt, .e { color: var(--err) }
-  .st-snapshot, .st-installeren, .st-controleren, .st-terugdraaien { color: #a9c7ff }
+  .st-snapshot, .st-installeren, .st-controleren, .st-terugdraaien { color: var(--link) }
   .danger { color: var(--err) }
   .det { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 10px }
   .dh { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; font-size: 13px }
   .dh b { font-weight: 500; color: var(--text-h) }
   .dh .e { font-size: 12px }
   .checks { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; margin: 6px 0 }
-  pre { max-height: 340px; overflow: auto; font-size: 11.5px; background: rgba(0, 0, 0, .35); padding: 8px 10px; border-radius: 8px; margin: 8px 0 0; white-space: pre-wrap }
+  pre { max-height: 340px; overflow: auto; font-size: 11.5px; background: rgba(var(--shade), .35); padding: 8px 10px; border-radius: 8px; margin: 8px 0 0; white-space: pre-wrap }
   .auto { display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; max-width: 640px }
   .auto label { display: flex; gap: 6px; align-items: center; color: var(--muted) }
   .auto label input[type=number] { width: 64px }

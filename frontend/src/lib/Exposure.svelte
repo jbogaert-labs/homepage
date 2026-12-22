@@ -280,7 +280,7 @@
   .head { display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 36px; padding: 7px 4px; text-align: left;
           background: none; border: 0; color: var(--text); cursor: pointer; font: inherit }
   .head:hover { background: var(--fill) }
-  .head:focus-visible { outline: 2px solid #fff; outline-offset: -2px }
+  .head:focus-visible { outline: 2px solid var(--text-h); outline-offset: -2px }
   .l1 { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 12.5px }
   .l2 { display: block; font-size: 11.5px; color: var(--dim); overflow-wrap: anywhere }
   .l3 > span + span::before { content: '· '; color: var(--dim) }
@@ -289,7 +289,7 @@
   .dot.err { background: var(--err) }
   .dot.warn { background: var(--mid) }
   .dot.ok { background: var(--ok) }
-  .dot.info { background: #8fb8d6 }
+  .dot.info { background: var(--link-dim) }
   .chip { font-size: 10.5px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--muted) }
   .chip.c-err { color: var(--err); border-color: rgba(229, 139, 139, .5) }
   .chip.c-warn { color: var(--mid); border-color: rgba(230, 181, 107, .5) }

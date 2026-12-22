@@ -788,12 +788,12 @@
   .nowrap { flex-wrap: nowrap }
   .prev {
     width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 8px;
-    background: rgba(255, 255, 255, .06); color: var(--muted)
+    background: rgba(var(--ink), .06); color: var(--muted)
   }
   .prev img { max-width: 30px; max-height: 30px }
   .prev img.mono { filter: invert(.85) }
   .help { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.5 }
-  .adv { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .03); padding: 0 14px 14px }
+  .adv { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; background: rgba(var(--ink), .03); padding: 0 14px 14px }
   .adv summary { cursor: pointer; padding: 12px 0 0; color: var(--text); list-style: none }
   .adv summary::before { content: "▸ "; color: var(--dim) }
   .adv[open] summary::before { content: "▾ " }
@@ -803,8 +803,8 @@
   .req summary { cursor: pointer; color: var(--muted); font-size: 12.5px }
   .dep { margin-top: 10px }
   .ihelp div { padding-left: 10px }
-  .ihelp code { color: #d6e6ff }
-  .secret code { font-size: 12.5px; color: #d6e6ff }
+  .ihelp code { color: var(--code) }
+  .secret code { font-size: 12.5px; color: var(--code) }
   .secret code.gone { text-decoration: line-through; color: var(--dim) }
   .right { margin-left: auto }
   @media (max-width: 560px) { .grid { grid-template-columns: 1fr } }

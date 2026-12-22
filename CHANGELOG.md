@@ -18,7 +18,17 @@ Upgrade notes: migration 0044 keeps the experimental plugins switched on for an 
 account; 0045 adds six indexes. Nothing to configure. Docker: the database is now tuned for 1 GB at its first start;
 for an existing installation see *Installation → Requirements*.
 
+### Added
+- Light mode: every user chooses dark, light or the system setting (Settings → Mode, or ◐ for read-only
+  accounts). Without a choice the dashboard stays dark. All windows meet 4.5:1 text contrast in both modes.
+- Branding: a custom accent colour also colours the buttons, with near-black or white text chosen by WCAG luminance;
+  links and borders are adjusted per mode to keep 4.5:1. The selection colour is 22 % accent mixed with the card.
+- Branding: the background can be switched off without losing the image; with a background the content sits on a
+  90 % panel with 12 px blur and the top bar is 82 % opaque.
+
 ### Changed
+- Logo uploads accept PNG, JPEG and WebP up to 1 MB, backgrounds up to 5 MB (was 0.5 MB and 3.9 MB); GIF and
+  AVIF are converted in the browser first. nginx accepts request bodies up to 6 MB (was 4 MB).
 - `HOMEPAGE_NPM_IP` takes a comma-separated list of addresses and networks everywhere it is used (the nginx of the
   app and of the Docker web image, both installers, the app itself and the docs), for a reverse proxy on several
   nodes that fail over. Only a sender in the list may pass on the visitor's address. A single address works as

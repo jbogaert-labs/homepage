@@ -152,9 +152,9 @@
   .sp { flex: 1 }
   .link { all: unset; cursor: pointer }
   .url { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0 }
-  code { font-size: 11.5px; background: rgba(0, 0, 0, .35); padding: 4px 8px; border-radius: 6px; word-break: break-all; flex: 1; min-width: 200px }
+  code { font-size: 11.5px; background: rgba(var(--shade), .35); padding: 4px 8px; border-radius: 6px; word-break: break-all; flex: 1; min-width: 200px }
   .code { display: flex; gap: 6px; align-items: flex-start }
-  pre { flex: 1; margin: 4px 0; font-size: 11.5px; background: rgba(0, 0, 0, .35); padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-all }
+  pre { flex: 1; margin: 4px 0; font-size: 11.5px; background: rgba(var(--shade), .35); padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-all }
   .small { font-size: 12px; margin: 4px 0; color: var(--text) }
   .form { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px }
   .line { display: flex; gap: 6px }

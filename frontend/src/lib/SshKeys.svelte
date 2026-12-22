@@ -140,7 +140,7 @@
   .key { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px }
   .kh { display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
   .kh small { color: var(--muted); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis }
-  .key code { display: block; margin-top: 6px; font-size: 11px; color: #d6e6ff; word-break: break-all }
+  .key code { display: block; margin-top: 6px; font-size: 11px; color: var(--code); word-break: break-all }
   .help { font-size: 12px; color: var(--muted) }
   .add { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px }
   .pin { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px }

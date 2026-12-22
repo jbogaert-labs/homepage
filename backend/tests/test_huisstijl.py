@@ -28,7 +28,7 @@ async def test_kleur_en_naam(authed):
 async def test_logo_upload_alleen_beelden(authed):
     assert (await authed.post("/api/huisstijl/logo", content=SVG)).status_code == 415
     assert (await authed.post("/api/huisstijl/logo", content=b"")).status_code == 400
-    assert (await authed.post("/api/huisstijl/logo", content=PNG + b"x" * 600_000)).status_code == 413
+    assert (await authed.post("/api/huisstijl/logo", content=PNG + b"x" * 1_000_001)).status_code == 413
     r = await authed.post("/api/huisstijl/logo", content=PNG)
     assert r.status_code == 200, r.text
     url = r.json()["logo"]["url"]

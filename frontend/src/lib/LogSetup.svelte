@@ -79,8 +79,8 @@
 <style>
   .row select { max-width: 320px; width: auto }
   .help { font-size: 12px; color: var(--muted) }
-  pre { max-height: 260px; overflow: auto; font-size: 11.5px; background: rgba(0, 0, 0, .35); padding: 10px; border-radius: 8px; color: var(--text); white-space: pre-wrap }
+  pre { max-height: 260px; overflow: auto; font-size: 11.5px; background: rgba(var(--shade), .35); padding: 10px; border-radius: 8px; color: var(--text); white-space: pre-wrap }
   pre.bad { border: 1px solid var(--err) }
   pre.man { max-height: 160px }
-  p :global(code) { color: #d6e6ff }
+  p :global(code) { color: var(--code) }
 </style>

@@ -108,13 +108,13 @@
   .wrap { flex: 1; overflow: auto; padding: 10px 14px 20px; border-top: 1px solid var(--line); margin-top: 8px }
   .filters { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px }
   .legend { margin-left: auto; font-size: 11.5px; color: var(--muted); display: flex; gap: 6px; align-items: center }
-  .lg { width: 14px; height: 8px; border-radius: 2px; background: #7d9cc4; display: inline-block }
+  .lg { width: 14px; height: 8px; border-radius: 2px; background: var(--link-dim); display: inline-block }
   .lg.heavy { background: var(--mid) }
   .conf { border: 1px solid rgba(230, 181, 107, .35); background: rgba(230, 181, 107, .08); border-radius: 10px; padding: 10px 12px;
           font-size: 12.5px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px }
   .conf b { color: var(--mid); font-weight: 500 }
   .conf small { color: var(--muted) }
-  .lnk { background: none; border: 0; padding: 0; font: inherit; color: #a9c7ff; cursor: pointer; text-decoration: underline dotted }
+  .lnk { background: none; border: 0; padding: 0; font: inherit; color: var(--link); cursor: pointer; text-decoration: underline dotted }
   .grid { display: grid; grid-template-columns: 170px 1fr; gap: 4px 10px; align-items: center }
   .lab { font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .lab small { display: block; color: var(--dim); font-size: 10.5px }
@@ -123,9 +123,9 @@
   .busy rect { fill: rgba(230, 181, 107, .45) }
   .tick { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 10.5px; color: var(--dim); white-space: nowrap }
   .track { position: relative; height: 22px; background: var(--fill); border-radius: 5px }
-  .gl { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, .06) }
+  .gl { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(var(--ink), .06) }
   .now { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ok); opacity: .7 }
-  .it { position: absolute; top: 4px; height: 14px; min-width: 3px; border: 0; padding: 0; border-radius: 3px; background: #7d9cc4;
+  .it { position: absolute; top: 4px; height: 14px; min-width: 3px; border: 0; padding: 0; border-radius: 3px; background: var(--link-dim);
         opacity: .85; cursor: pointer }
   .it.heavy { background: var(--mid) }
   .it.bad { outline: 1.5px solid var(--err) }

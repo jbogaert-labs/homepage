@@ -186,15 +186,15 @@
   .grid b { font-weight: 500; color: var(--text-h) }
   .d { color: var(--dim); display: block; font-size: 11.5px }
   .tg { display: flex; flex-wrap: wrap; gap: 5px }
-  .to { font-size: 12px; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--line-2); color: #a9c7ff }
+  .to { font-size: 12px; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--link) }
   .to small { color: var(--dim) }
-  .cmd { margin: 12px 0 8px; padding: 10px 12px; background: #0c0c0c; border: 1px solid var(--line); border-radius: 8px;
+  .cmd { margin: 12px 0 8px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
          white-space: pre-wrap; word-break: break-all; font-size: 12px; color: var(--text) }
   .acts { margin: 12px 0 4px }
   .small { font-size: 12px; margin-top: 6px }
   .live { margin: 10px 0; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden }
   .lh { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 12.5px; background: var(--fill) }
-  .live pre { margin: 0; padding: 10px 12px; max-height: 340px; overflow: auto; background: #0c0c0c; font-size: 12px;
+  .live pre { margin: 0; padding: 10px 12px; max-height: 340px; overflow: auto; background: var(--surface-2); font-size: 12px;
               white-space: pre-wrap; word-break: break-all }
   .run { width: 100%; display: grid; grid-template-columns: 12px 140px 1fr 80px 90px 14px; gap: 10px; align-items: center;
          text-align: left; background: none; border: 0; border-radius: 7px; padding: 5px 6px; color: var(--text); font: inherit;
@@ -203,13 +203,13 @@
   .run:disabled { cursor: default }
   .run .d { display: inline }
   .ar { color: var(--dim) }
-  .out { margin: 2px 0 8px 22px; padding: 8px 10px; background: #0c0c0c; border-radius: 7px; font-size: 11.5px; max-height: 260px;
+  .out { margin: 2px 0 8px 22px; padding: 8px 10px; background: var(--surface-2); border-radius: 7px; font-size: 11.5px; max-height: 260px;
          overflow: auto; white-space: pre-wrap; word-break: break-all }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); display: inline-block; flex: none }
   .s-ok { color: var(--ok) } .dot.s-ok { background: var(--ok) }
   .s-fout { color: var(--err) } .dot.s-fout { background: var(--err) }
   .s-gemist { color: var(--mid) } .dot.s-gemist { background: var(--mid) }
-  .s-gestart { color: #9fc3a9 } .dot.s-gestart { background: #5f7f68 }
-  .s-bezig { color: #a9c7ff } .dot.s-bezig { background: #a9c7ff }
+  .s-gestart { color: var(--ok-dim) } .dot.s-gestart { background: #5f7f68 }
+  .s-bezig { color: var(--link) } .dot.s-bezig { background: var(--link) }
   @media (max-width: 600px) { .run { grid-template-columns: 12px 1fr auto } .run .d, .run .ar { display: none } }
 </style>
