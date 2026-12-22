@@ -345,7 +345,7 @@ def test_geweigerd_met_uitleg(gate):
         assert status == 403 and "Nginx Proxy Manager" in body and "/etc/homepage/homepage.env" in body
         # Kom je al via NPM: dan klopt HOMEPAGE_NPM_IP niet (met het adres waarvan het verzoek kwam). Een toestel met
         # een publiek IPv6-adres: HOMEPAGE_LAN_NETS.
-        assert f"HOMEPAGE_NPM_IP in /etc/homepage/homepage.env niet (dit verzoek\nkwam van {G_LAN})" in body
+        assert f"(this request came from {G_LAN})" in body and f"(dit verzoek kwam van {G_LAN})" in body
         assert "HOMEPAGE_LAN_NETS" in body
     else:
         assert status == 200

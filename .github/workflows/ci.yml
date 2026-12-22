@@ -362,7 +362,7 @@ jobs:
             check "$LAN" "$p" 403
           done
           check "$LAN" / 403
-          for w in HOMEPAGE_LAN_OPEN HOMEPAGE_NPM_IP HOMEPAGE_LAN_NETS "kwam van $LAN"; do
+          for w in HOMEPAGE_LAN_OPEN HOMEPAGE_NPM_IP HOMEPAGE_LAN_NETS "came from $LAN" "kwam van $LAN"; do
             grep -q "$w" "$d/body" || { echo "::error::geen uitleg bij de 403 ($w)"; fout=1; }
           done
           for p in / /api/healthz /api/push/x /api/hooks/x; do check "$PUB" "$p" 403; done
