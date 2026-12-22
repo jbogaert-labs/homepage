@@ -1,5 +1,6 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
+from urllib.parse import parse_qs
 
 import asyncssh
 import httpx
@@ -23,11 +24,33 @@ class Node:
         self.commands: list[str] = []
         self.rc = 0
         self.snap_rc = 0
+        self.snaps: list[str] = []
+        self.parent = None  # the snapshot the container is on, as `pct config` shows it
+        self.running = True
+        self.stuck = False  # rollback and delsnapshot say OK and do nothing
+        self.drop = ""  # the connection drops during a command with this text
 
     async def handle(self, proc):
         cmd = proc.command or ""
         self.commands.append(cmd)
+        if self.drop and self.drop in cmd:
+            await asyncio.sleep(0.1)  # the whole request first, then the drop
+            proc.channel.get_connection().abort()
+            return
+        if "pct config" in cmd:
+            proc.stdout.write(f"arch: amd64\nparent: {self.parent}\n"
+                              f"status: {'running' if self.running else 'stopped'}\n")
+        elif "pct listsnapshot" in cmd:
+            proc.stdout.write("".join(f"`-> {s}  2026-10-01 03:00:00  before\n" for s in self.snaps)
+                              + " `-> current  You are here!\n")
+        elif not self.stuck and "pct rollback" in cmd:
+            self.parent = cmd.split("pct rollback 105 ")[1].split()[0]
+        elif not self.stuck and "pct delsnapshot" in cmd:
+            self.snaps = [s for s in self.snaps if s not in cmd]
         if "pct snapshot" in cmd:
+            if not self.snap_rc:
+                self.parent = cmd.split("pct snapshot 105 ")[1].split()[0]
+                self.snaps.append(self.parent)
             if self.snap_rc:
                 proc.stderr.write("snapshot feature is not available\n")
             proc.exit(self.snap_rc)
@@ -162,19 +185,30 @@ async def test_install_ct_with_snapshot_check_and_rollback(authed, monkeypatch):
     assert any("teruggedraaid" in i["title"] for i in tl) and any("updates geïnstalleerd" in i["title"] for i in tl)
 
 
-def _pve_with_tasks(calls):
+def _pve_with_tasks(calls, stuck=False):
+    snaps, parent = [], [None]
+
     def handler(req: httpx.Request) -> httpx.Response:
         p = req.url.path
         calls.append((req.method, p))
         if p == "/api2/json/cluster/resources":
             return httpx.Response(200, json=PVE)
+        if req.method == "GET" and p.endswith("/snapshot"):
+            return httpx.Response(200, json={"data": [{"name": s} for s in snaps]
+                                             + [{"name": "current", "parent": parent[0]}]})
+        if p.endswith("/status/current"):
+            return httpx.Response(200, json={"data": {"status": "running"}})
         if req.method == "POST" and p.endswith("/snapshot"):
+            snaps.append(parse_qs(req.content.decode())["snapname"][0])
             return httpx.Response(200, json={"data": "UPID:pve50:1:snap"})
         if req.method == "POST" and p.endswith("/rollback"):
+            parent[0] = None if stuck else p.split("/")[-2]
             return httpx.Response(200, json={"data": "UPID:pve50:2:rb"})
         if "/tasks/" in p:
             return httpx.Response(200, json={"data": {"status": "stopped", "exitstatus": "OK"}})
         if req.method == "DELETE":
+            if not stuck:
+                snaps[:] = [s for s in snaps if s != p.split("/")[-1]]
             return httpx.Response(200, json={"data": "UPID:pve50:3:del"})
         return httpx.Response(404)
     return handler

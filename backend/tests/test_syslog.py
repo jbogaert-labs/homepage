@@ -699,6 +699,10 @@ async def test_rollout_over_ssh(authed, monkeypatch):
         got["command"] = proc.command
         got["script"] = await proc.stdin.read()
         proc.stdout.write("ok pve50\n--- CT 101\nok ct101\n")
+        if got.get("drop"):
+            await asyncio.sleep(0.1)  # the whole request first, then the drop
+            proc.channel.get_connection().abort()
+            return
         proc.exit(0)
 
     hk = asyncssh.generate_private_key("ssh-ed25519")
@@ -724,6 +728,10 @@ async def test_rollout_over_ssh(authed, monkeypatch):
     # Geen bestand in /tmp (security review HP-04): het script zit in een variabele.
     assert 'sh -c "$C" hp-rsyslog 192.168.40.80 514' in got["script"] and "/tmp/" not in got["script"]
     assert 'if [ "1" = 1 ]' in got["script"]
+    # The connection drops halfway: an error, not a rollout without an exit code.
+    got["drop"] = True
+    r = await authed.post("/api/logs/rollout", json=body)
+    assert r.status_code == 502 and "viel weg" in r.json()["detail"], r.text
     setup = (await authed.get("/api/logs/setup")).json()
     assert setup["target"] == "192.168.40.80" and "omfwd" in setup["manual"]
     server.close()

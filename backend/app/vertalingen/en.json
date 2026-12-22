@@ -3528,5 +3528,10 @@
  "het bestand was na het schrijven niet wat het moest zijn": "after writing, the file was not what it should be",
  "daarna kon het dashboard niet meer aanmelden vanaf {0}": "afterwards the dashboard could no longer sign in from {0}",
  "Terugzetten mislukt ({0}). Zet het bestand zelf terug: het oude staat in ~/.ssh/authorized_keys.homepage-bak op die machine": "Restoring failed ({0}). Restore the file yourself: the old one is in ~/.ssh/authorized_keys.homepage-bak on that machine",
- "De verbinding viel weg voor het commando klaar was": "The connection dropped before the command finished"
+ "De verbinding viel weg voor het commando klaar was": "The connection dropped before the command finished",
+ "na het terugdraaien draait de machine niet": "after the rollback the machine is not running",
+ "na het terugdraaien staat de machine volgens Proxmox niet op de snapshot": "after the rollback Proxmox does not show the machine on the snapshot",
+ "nakijken na het terugdraaien mislukte: {0}": "checking after the rollback failed: {0}",
+ "de snapshot staat er nog": "the snapshot is still there",
+ "Proxmox gaf geen lijst van snapshots om het na te kijken": "Proxmox returned no list of snapshots to check against"
 }

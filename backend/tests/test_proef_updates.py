@@ -118,7 +118,7 @@ async def test_proef_installeren_in_ct_dezelfde_commandos_als_echt(authed, monke
     assert any("gaat verloren" in w for w in rp.json()["warnings"])
     assert (await authed.post(f"/api/updates/runs/{run['id']}/rollback")).status_code == 202
     await _wait(authed, run["id"], until=("teruggedraaid",))
-    assert node.commands[-1] == step["script"]
+    assert node.commands[-2:] == [step["script"], command("pct config 105 && pct status 105", ROOT)]
     # Kan het echt niet meer, dan weigert ook de proef.
     assert (await authed.post(f"/api/updates/runs/{run['id']}/rollback/proef")).status_code == 409
     assert (await authed.post("/api/updates/runs/999/rollback/proef")).status_code == 404
@@ -342,7 +342,7 @@ async def test_snapshots_opruimen_als_proef(authed, monkeypatch):
     # Echt opruimen: precies dezelfde commando's.
     await authed.put("/api/updates/settings", json={"auto": False, "hour": 4, "keep_days": 7})
     assert await upgrade.cleanup_snapshots(maker, http) == 2
-    assert node.commands == [ct_step["script"]]
+    assert node.commands == [ct_step["script"], command("pct listsnapshot 105", ROOT)]
     assert ("DELETE", vm_step["call"].split(" ")[1]) in calls
     await db.refresh(old_ct)
     await db.refresh(old_vm)

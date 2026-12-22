@@ -77,6 +77,10 @@ for an existing installation see *Installation → Requirements*.
 - Cron scan: output that is not valid text, a number, a date or JSON no longer stops the scan. That one job is skipped
   and the rest is read as usual. A host whose output cannot be read at all now says so.
 - Running commands over SSH no longer fails on output with characters that are not UTF-8.
+- A command over SSH whose connection drops before it finishes now counts as failed everywhere (updates, PBS sync,
+  runbooks, self-healing, cron, log rollout). Before, some of these showed it as succeeded.
+- Rolling back and cleaning up update snapshots: the dashboard now asks Proxmox afterwards whether the machine is on the
+  snapshot and running, or whether the snapshot is gone. Only then it counts as done.
 
 ### Security
 - Viewing without signing in: the responses now follow the same rules as a read-only account. Editing a tile, its notes
