@@ -32,15 +32,15 @@ async def test_nachtrust_alleen_rood(authed):
     await _notify(title="IP op dreigingslijst", level="err", source="beveiliging", key="dreiging:x")
     await _notify(title="Nieuwe open poort", level="warn", source="beveiliging", key="wan:poort:1")
     await _run(fake, now)
-    assert [m["title"] for m in fake.sent] == ["Homepage: IP op dreigingslijst"]
+    assert [m["title"] for m in fake.sent] == ["LabBeacon: IP op dreigingslijst"]
     # Na de nacht komt het oranje alsnog.
     await _run(fake, now + timedelta(hours=3))
-    assert [m["title"] for m in fake.sent] == ["Homepage: IP op dreigingslijst", "Homepage: Nieuwe open poort"]
+    assert [m["title"] for m in fake.sent] == ["LabBeacon: IP op dreigingslijst", "LabBeacon: Nieuwe open poort"]
     # Zonder nachtrust komt oranje meteen.
     await _enable(authed)
     await _notify(title="Nog een poort", level="warn", source="beveiliging", key="wan:poort:2")
     await _run(fake, now)
-    assert fake.sent[-1]["title"] == "Homepage: Nog een poort"
+    assert fake.sent[-1]["title"] == "LabBeacon: Nog een poort"
 
 
 async def test_nachtrust_validatie(authed):

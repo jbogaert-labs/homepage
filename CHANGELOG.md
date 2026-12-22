@@ -19,6 +19,8 @@ account; 0045 adds six indexes. Nothing to configure. Docker: the database is no
 for an existing installation see *Installation → Requirements*.
 
 ### Changed
+- Docs: the guides *Checks*, *Integrations*, *Notifications* and *Status page* are now in English as well, on the
+  docs site under *Guides*. The notifications guide no longer contradicts itself about what goes to ntfy.
 - First start: the welcome card starts with *Add a tile* (a page and group are made for you) and an import, then shows
   the command that loads demo data. Connecting ClusterForge comes first only on an installation that ClusterForge
   manages or that already has a ClusterForge API; otherwise it is the last step.
@@ -92,6 +94,7 @@ for an existing installation see *Installation → Requirements*.
   "a separate AI-assisted security review".
 
 ### Fixed
+- ntfy messages started with "Homepage:" instead of the new name; they now start with "LabBeacon:".
 - A fresh installation no longer shows "Emergency plan outdated: something looked like a secret" (the default
   database password and the default ntfy topic counted as secrets) or "No recent backup" during its first day.
 - Phone: wide tables in a window (audit log, health, API keys) scroll sideways instead of widening the window; the

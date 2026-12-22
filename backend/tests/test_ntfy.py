@@ -136,7 +136,7 @@ async def test_infra_niet_eigen_wel(authed):
     await _notify(title="WAN: nieuwe open poort 8080", body="Shodan ziet 8080.", level="warn", source="beveiliging",
                   key="wan:poort:8080")
     await _run(fake, t)
-    assert [m["title"] for m in fake.sent] == ["Homepage: WAN: nieuwe open poort 8080"]
+    assert [m["title"] for m in fake.sent] == ["LabBeacon: WAN: nieuwe open poort 8080"]
     m = fake.sent[0]
     assert m["priority"] == 3 and m["topic"] == "homelab_123" and "homepage" in m["tags"]
     assert m["sequence_id"] == "homepage-wan-poort-8080" and m["message"].endswith("Probleem-ID: wan:poort:8080")
@@ -145,7 +145,7 @@ async def test_infra_niet_eigen_wel(authed):
                   recovers="warn")
     await _run(fake, t)
     m = fake.sent[-1]
-    assert m["title"] == "Homepage: Opgelost: WAN: poort 8080 is weer dicht" and m["priority"] == 2
+    assert m["title"] == "LabBeacon: Opgelost: WAN: poort 8080 is weer dicht" and m["priority"] == 2
     assert m["sequence_id"] == "homepage-wan-poort-8080"
     out = (await authed.get("/api/ntfy")).json()
     assert out["open"] == [] and {b["bron"] for b in out["bronnen"]} >= {"beveiliging", "tokens"}
@@ -180,7 +180,7 @@ async def test_dagoverzicht_standaard_uit(authed):
                      key="cveradar:CVE-1")
     await _run(fake, _at(7, day=1) + timedelta(minutes=1))
     await _run(fake, _at(9, day=1))
-    assert [m["title"] for m in fake.sent] == ["Homepage: CVE-radar: iets"]
+    assert [m["title"] for m in fake.sent] == ["LabBeacon: CVE-radar: iets"]
 
 
 async def test_dagoverzicht_alleen_eigen(authed):
@@ -195,13 +195,13 @@ async def test_dagoverzicht_alleen_eigen(authed):
     await _run(fake, _at(8, day=1))
     assert len(fake.sent) == 1
     msg = fake.sent[0]
-    assert msg["title"] == "Homepage: dagoverzicht" and msg["priority"] == 2
+    assert msg["title"] == "LabBeacon: dagoverzicht" and msg["priority"] == 2
     assert "Certificaat van onbekende uitgever" in msg["message"] and "NAS down" not in msg["message"]
     # Dezelfde dag niet nog eens; de volgende dag een rustige dag (prioriteit 1, want rustig staat aan).
     await _run(fake, _at(11, day=1))
     assert len(fake.sent) == 1
     await _run(fake, _at(8, day=2))
-    assert fake.sent[-1]["title"] == "Homepage: rustige dag" and fake.sent[-1]["priority"] == 1
+    assert fake.sent[-1]["title"] == "LabBeacon: rustige dag" and fake.sent[-1]["priority"] == 1
 
 
 async def test_failure_retries_without_losing(authed):
@@ -218,7 +218,7 @@ async def test_failure_retries_without_losing(authed):
     assert len(down.sent) == 1
     up = FakeNtfy()
     await _run(up, t + timedelta(seconds=60))
-    assert [m["title"] for m in up.sent] == ["Homepage: WAN: nieuwe CVE"]
+    assert [m["title"] for m in up.sent] == ["LabBeacon: WAN: nieuwe CVE"]
     assert (await _state())["laatste_fout"] is None
 
 
@@ -240,7 +240,7 @@ async def test_flood_is_capped(authed):
         await _notify(title=f"WAN: nieuwe open poort {i}", level="warn", source="beveiliging", key=f"wan:poort:{i}")
     await _run(fake)
     assert len(fake.sent) == ntfy.MEETEN_MAX
-    assert fake.sent[-1]["title"] == f"Homepage: {9 - (ntfy.MEETEN_MAX - 1)} meldingen meer"
+    assert fake.sent[-1]["title"] == f"LabBeacon: {9 - (ntfy.MEETEN_MAX - 1)} meldingen meer"
     assert "wan:poort:0" in fake.sent[-1]["message"]
 
 
@@ -250,7 +250,7 @@ async def test_aanmeldingen_alleen_met_vink(authed):
     await _run(fake)
     await _notify(title="Check gepauzeerd", level="warn", source="auth")
     await _run(fake)
-    assert [m["title"] for m in fake.sent] == ["Homepage: Check gepauzeerd"]
+    assert [m["title"] for m in fake.sent] == ["LabBeacon: Check gepauzeerd"]
     assert fake.sent[0]["sequence_id"].startswith("homepage-auth-")
     await _enable(authed, beveiliging=False)
     await _notify(title="Iets stilgelegd", level="warn", source="auth")
@@ -263,7 +263,7 @@ async def test_test_button(authed, monkeypatch):
     fake = FakeNtfy()
     monkeypatch.setattr(ntfy_router, "make_client", fake.client)
     r = await authed.post("/api/ntfy/test")
-    assert r.status_code == 200 and fake.sent[0]["title"] == "Homepage: testmelding"
+    assert r.status_code == 200 and fake.sent[0]["title"] == "LabBeacon: testmelding"
     # Zonder eigen link: het adres waarop je het dashboard opende.
     assert fake.sent[0]["click"] == "http://test/?open=notifications"
     r = await authed.post("/api/ntfy/voorbeeld")
@@ -318,8 +318,8 @@ async def test_herhalingen_gebundeld(authed):
                          recovers="err" if level == "ok" else None)
         await _run(fake, t + delta)
     assert [m["title"] for m in fake.sent] == [
-        "Homepage: Quotum bijna op", "Homepage: Sleutel geweigerd", "Homepage: Sleutel geweigerd (nog open)",
-        "Homepage: Opgelost: Weer in orde", "Homepage: Quotum bijna op"]
+        "LabBeacon: Quotum bijna op", "LabBeacon: Sleutel geweigerd", "LabBeacon: Sleutel geweigerd (nog open)",
+        "LabBeacon: Opgelost: Weer in orde", "LabBeacon: Quotum bijna op"]
     assert "5× gezien sinds" in fake.sent[2]["message"]
     assert {m["sequence_id"] for m in fake.sent} == {"homepage-sleutels-quotum-abuseipdb"}
     out = (await authed.get("/api/ntfy")).json()
@@ -338,7 +338,7 @@ async def test_minimale_prioriteit(authed):
     await _notify(title="IP van lijst", level="ok", source="beveiliging", key="b", recovers="err")
     await _run(fake)
     # Oranje gaat niet naar ntfy (en zijn Opgelost ook niet); het Opgelost van wat verstuurd werd wel.
-    assert [m["title"] for m in fake.sent] == ["Homepage: IP op lijst", "Homepage: Opgelost: IP van lijst"]
+    assert [m["title"] for m in fake.sent] == ["LabBeacon: IP op lijst", "LabBeacon: Opgelost: IP van lijst"]
     for bad in (1, 5):
         assert (await authed.put("/api/ntfy", json={"aan": True, "url": "https://ntfy.example", "topic": "t",
                                                      "min_prio": bad})).status_code == 422

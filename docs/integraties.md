@@ -1,19 +1,17 @@
-# Integraties
+# Integrations
 
-Een tegel met een integratie toont meer dan up of down: cijfers op de tegel en een mini dashboard als je hem
-openklikt. Kies de soort bij **✎ bewerken → Type**, of maak eerst een API in **api → + API** (met een sjabloon) en
-kies die API op de tegel: dan staan adres en sleutels op één plek en kunnen meer tegels ze delen.
+A tile with an integration shows more than up or down: figures on the tile and a mini dashboard when you open it.
+Choose the kind under **✎ edit → Type**, or first create an API under **API management → + API** (with a template)
+and choose that API on the tile: then address and keys are in one place and several tiles can share them.
 
-- **Instellingen** komen in de instellingen van de tegel of de API (`url` is het adres van de app).
-- **Sleutels** worden versleuteld bewaard en gaan nooit naar de browser, de export of de versies.
-- Zet de check van de tegel op **API van de tegel** ([Checks](checks.md)): dan wordt hij rood als de app
-  niet antwoordt of zelf een probleem meldt.
-
-Meer uitleg per integratie staat in de [handleiding](handleiding.md#integraties).
+- **Settings** go in the settings of the tile or the API (`url` is the address of the app).
+- **Keys** are stored encrypted and never go to the browser, the export or the versions.
+- Set the tile's check to **Tile API** ([Checks](checks.md)): then it turns red when the app does not answer or
+  reports a problem itself.
 
 ---
 
-| Soort | Naam | Sjabloon in API-beheer |
+| Kind | Name | Template in API management |
 |---|---|---|
 | [`proxmox`](#proxmox) | Proxmox VE | Proxmox VE |
 | [`proxmoxbackupserver`](#proxmoxbackupserver) | Proxmox Backup Server | Proxmox Backup Server |
@@ -23,327 +21,328 @@ Meer uitleg per integratie staat in de [handleiding](handleiding.md#integraties)
 | [`opnsense`](#opnsense) | OPNsense | OPNsense |
 | [`cloudflared`](#cloudflared) | Cloudflare Tunnel | Cloudflare Tunnel |
 | [`cloudflare`](#cloudflare) | Cloudflare DNS | Cloudflare DNS |
-| [`homeassistant`](#homeassistant) | Home Assistant (stroom) | Home Assistant |
+| [`homeassistant`](#homeassistant) | Home Assistant (power) | Home Assistant |
 | [`zabbix`](#zabbix) | Zabbix | Zabbix |
 | [`clusterforge`](#clusterforge) | ClusterForge | ClusterForge |
 | [`vaultx`](#vaultx) | Vault-X | Vault-X |
-| [`projectstatus`](#projectstatus) | Projectstatus (GitHub) | Projectstatus (GitHub) |
-| [`ics`](#ics) | Agenda (ICS) | Agenda (ICS) |
+| [`projectstatus`](#projectstatus) | Project status (GitHub) | Project status (GitHub) |
+| [`ics`](#ics) | Calendar (ICS) | Calendar (ICS) |
 | [`transmission`](#transmission) | Transmission | Transmission |
 | [`authentik`](#authentik) | Authentik | Authentik |
-| [`rest`](#rest) | Eigen API | — |
-| [`json`](#json) | Eigen JSON-API | — |
+| [`rest`](#rest) | Custom API | — |
+| [`json`](#json) | Custom JSON API | — |
 | [`customapi`](#customapi) | Custom API (homepage.dev) | — |
 
 ## proxmox
 
-**Proxmox VE.** Proxmox VE: nodes, VM's, containers en opslag via de API met een API-token.
+**Proxmox VE.** Proxmox VE: nodes, VMs, containers and storage via the API with an API token.
 
-Instellingen:
+Settings:
 
-- `url`: https://pve50.example.com (of https://192.168.40.50:8006)
-- `node`: optioneel: alleen deze node tonen
-- `insecure`: true bij een zelfondertekend certificaat
+- `url`: https://pve50.example.com (or https://192.0.2.50:8006)
+- `node`: optional: only show this node
+- `insecure`: true for a self-signed certificate
 
-Sleutels:
+Keys:
 
-- `username`: token-id om te lezen, bv. homepage@pve!dashboard (rol PVEAuditor)
-- `password`: geheim van dat token
-- `action_username`: optioneel, token-id voor acties, snapshots, updates en de hersteltest, bv. homepage-acties@pve!acties
-- `action_password`: geheim van het actietoken
+- `username`: token ID for reading, e.g. homepage@pve!dashboard (role PVEAuditor)
+- `password`: secret of that token
+- `action_username`: optional, token ID for actions, snapshots, updates and the restore test, e.g. homepage-acties@pve!acties
+- `action_password`: secret of the action token
 
 
 ## proxmoxbackupserver
 
-**Proxmox Backup Server.** Proxmox Backup Server: opslag per datastore, laatste back-up per VM/CT en mislukte taken.
+**Proxmox Backup Server.** Proxmox Backup Server: storage per datastore, the last backup per VM/CT and failed tasks.
 
-Instellingen:
+Settings:
 
-- `url`: https://pbs.example.com (of https://192.168.40.60:8007)
-- `datastore`: optioneel: alleen deze datastore
-- `insecure`: true bij een zelfondertekend certificaat
+- `url`: https://pbs.example.com (or https://192.0.2.60:8007)
+- `datastore`: optional: only this datastore
+- `insecure`: true for a self-signed certificate
 
-Sleutels:
+Keys:
 
-- `username`: token-id, bv. homepage@pbs!dashboard (rechten: Datastore.Audit, Sys.Audit)
-- `password`: geheim van het token
+- `username`: token ID, e.g. homepage@pbs!dashboard (permissions: Datastore.Audit, Sys.Audit)
+- `password`: secret of the token
 
 
 ## adguard
 
-**AdGuard Home.** AdGuard Home: DNS-verzoeken, blokkades en bescherming aan/uit.
+**AdGuard Home.** AdGuard Home: DNS queries, blocks and protection on/off.
 
-Instellingen:
+Settings:
 
 - `url`: https://adguard.example.com
 
-Sleutels:
+Keys:
 
-- `username`: gebruikersnaam
-- `password`: wachtwoord
+- `username`: user name
+- `password`: password
 
 
 ## npm
 
-**Nginx Proxy Manager.** Nginx Proxy Manager: proxy hosts, certificaten (vervaldatum) en import van hosts als tegels.
+**Nginx Proxy Manager.** Nginx Proxy Manager: proxy hosts, certificates (expiry date) and importing hosts as tiles.
 
-Instellingen:
+Settings:
 
-- `url`: http://192.168.40.245:81 (de beheerpoort van NPM)
-- `npm_names`: optioneel: andere namen van NPM zoals cloudflared ze gebruikt (bv. npm, nginx-proxy-manager)
-- `npm_ipv6`: optioneel: publieke IPv6-adressen van NPM (voor AAAA-records)
+- `url`: http://192.0.2.245:81 (the admin port of NPM)
+- `npm_names`: optional: other names of NPM as cloudflared uses them (e.g. npm, nginx-proxy-manager)
+- `npm_ipv6`: optional: public IPv6 addresses of NPM (for AAAA records)
 
-Sleutels:
+Keys:
 
-- `username`: e-mailadres van de NPM-gebruiker (alle items zichtbaar; View op proxy, redirection en 404 hosts, access lists en certificaten)
-- `password`: wachtwoord
-- `action_username`: optioneel: e-mail van een tweede NPM-gebruiker om proxy hosts te maken en te verwijderen (handleiding)
-- `action_password`: wachtwoord van die gebruiker
+- `username`: email address of the NPM user (all items visible; View on proxy, redirection and 404 hosts, access lists and certificates)
+- `password`: password
+- `action_username`: optional: email of a second NPM user to create and delete proxy hosts (guide)
+- `action_password`: password of that user
 
 
 ## portainer
 
-**Portainer.** Portainer: omgevingen, containers en stacks; containers starten, stoppen en herstarten.
+**Portainer.** Portainer: environments, containers and stacks; start, stop and restart containers.
 
-Instellingen:
+Settings:
 
 - `url`: https://portainer.example.com
-- `env`: optioneel: id van één omgeving (endpoint), anders alle
-- `insecure`: true bij een zelfondertekend certificaat
-- `logs`: true om de containerlogs in de logviewer op te halen (standaard uit: ze nemen veel schijf in)
+- `env`: optional: ID of one environment (endpoint), otherwise all
+- `insecure`: true for a self-signed certificate
+- `logs`: true to fetch the container logs into the log viewer (off by default: they take a lot of disk)
 
-Sleutels:
+Keys:
 
-- `key`: API-sleutel (My account → Access tokens)
+- `key`: API key (My account → Access tokens)
 
 
 ## opnsense
 
-**OPNsense.** OPNsense: status van de gateways (WAN online, latency, verlies) en firmware-updates.
+**OPNsense.** OPNsense: status of the gateways (WAN online, latency, loss) and firmware updates.
 
-Instellingen:
+Settings:
 
-- `url`: https://192.168.40.1 (of https://opnsense.example.com)
-- `gateway`: optioneel: naam van de WAN-gateway voor op de tegel (anders de eerste)
-- `insecure`: true bij een zelfondertekend certificaat
+- `url`: https://192.0.2.1 (or https://opnsense.example.com)
+- `gateway`: optional: name of the WAN gateway for the tile (otherwise the first)
+- `insecure`: true for a self-signed certificate
 
-Sleutels:
+Keys:
 
-- `key`: API-key (System → Access → Users → API keys)
-- `secret`: API-secret
+- `key`: API key (System → Access → Users → API keys)
+- `secret`: API secret
 
 
 ## cloudflared
 
-**Cloudflare Tunnel.** Cloudflare: status van je tunnels (cloudflared) via de Cloudflare-API, en DNS-records en tunnelregels voor een nieuwe service (CloudflareDns). Met een apart token (workers_token) zet de tunnel-API ook de Worker van de check van buitenaf (monitoring/buitencheck.py).
+**Cloudflare Tunnel.** Cloudflare: the status of your tunnels (cloudflared) via the Cloudflare API, and DNS records and tunnel rules for a new service. With a separate token (`workers_token`) it also deploys the Worker for the check from outside.
 
-Instellingen:
+Settings:
 
-- `account`: account-id (32 tekens, rechts op de overzichtspagina van je domein in Cloudflare)
-- `tunnel`: optioneel: naam van één tunnel, anders alle
-- `zones`: optioneel: alleen deze zones voor Netwerk › publiek (bv. example.com), anders alle
+- `account`: account ID (32 characters, on the right of the overview page of your domain in Cloudflare)
+- `tunnel`: optional: name of one tunnel, otherwise all
+- `zones`: optional: only these zones for Network › public (e.g. example.com), otherwise all
 
-Sleutels:
+Keys:
 
-- `token`: API-token met Account → Cloudflare Tunnel → Read; voor Netwerk › publiek ook Zone → Zone → Read, Zone → DNS → Read en Account → Access: Apps and Policies → Read
-- `workers_token`: optioneel: API-token met Account → Workers Scripts → Edit, voor de check van buitenaf (Netwerk → check van buitenaf). Apart van het token hierboven; alleen nodig om de Worker te zetten.
+- `token`: API token with Account → Cloudflare Tunnel → Read; for Network › public also Zone → Zone → Read, Zone → DNS → Read and Account → Access: Apps and Policies → Read
+- `workers_token`: optional: API token with Account → Workers Scripts → Edit, for the outside check (Network → outside check). Separate from the token above; only needed to deploy the Worker.
 
 
 ## cloudflare
 
-**Cloudflare DNS.** DNS-records van één zone, en de regels van een tunnel die Cloudflare zelf beheert. Alleen voor een nieuwe service (nieuweservice.py): met proef en auditlog.
+**Cloudflare DNS.** DNS records of one zone, and the rules of a tunnel that Cloudflare manages itself. Only for *New service*: with a dry run and the audit log.
 
-Instellingen:
+Settings:
 
-- `zone`: je domein, bv. example.com
-- `account`: optioneel: account-id (32 tekens), alleen nodig als je namen via een Cloudflare Tunnel lopen
+- `zone`: your domain, e.g. example.com
+- `account`: optional: account ID (32 characters), only needed if your names run through a Cloudflare Tunnel
 
-Sleutels:
+Keys:
 
-- `token`: API-token: Zone → Zone → Read en Zone → DNS → Edit voor dit domein, plus Account → Cloudflare Tunnel → Edit bij een tunnel (handleiding)
+- `token`: API token: Zone → Zone → Read and Zone → DNS → Edit for this domain, plus Account → Cloudflare Tunnel → Edit for a tunnel (guide)
 
 
 ## homeassistant
 
-**Home Assistant (stroom).** Home Assistant: stroomverbruik per node uit slimme stekkers of energiemeters.
+**Home Assistant (power).** Home Assistant: power use per node from smart plugs or energy meters.
 
-Instellingen:
+Settings:
 
-- `url`: http://192.168.40.30:8123
-- `nodes`: {"pve50": {"power": "sensor.pve50_power", "energy": "sensor.pve50_energy"}, ...}; energy is optioneel
-- `price`: prijs per kWh in euro, bv. 0.30
-- `insecure`: true bij een zelfondertekend certificaat
+- `url`: http://192.0.2.30:8123
+- `nodes`: {"pve50": {"power": "sensor.pve50_power", "energy": "sensor.pve50_energy"}, ...}; energy is optional
+- `price`: price per kWh in euro, e.g. 0.30
+- `insecure`: true for a self-signed certificate
 
-Sleutels:
+Keys:
 
-- `token`: long-lived access token (profiel → Beveiliging, onderaan)
+- `token`: long-lived access token (profile → Security, at the bottom)
 
 
 ## zabbix
 
-**Zabbix.** Zabbix: hosts, beschikbaarheid, open problemen en de belangrijkste waarden (CPU, RAM, schijf, uptime, ping).
+**Zabbix.** Zabbix: hosts, availability, open problems and the main values (CPU, RAM, disk, uptime, ping).
 
-Instellingen:
+Settings:
 
-- `url`: https://zabbix.example.com (de webinterface, zonder /api_jsonrpc.php)
+- `url`: https://zabbix.example.com (the web interface, without /api_jsonrpc.php)
 
-Sleutels:
+Keys:
 
-- `token`: API-token (Gebruikers → API-tokens, met een gebruiker die alle hosts mag lezen)
+- `token`: API token (Users → API tokens, with a user that may read all hosts)
 
 
 ## clusterforge
 
-**ClusterForge.** ClusterForge: de HA-clusters van ClusterForge (status, nodes, VIP, databases, incidenten, updates, CrowdSec, firewall) en het beveiligingsoverzicht (SOC), via de alleen-lezen dashboard-API van ClusterForge.
+**ClusterForge.** ClusterForge: the HA clusters of ClusterForge (status, nodes, VIP, databases, incidents, updates, CrowdSec, firewall) and the security overview (SOC), via the read-only dashboard API of ClusterForge.
 
-Instellingen:
+Settings:
 
-- `url`: http://<IP van ClusterForge>:8080 (rechtstreeks op IP, zonder /api)
-- `cluster`: optioneel: slug, naam of id van één cluster; leeg = alle clusters
-- `soc`: true voor het beveiligingsoverzicht (SOC) in plaats van de clusters
-- `node`: optioneel: id of hostname van één node (zet de beheerde sync zelf)
-- `app`: optioneel: één app uit ClusterForge (slug, bv. plex; zet de app-sync zelf)
-- `sync`: op een API van soort ClusterForge: false om geen app-tegels te laten beheren (standaard aan)
-- `link`: optioneel: adres waarmee je ClusterForge in de browser opent (bv. https://clusterforge.example.com); standaard het adres van de API
-- `insecure`: true bij https met een zelfondertekend certificaat
+- `url`: http://<IP of ClusterForge>:8080 (directly on IP, without /api)
+- `cluster`: optional: slug, name or ID of one cluster; empty = all clusters
+- `soc`: true for the security overview (SOC) instead of the clusters
+- `node`: optional: ID or hostname of one node (sets the managed sync itself)
+- `app`: optional: one app from ClusterForge (slug, e.g. plex; sets the app sync itself)
+- `sync`: on an API of type ClusterForge: false to not let it manage app tiles (on by default)
+- `link`: optional: address with which you open ClusterForge in the browser (e.g. https://clusterforge.example.com); by default the address of the API
+- `insecure`: true for https with a self-signed certificate
 
-Sleutels:
+Keys:
 
-- `token`: API-token cfa_… (ClusterForge: Instellingen → Dashboard-API (homepage) → Token maken)
+- `token`: API token cfa_… (ClusterForge: Settings → Dashboard API (homepage) → Create token)
 
 
 ## vaultx
 
-**Vault-X.** Vault-X: de wachtwoordkluis, notities, links en appcatalogus van Vault-X, via zijn lees-API voor dashboards.
+**Vault-X.** Vault-X: the password vault, notes, links and app catalogue of Vault-X, via its read API for dashboards.
 
-Instellingen:
+Settings:
 
-- `url`: http://<IP van Vault-X> (rechtstreeks op IP: poort 80 op de Debian-container, 8080 met Docker; zonder /api)
-- `link`: optioneel: adres waarmee je Vault-X in de browser opent (bv. https://vaultx.example.com); standaard het adres van de API
-- `insecure`: true bij https met het zelfondertekende certificaat van Vault-X
+- `url`: http://<IP of Vault-X> (directly on IP: port 80 on the Debian container, 8080 with Docker; without /api)
+- `link`: optional: address with which you open Vault-X in the browser (e.g. https://vaultx.example.com); by default the address of the API
+- `insecure`: true for https with the self-signed certificate of Vault-X
 
-Sleutels:
+Keys:
 
-- `token`: API-sleutel vxk_… (Vault-X: je account → API-sleutels voor je dashboard → Sleutel aanmaken)
+- `token`: API key vxk_… (Vault-X: your account → API keys for your dashboard → Create key)
 
 
 ## projectstatus
 
-**Projectstatus (GitHub).** Projectstatus: per GitHub-repo de laatste release of merge, de open pull requests en de laatste uitrol.
+**Project status (GitHub).** Project status: per GitHub repository the latest release or merge, the open pull requests and the latest deployment.
 
-Instellingen:
+Settings:
 
-- `url`: https://api.github.com (of https://github.com/<eigenaar>; GitHub Enterprise: https://<server>/api/v3)
-- `repos`: repo's als eigenaar/naam, gescheiden door komma's (bv. acme/homepage, acme/vaultx)
-- `owner`: optioneel, zonder repos: de laatst bijgewerkte repo's van deze gebruiker of organisatie (hoogstens 20)
-- `workflow`: optioneel: alleen deze workflow telt als uitrol (bv. deploy.yml); standaard de deployments van GitHub, anders de laatste Actions-run op de standaardbranch
-- `refresh`: om de hoeveel minuten GitHub opnieuw vragen (standaard 10)
-- `alert_failed`: true (standaard): de check wordt rood als de laatste uitrol mislukte
+- `url`: https://api.github.com (or https://github.com/<owner>; GitHub Enterprise: https://<server>/api/v3)
+- `repos`: repos as owner/name, separated by commas (e.g. acme/homepage, acme/vaultx)
+- `owner`: optional, without repos: the most recently updated repos of this user or organisation (at most 20)
+- `workflow`: optional: only this workflow counts as a deployment (e.g. deploy.yml); by default GitHub's deployments, otherwise the last Actions run on the default branch
+- `refresh`: how often to ask GitHub again, in minutes (10 by default)
+- `alert_failed`: true (default): the check turns red if the last deployment failed
 
-Sleutels:
+Keys:
 
-- `token`: read-only token van GitHub (fine-grained github_pat_… met enkel leesrechten, of ghp_…)
+- `token`: read-only token from GitHub (fine-grained github_pat_… with only read permissions, or ghp_…)
 
 
 ## ics
 
-**Agenda (ICS).** Agenda uit een ICS-feed (iCalendar), zoals de agenda van agenda.example.com, Nextcloud of Google Agenda.
+**Calendar (ICS).** Calendar from an ICS feed (iCalendar), such as Nextcloud, Google Calendar or your own calendar app.
 
-Instellingen:
+Settings:
 
-- `url`: https://agenda.example.com/ics (ook webcal:// of met ?token=... in de url)
-- `days`: hoeveel dagen vooruit (standaard 14)
-- `refresh`: om de hoeveel minuten de feed opnieuw ophalen (standaard 15)
-- `tz`: tijdzone voor afspraken zonder tijdzone (standaard Europe/Brussels)
-- `insecure`: true bij een zelfondertekend certificaat
-- `name`: optioneel: naam van de eerste feed, als er meer dan één is (standaard: agenda)
-- `feeds`: optioneel: extra feeds, één per regel of als lijst, elk als naam = url (bv. Sonarr = https://sonarr.../Sonarr.ics?apikey=...)
+- `url`: https://agenda.example.com/ics (also webcal:// or with ?token=... in the url)
+- `days`: how many days ahead (14 by default)
+- `refresh`: how often to fetch the feed again, in minutes (15 by default)
+- `tz`: time zone for appointments without a time zone (Europe/Brussels by default)
+- `insecure`: true for a self-signed certificate
+- `name`: optional: name of the first feed, if there is more than one (default: calendar)
+- `feeds`: optional: extra feeds, one per line or as a list, each as name = url (e.g. Sonarr = https://sonarr.../Sonarr.ics?apikey=...)
 
-Sleutels:
+Keys:
 
-- `token`: optioneel: Bearer-token
-- `username`: optioneel: basic auth
-- `password`: optioneel: basic auth
+- `token`: optional: Bearer token
+- `username`: optional: basic auth
+- `password`: optional: basic auth
 
 
 ## transmission
 
-**Transmission.** Transmission (ronde 2 nr. 6): snelheid, actieve torrents en de lijst, via de RPC van Transmission.
+**Transmission.** Transmission: speed, active torrents and the list, via the RPC of Transmission.
 
-Instellingen:
+Settings:
 
-- `url`: http://192.168.40.50:9091
-- `rpc_path`: /transmission/rpc (alleen als je het veranderde)
+- `url`: http://192.0.2.50:9091
+- `rpc_path`: /transmission/rpc (only if you changed it)
 
-Sleutels:
+Keys:
 
-- `username`: gebruiker (alleen met rpc-authentication-required)
-- `password`: wachtwoord
+- `username`: user (only with rpc-authentication-required)
+- `password`: password
 
 
 ## authentik
 
-**Authentik.** Authentik: de login voor de apps (SSO), via zijn API v3 met een API-token. Wat de tegel en het mini
-dashboard tonen (logins, outposts, certificaten, applicaties, taken, beheerders) en welke rechten het token daarvoor
-nodig heeft: [Authentik](authentik.md#welke-rechten-het-token-nodig-heeft).
+**Authentik.** Authentik: the login for your apps (SSO), via its API v3 with an API token. What the tile and the mini
+dashboard show (logins, outposts, certificates, applications, tasks, administrators) and which permissions the token
+needs for that: [Authentik](https://github.com/jbogaert-labs/homepage/blob/main/docs/authentik.md#welke-rechten-het-token-nodig-heeft)
+(in Dutch).
 
-Instellingen:
+Settings:
 
-- `url`: https://auth.example.com (het adres van Authentik, zonder /api; of rechtstreeks http://<IP>:9000)
-- `insecure`: true bij https met een zelfondertekend certificaat (bv. https://<IP>:9443)
-- `failed_err`: rood vanaf zoveel mislukte logins in 24 uur (standaard 25; een mogelijke aanval)
-- `token_identifier`: de Identifier van het API-token in Authentik (voor Tokenverval; leeg = het enige API-token dat dit account ziet)
+- `url`: https://auth.example.com (the address of Authentik, without /api; or directly http://<IP>:9000)
+- `insecure`: true for https with a self-signed certificate (e.g. https://<IP>:9443)
+- `failed_err`: red from this many failed logins in 24 hours (default 25; a possible attack)
+- `token_identifier`: the Identifier of the API token in Authentik (for token expiry; empty = the only API token this account sees)
 
-Sleutels:
+Keys:
 
-- `token`: API-token (Authentik: Directory → Tokens and App passwords → Create, soort API Token)
+- `token`: API token (Authentik: Directory → Tokens and App passwords → Create, type API Token)
 
 
 ## rest
 
-**Eigen API.** Eigen API (REST) uit API-beheer: adres, aanmelding en sleutels op de API, de rest zijn eigen calls.
+**Custom API.** Custom API (REST) from API management: address, authentication and keys on the API, the rest are your own calls.
 
-Instellingen:
+Settings:
 
-- `auth`: {"type": "header", "name": "X-Api-Key"} (none, bearer, header, query of basic)
-- `headers`: {"Accept": "application/json"} (niet geheim)
+- `auth`: {"type": "header", "name": "X-Api-Key"} (none, bearer, header, query or basic)
+- `headers`: {"Accept": "application/json"} (not secret)
 
-Sleutels:
+Keys:
 
-- `token`: API-sleutel of token
-- `username`: bij basic
-- `password`: bij basic
+- `token`: API key or token
+- `username`: for basic
+- `password`: for basic
 
 
 ## json
 
-**Eigen JSON-API.** Eigen JSON-API: kies zelf welke velden op de tegel komen.
+**Custom JSON API.** Custom JSON API: choose which fields appear on the tile.
 
-Instellingen:
+Settings:
 
-- `url`: https://api.voorbeeld.be/status
+- `url`: https://api.example.com/status
 - `fields`: [{"label": "temp", "path": "sensors.0.value", "suffix": " °C"}] (format: number, percent, bytes)
-- `headers`: {"Accept": "application/json"} (niet geheim)
+- `headers`: {"Accept": "application/json"} (not secret)
 
-Sleutels:
+Keys:
 
-- `token`: optioneel: Bearer-token
-- `username`: optioneel: basic auth
-- `password`: optioneel: basic auth
+- `token`: optional: Bearer token
+- `username`: optional: basic auth
+- `password`: optional: basic auth
 
 
 ## customapi
 
-**Custom API (homepage.dev).** Eigen JSON-API: kies zelf welke velden op de tegel komen.
+**Custom API (homepage.dev).** Custom JSON API: choose which fields appear on the tile.
 
-Instellingen:
+Settings:
 
-- `url`: https://api.voorbeeld.be/status
+- `url`: https://api.example.com/status
 - `fields`: [{"label": "temp", "path": "sensors.0.value", "suffix": " °C"}] (format: number, percent, bytes)
-- `headers`: {"Accept": "application/json"} (niet geheim)
+- `headers`: {"Accept": "application/json"} (not secret)
 
-Sleutels:
+Keys:
 
-- `token`: optioneel: Bearer-token
-- `username`: optioneel: basic auth
-- `password`: optioneel: basic auth
+- `token`: optional: Bearer token
+- `username`: optional: basic auth
+- `password`: optional: basic auth

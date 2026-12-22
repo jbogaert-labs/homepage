@@ -16,6 +16,7 @@ export const CHANGELOG = [
       'Een verse installatie toont geen valse waarschuwingen meer over het noodplan of een ontbrekende back-up. Een API die weigert (HTTP 403) zegt nu zelf waarom.',
       'Eerste account: kies je taal, en zie waar de setup-code staat. Bij 2FA staat hoe je zonder gsm weer binnen raakt.',
       'Gsm: brede tabellen schuiven zijwaarts, het auditlog breekt niet meer per letter, de uren van het cronschema lopen niet meer door elkaar en grote vensters tonen hun naam.',
+      'De gidsen Checks, Integraties, Meldingen en Statuspagina staan nu ook in het Engels op de docs-site. ntfy-meldingen beginnen met "LabBeacon:".',
     ],
   },
   {

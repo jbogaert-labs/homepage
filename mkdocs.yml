@@ -18,15 +18,11 @@ exclude_docs: |
   authentik.md
   backups.md
   beveiliging.md
-  checks.md
   cloudapps.md
   clusterforge.md
   handleiding.md
   importeren.md
-  integraties.md
-  meldingen.md
   overstap-kuma.md
-  statuspagina.md
   zoeken.md
   assets/screenshots/demo.gif
 
@@ -63,6 +59,10 @@ plugins:
             Backup: Back-up
             Updating: Bijwerken
             Security: Beveiliging
+            Guides: Gidsen
+            Integrations: Integraties
+            Notifications: Meldingen
+            Status page: Statuspagina
 
 markdown_extensions:
   - admonition
@@ -82,6 +82,11 @@ nav:
   - Backup: backup.md
   - Updating: updating.md
   - Security: security.md
+  - Guides:
+      - Checks: checks.md
+      - Integrations: integraties.md
+      - Notifications: meldingen.md
+      - Status page: statuspagina.md
   - FAQ: faq.md
 
 extra:

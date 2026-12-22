@@ -11,6 +11,7 @@ export const CHANGELOG_EN = {
       'A fresh installation no longer shows false warnings about the emergency plan or a missing backup. An API that refuses (HTTP 403) now says why.',
       'First account: choose your language, and see where the setup code is. The 2FA step says how to get back in without your phone.',
       'Phone: wide tables scroll sideways, the audit log no longer breaks letter by letter, the cron schedule hours no longer overlap and large windows show their name.',
+      'The guides Checks, Integrations, Notifications and Status page are now also in English on the docs site. ntfy messages start with "LabBeacon:".',
     ],
   },
   299: {

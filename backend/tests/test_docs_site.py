@@ -12,8 +12,13 @@ def _cfg() -> dict:
     return yaml.safe_load((ROOT / "mkdocs.yml").read_text())
 
 
-def _nav() -> list[str]:
-    return [next(iter(item.values())) for item in _cfg()["nav"]]
+def _nav(items=None) -> list[str]:
+    """Alle pagina's in het menu, ook die in een sectie (Guides)."""
+    out = []
+    for item in _cfg()["nav"] if items is None else items:
+        value = next(iter(item.values()))
+        out += _nav(value) if isinstance(value, list) else [value]
+    return out
 
 
 def test_elke_pagina_in_beide_talen():

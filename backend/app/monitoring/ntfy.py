@@ -236,7 +236,7 @@ def _prio(n) -> int:
 
 
 def _title(title: str) -> str:
-    return title if title.lower().startswith("homepage") else f"Homepage: {title}"
+    return title if title.lower().startswith(("labbeacon", "homepage")) else f"LabBeacon: {title}"
 
 
 def _footer(pid: str, extra: str = "") -> str:
@@ -352,7 +352,7 @@ async def _send_now(db: AsyncSession, client: httpx.AsyncClient, cfg: dict, st: 
     if not error and rest:
         worst = max((n.level for n, _ in rest), key=lambda lv: LEVELS.get(lv, -1))
         lines = "\n".join(f"{ICON.get(n.level, '•')} {t} ({problem_id(n)})" for n, (t, _, _) in rest[-10:])
-        error = await publish(client, cfg, f"Homepage: {len(rest)} meldingen meer", lines,
+        error = await publish(client, cfg, f"LabBeacon: {len(rest)} meldingen meer", lines,
                               priority=PRIO.get(worst, 2), tags=[*TAGS.get(worst, []), "homepage"],
                               click=_click(cfg))
         if not error:
@@ -422,7 +422,7 @@ def digest(rows: list, niveau: str, since: datetime | None, cfg: dict | None = N
     only_ok = [g for g in items if not g["worst"]]
     when = f"sinds {_dhm(since)}" if since else "de voorbije dag"
     if not items:
-        return ("Homepage: rustige dag", f"Geen eigen meldingen {when}.", 1, ["sunny"])
+        return ("LabBeacon: rustige dag", f"Geen eigen meldingen {when}.", 1, ["sunny"])
     parts = []
     if open_err:
         parts.append(f"{len(open_err)} probleem{'en' if len(open_err) > 1 else ''} nog open")
@@ -451,7 +451,7 @@ def digest(rows: list, niveau: str, since: datetime | None, cfg: dict | None = N
         lines.append(f"… en {len(ordered) - DIGEST_LINES} meer in het meldingencentrum.")
     tags = ["rotating_light"] if open_err else ["warning"] if open_warn else ["white_check_mark"]
     # Een overzicht is info (2): wat dringend is, kwam al meteen.
-    return ("Homepage: dagoverzicht", "\n".join(lines), 2, tags)
+    return ("LabBeacon: dagoverzicht", "\n".join(lines), 2, tags)
 
 
 def digest_due(cfg: dict, now: datetime) -> bool:
