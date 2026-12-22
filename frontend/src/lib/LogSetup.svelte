@@ -82,5 +82,5 @@
   pre { max-height: 260px; overflow: auto; font-size: 11.5px; background: rgba(0, 0, 0, .35); padding: 10px; border-radius: 8px; color: var(--text); white-space: pre-wrap }
   pre.bad { border: 1px solid var(--err) }
   pre.man { max-height: 160px }
-  code { color: #d6e6ff }
+  p :global(code) { color: #d6e6ff }
 </style>

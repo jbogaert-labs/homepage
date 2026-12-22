@@ -104,7 +104,9 @@ find "$BK" -maxdepth 1 -name 'config-voor-zelfupdate-*.tar.gz' | sort -r | tail 
 
 # 2. De release ophalen, alleen van de eigen origin.
 status bezig ophalen "Versie $TAG ophalen."
-if ! git -C "$APP_DIR" fetch -q origin "refs/tags/$TAG:refs/tags/$TAG"; then
+# "+": een lokale tag met dezelfde naam en een andere commit (bv. een tag die de uitgever opnieuw zette) liet de fetch
+# anders mislukken (bugaudit 22/12). Wat de origin nu zegt, telt; de handtekening hieronder kijkt het na.
+if ! git -C "$APP_DIR" fetch -q origin "+refs/tags/$TAG:refs/tags/$TAG"; then
   status mislukt ophalen "Versie $TAG niet gevonden op $(git -C "$APP_DIR" remote get-url origin 2>/dev/null || echo origin). Er is niets veranderd."
   exit 1
 fi

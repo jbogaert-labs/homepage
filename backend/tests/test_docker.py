@@ -104,3 +104,26 @@ def test_ghcr_workflow():
     assert "semver" not in meta["with"]["tags"] and "latest" not in meta["with"]["tags"]
     push = next(s for s in stappen if s.get("uses", "").startswith("docker/build-push-action"))
     assert push["with"]["push"] is True
+
+
+def test_web_zoekt_de_api_telkens_opnieuw_op(tmp_path):
+    """Bug audit (suspicion confirmed by reading): nginx in the web container resolved "api" once at start; after a
+    restart of only the api container it kept the old address (502). Now it resolves through Docker's DNS each time."""
+    import shutil
+    import subprocess
+
+    from .test_nginx_cf import NGINX, render
+
+    web = (ROOT / "deploy" / "docker" / "web-entrypoint.sh").read_text()
+    prog = re.search(r"awk -v r=\S+ -v u=\S+ '\n(.*?)\n    '", web, re.S).group(1)
+    conf = render(tmp_path, 18081, 18001)
+    site = tmp_path / "homepage.conf"
+    site.write_text(site.read_text().replace("127.0.0.1:18001", "api:18001"))
+    out = subprocess.run(["awk", "-v", "r=127.0.0.11", "-v", "u=api:18001", prog, str(site)], capture_output=True,
+                         text=True, check=True).stdout
+    assert "proxy_pass http://api:18001" not in out and "resolver 127.0.0.11 valid=10s ipv6=off;" in out
+    assert out.count("proxy_pass http://$homepage_api") == 5 and "set $homepage_api api:18001;" in out
+    if NGINX and shutil.which(NGINX):
+        site.write_text(out)
+        r = subprocess.run([NGINX, "-t", "-p", str(tmp_path), "-c", str(conf)], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr

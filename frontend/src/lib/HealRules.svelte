@@ -171,8 +171,8 @@
   .rule { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 6px 8px; border-radius: 9px; background: var(--fill); margin-bottom: 4px; font-size: 12.5px }
   .rule.off { opacity: .55 }
   .what { flex: 1; min-width: 200px }
-  .what b { font-weight: 500; color: var(--text-h) }
-  .what small, .m { color: var(--muted); font-size: 11.5px }
+  .what :global(b) { font-weight: 500; color: var(--text-h) }
+  .what :global(small), .m { color: var(--muted); font-size: 11.5px }
   .tag { margin-right: 4px; font-size: 10.5px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--mid); color: var(--mid) }
   .res { flex-basis: 100%; color: var(--muted); font-size: 11.5px }
   .btns { display: flex; flex-wrap: wrap; gap: 4px }

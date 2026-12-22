@@ -3556,5 +3556,9 @@
  "geen hartslag te lezen: {0}": "no heartbeat to read: {0}",
  "back-up van de database mislukt (code {0}): {1}": "database backup failed (code {0}): {1}",
  "back-up van de database duurde langer dan {0} minuten": "database backup took longer than {0} minutes",
- "doorverwijzing naar een adres dat niet mag": "redirect to an address that is not allowed"
+ "doorverwijzing naar een adres dat niet mag": "redirect to an address that is not allowed",
+ "Alle nodes van cluster {name} draaien weer dezelfde Proxmox-release; alleen het patchniveau verschilt nog": "All nodes of cluster {name} run the same Proxmox release again; only the patch level still differs",
+ "niet na te gaan of CT {0} verhuisde: {1}": "cannot tell whether CT {0} moved: {1}",
+ "niet na te gaan of CT {0} verhuisde": "cannot tell whether CT {0} moved",
+ "CT {0} staat nu op {1}: ruim de snapshot daar op": "CT {0} is now on {1}: clean up the snapshot there"
 }

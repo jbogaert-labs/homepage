@@ -97,7 +97,7 @@
 <style>
   .top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px }
   .sum { font-size: 13px }
-  .sum b { font-size: 17px; color: var(--text-h); font-weight: 500 }
+  .sum :global(b) { font-size: 17px; color: var(--text-h); font-weight: 500 }
   .q { flex: 1; min-width: 180px }
   .w { color: var(--mid) }
   .e { color: var(--err) }

@@ -31,7 +31,7 @@ from . import icoonraden, plugins
 from .db import ensure_state
 from .deps import notify
 from .integrations import IntegrationError, build
-from .integrations.base import cell
+from .integrations.base import Forbidden, cell
 from .integrations.clusterforge import ClusterForge
 from .layout import record_revision
 from .models import Group, Page, Service
@@ -366,7 +366,14 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         return done({"error": str(e)[:300]})
     # Ronde 13 nr. 3: het beveiligingsoverzicht, voor Aandacht. Een token voor enkele clusters ziet het niet: dan weg.
     prev_soc = value.get("soc")
-    value["soc"] = soc_state(await integ.soc_or_none(), integ)
+    try:
+        value["soc"] = soc_state(await integ.soc(), integ)
+    except Forbidden:
+        value["soc"] = None
+    except IntegrationError:
+        # Bugaudit 22/12: even niet op te halen. De vorige stand houden: anders gold de volgende ronde dezelfde
+        # kritieke stand als nieuw, met nog eens een melding op de gsm.
+        value["soc"] = prev_soc
     soc_notify(db, prev_soc, value["soc"], value.get("service_id"))
 
     groups_want, tiles_want = _desired(integ, clusters, nodes, await plugins.enabled(db, "autoicoon"))

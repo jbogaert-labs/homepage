@@ -68,6 +68,8 @@ class FakeCF:
                 "updates_security": sum(c["updates_security"] for c in cl), "crowdsec_bans": 7, "crowdsec_alerts_24h": 2,
                 "clusters": cl})
         if p == "/soc":
+            if getattr(self, "soc_fail", False):
+                return httpx.Response(503, json={"code": "unavailable", "message": "even niet"})
             if tok == SCOPED:
                 return httpx.Response(403, json={"code": "forbidden", "message": "maak er een token voor alle clusters voor"})
             return httpx.Response(200, json=self.soc)

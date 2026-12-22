@@ -158,7 +158,7 @@
   .ln { width: 28px; height: 1px; background: var(--line-2); flex: none }
   .impact { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 12px; margin-bottom: 10px; border-radius: 10px;
             border: 1px solid rgba(255, 110, 110, .4); background: rgba(255, 110, 110, .06); font-size: 13px }
-  .impact b { color: var(--err); font-weight: 500 }
+  .impact :global(b) { color: var(--err); font-weight: 500 }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 12px; position: relative }
   .node { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; background: var(--fill); min-width: 0 }
   .node.loose { margin-top: 12px }

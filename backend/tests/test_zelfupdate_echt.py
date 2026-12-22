@@ -217,3 +217,12 @@ def test_aanvraag_tijdens_een_lopende_update_blijft_liggen(tmp_path):
         assert (inbox / "aanvraag").read_text() == "tag=v0.9.1\nid=abc\n"
     finally:
         holder.kill()
+
+
+def test_lokale_tag_met_andere_commit(omgeving, tmp_path):
+    """Bug audit (suspicion confirmed): a local tag with the same name and another commit made the fetch fail."""
+    app = tmp_path / "app"
+    _git("tag", "-f", "v0.9.1", "v0.9.0", cwd=app)
+    r, st, head = omgeving["run"]("v0.9.1")
+    assert r.returncode == 0 and st["toestand"] == "klaar", r.stdout + r.stderr
+    assert head != omgeving["prev"]

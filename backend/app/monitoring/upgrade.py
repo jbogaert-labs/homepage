@@ -15,6 +15,7 @@ opruimen zou doen, zonder het te doen. Ze bouwen hun commando's en calls met dez
 """
 
 import asyncio
+import json
 import ipaddress
 import logging
 import re
@@ -454,13 +455,14 @@ async def _px_service(db: AsyncSession, http: HttpClients, snap: dict):
 
 
 async def _px_node(px, snap: dict) -> None:
-    """Zet de node van de VM of CT in snap (GET /cluster/resources), als die er nog niet in staat."""
+    """Zet de node waar de VM of CT nu staat in snap (GET /cluster/resources). Bugaudit 22/12: altijd opnieuw
+    opzoeken; na een migratie of HA-failover staat hij niet meer op de node van de snapshot (zoals zelfherstel)."""
+    for r in await px.resources():
+        if r.get("vmid") == snap["vmid"] and r.get("type") == snap["type"] and r.get("node"):
+            snap["node"] = r.get("node")
+            return
     if not snap.get("node"):
-        for r in await px.resources():
-            if r.get("vmid") == snap["vmid"] and r.get("type") == snap["type"]:
-                snap["node"] = r.get("node")
-        if not snap.get("node"):
-            raise GuestGone(f"{snap['type']} {snap['vmid']} niet gevonden in Proxmox")
+        raise GuestGone(f"{snap['type']} {snap['vmid']} niet gevonden in Proxmox")
 
 
 async def _px_guest(db: AsyncSession, http: HttpClients, snap: dict):
@@ -782,6 +784,22 @@ async def _pct_state(conn, login: Login, snap: dict) -> tuple[bool, bool]:
     return f"parent: {snap['name']}" in lines, "status: running" in lines
 
 
+async def _pct_elsewhere(conn, login: Login, snap: dict) -> str | None:
+    """Op welke andere node van het cluster de CT nu staat (pvesh), of None als hij nergens meer staat."""
+    rc, out, err = await run(conn, "pvesh get /cluster/resources --type vm --output-format json", login,
+                             timeout=CONFIRM_TIMEOUT)
+    if rc != 0:
+        raise SshFail(f"niet na te gaan of CT {snap['vmid']} verhuisde: {(err or out).strip()[-200:]}")
+    try:
+        rows = json.loads(out)
+    except ValueError as e:
+        raise SshFail(f"niet na te gaan of CT {snap['vmid']} verhuisde") from e
+    for r in rows if isinstance(rows, list) else []:
+        if isinstance(r, dict) and r.get("vmid") == int(snap["vmid"]) and r.get("type") == "lxc":
+            return str(r.get("node") or "?")
+    return None
+
+
 async def _pct_removed(conn, login: Login, snap: dict) -> None:
     rc, out, err = await run(conn, f"pct listsnapshot {int(snap['vmid'])}", login, timeout=CONFIRM_TIMEOUT)
     if rc != 0:
@@ -854,8 +872,12 @@ async def cleanup_snapshots(maker: async_sessionmaker, http: HttpClients) -> int
                     rc, out, err = await run(conn, c["cmd"], login, timeout=SNAP_TIMEOUT)
                     if rc != 0 and "does not exist" not in (out + err):
                         raise SshFail((err or out).strip()[-200:])
-                    # De container zelf weg (geen configuratie meer): dan zijn zijn snapshots dat ook.
-                    if not (rc != 0 and "Configuration file" in (out + err)):
+                    # De container zelf weg (geen configuratie meer): dan zijn zijn snapshots dat ook. Tenzij hij
+                    # naar een andere node verhuisde (bugaudit 22/12): dan staat de snapshot daar nog.
+                    if rc != 0 and "Configuration file" in (out + err):
+                        if where := await _pct_elsewhere(conn, login, snap):
+                            raise SshFail(f"CT {snap['vmid']} staat nu op {where}: ruim de snapshot daar op")
+                    else:
                         await _pct_removed(conn, login, snap)
             else:
                 async with maker() as db:

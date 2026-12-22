@@ -534,3 +534,25 @@ def test_nachtelijk_uur_ook_in_de_nacht_naar_het_zomeruur():
     assert upgrade.auto_hour(2, gap.astimezone(timezone.utc).astimezone(tz))
     assert upgrade.auto_hour(3, datetime(2026, 10, 5, 3, 1, tzinfo=tz))
     assert not upgrade.auto_hour(3, datetime(2026, 10, 5, 5, 0, tzinfo=tz))
+
+
+async def test_snapshot_volgt_de_vm_na_een_migratie(monkeypatch):
+    """Bug audit (suspicion confirmed by reading): rollback and cleanup look up the current node of the VM or CT."""
+    class Px:
+        async def resources(self):
+            return [{"vmid": 100, "type": "qemu", "node": "pve2"}]
+
+    snap = {"vmid": 100, "type": "qemu", "node": "pve1"}
+    await upgrade._px_node(Px(), snap)
+    assert snap["node"] == "pve2"
+    gone = {"vmid": 101, "type": "qemu", "node": "pve1"}
+    await upgrade._px_node(Px(), gone)
+    assert gone["node"] == "pve1"  # not listed: keep what we know
+
+    async def pvesh(conn, cmd, login, timeout=None):
+        assert cmd.startswith("pvesh get /cluster/resources")
+        return 0, '[{"vmid": 105, "type": "lxc", "node": "pve3"}]', ""
+
+    monkeypatch.setattr(upgrade, "run", pvesh)
+    assert await upgrade._pct_elsewhere(None, None, {"vmid": 105}) == "pve3"
+    assert await upgrade._pct_elsewhere(None, None, {"vmid": 106}) is None

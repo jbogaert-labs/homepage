@@ -594,6 +594,26 @@ async def test_soc_melding_bij_wijziging(authed, cfn):
     await agen.aclose()
 
 
+async def test_soc_even_onbereikbaar_meldt_niet_opnieuw(authed, cfn):
+    """Bug audit (suspicion confirmed): a failed fetch of the SOC overview kept no state, so the same critical level
+    was notified again (on the phone too) at the next successful round."""
+    fake, http = cfn
+    g = await _group(authed)
+    src = await _tile(authed, g, await _api(authed))
+    await authed.put("/api/clusterforge/beheer", json={"service_id": src})
+    agen, db = await _db()
+    fake.soc.update(level="kritiek", level_label="Kritiek", reason="ban-lijst vol")
+    await cfs.sync(db, http)
+    fake.soc_fail = True
+    await cfs.sync(db, http)
+    fake.soc_fail = False
+    await cfs.sync(db, http)
+    await db.commit()
+    q = select(Notification).where(Notification.source == "clusterforge", Notification.title.like("%beveiliging%"))
+    assert [n.title for n in (await db.execute(q)).scalars()] == ["ClusterForge: beveiliging Kritiek"]
+    await agen.aclose()
+
+
 async def test_onbeschermde_nodes_in_aandacht(authed, cfn):
     """Ronde 15 nr. 6: nodes zonder bescherming (SOC: nodes_unprotected) staan in Aandacht."""
     from datetime import datetime, timezone

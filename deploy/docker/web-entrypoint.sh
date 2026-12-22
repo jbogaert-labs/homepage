@@ -30,3 +30,15 @@ else
 fi
 sed "s#set_real_ip_from __NPM_IP__;#$REALIP#; s#http://127.0.0.1:8000#http://$UPSTREAM#g" "$D/nginx.conf" > /etc/nginx/conf.d/homepage.conf
 [ -e /proc/net/if_inet6 ] || sed -i '/listen \[::\]/d' /etc/nginx/conf.d/homepage.conf /etc/nginx/snippets/homepage-tls.conf
+# De API telkens opnieuw opzoeken via de DNS van Docker, niet één keer bij de start: krijgt de container api na een
+# herstart een ander adres, dan gaf nginx anders 502 tot ook web herstartte. Een vast IP-adres blijft zoals het is.
+case "$UPSTREAM" in
+  [0-9]*|\[*) ;;
+  *)
+    awk -v r="${HOMEPAGE_RESOLVER:-127.0.0.11}" -v u="$UPSTREAM" '
+      /^server \{/ { print; print "    resolver " r " valid=10s ipv6=off;"; print "    set $homepage_api " u ";"; next }
+      { gsub("proxy_pass http://" u, "proxy_pass http://$homepage_api"); print }
+    ' /etc/nginx/conf.d/homepage.conf > /etc/nginx/conf.d/homepage.conf.tmp
+    mv /etc/nginx/conf.d/homepage.conf.tmp /etc/nginx/conf.d/homepage.conf
+    ;;
+esac
