@@ -11,7 +11,7 @@ Yes, on an empty installation:
 
 ```bash
 docker compose exec api python -m app.demo --target http://api:8000/api/ping          # Docker
-cd /opt/homepage/backend && sudo -u homepage ../.venv/bin/python -m app.demo          # Debian
+homepage-beheer demo                                                                   # Debian (as root)
 ```
 
 Two pages with made-up services, a week of check history and one tile that is down. Delete the pages when you are done.

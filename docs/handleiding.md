@@ -947,7 +947,8 @@ buitensluit: [docs/authentik.md](authentik.md).
   in plaats van de code kan ook. Elke aanvraag en elke reset staat in het auditlog),
   `homepage-beheer 2fa-reset`
   (2FA-app kwijt: 2FA uit en alle sessies weg, daarna inloggen met je wachtwoord en een nieuwe QR-code scannen),
-  `homepage-beheer wachtwoord` (nieuw wachtwoord), `homepage-beheer fabrieksreset` (zoals hierboven, vraagt `WIS
+  `homepage-beheer wachtwoord` (nieuw wachtwoord), `homepage-beheer demo` (demodata op een leeg dashboard, dezelfde
+  opties als `python -m app.demo`), `homepage-beheer fabrieksreset` (zoals hierboven, vraagt `WIS
   ALLES`, toont de setup-code en herstart API en worker) en `homepage-beheer gebruikers`. Het neemt gebruiker,
   instellingen en Python over van de dienst van de API. Op een node van een homepage-cluster van ClusterForge staat
   het niet in `/usr/local/sbin`: start het uit de code, `bash <map van de homepage>/deploy/beheer.sh 2fa-reset`
