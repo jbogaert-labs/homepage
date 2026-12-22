@@ -17,7 +17,7 @@ import random
 import sys
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from .db import get_maker
 from .health import probe
@@ -27,6 +27,8 @@ from .monitoring import rollup
 from .schemas import clean_check
 
 DEFAULT_TARGET = "http://127.0.0.1:8000/api/ping"
+# AppState-rijen die _extras schrijft.
+EXTRA_KEYS = (health_scan.STATE_KEY, "sec:cveradar")
 # Een adres dat nooit antwoordt (TEST-NET-1, RFC 5737): de tegel die down is.
 DOWN_TARGET = "http://192.0.2.10:8080/"
 
@@ -143,6 +145,9 @@ async def seed(target: str = DEFAULT_TARGET, force: bool = False, days: int = 7,
                   note="Container restarted after an update; fixed by itself."),
             Event(ts=now - timedelta(days=2), kind="storing", level="err", title="Old NAS down", service_id=nas.id),
         ])
+        # De worker maakt sec:cveradar (en na een scan 'health') zelf aan in zijn eerste minuut: vervangen, niet
+        # nog eens toevoegen, anders crasht de demo op elke verse installatie (UniqueViolation op app_state).
+        await db.execute(delete(AppState).where(AppState.key.in_(EXTRA_KEYS)))
         _extras(db, now, by_name)
         await db.commit()
         return {"pages": len(DEMO), "services": len(services), "checks": len(services) * n}

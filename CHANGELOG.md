@@ -14,6 +14,11 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+### Fixed
+- Demo data: `python -m app.demo` no longer crashes on a fresh installation once the worker has run its first
+  minute. On the Debian install, `homepage-beheer demo` now runs it with the service's settings (the FAQ used `sudo`,
+  which a minimal Debian container does not have).
+
 ## [0.12.0] - 2026-12-21
 
 Upgrade notes: with sign-in switched off (*home without login* or *everywhere without login*), a device without a real

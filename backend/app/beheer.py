@@ -219,6 +219,11 @@ async def fabrieksreset(ja: bool) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["demo"]:
+        # Dezelfde opties als python -m app.demo, maar met de instellingen van de dienst (beheer.sh laadt ze).
+        from . import demo
+        return demo.main(argv[1:])
     p = argparse.ArgumentParser(prog="homepage-beheer", description=tr("Beheer van het dashboard in de container."))
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("gebruikers", help=tr("de accounts en of 2FA aan staat"))
@@ -233,6 +238,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("naam", nargs="?")
     s = sub.add_parser("fabrieksreset", help=tr("alles wissen, terug naar de eerste start"))
     s.add_argument("--ja", action="store_true", help=tr("niet om WIS ALLES vragen"))
+    sub.add_parser("demo", help=tr("demodata op een leeg dashboard (--help voor de opties)"))
     a = p.parse_args(argv)
     if a.cmd == "gebruikers":
         return asyncio.run(gebruikers())

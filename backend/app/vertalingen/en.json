@@ -258,6 +258,7 @@
  "een nieuw wachtwoord instellen": "set a new password",
  "alles wissen, terug naar de eerste start": "erase everything, back to the first start",
  "niet om WIS ALLES vragen": "don't ask for WIS ALLES",
+ "demodata op een leeg dashboard (--help voor de opties)": "demo data on an empty dashboard (--help for the options)",
  "Dit bestandenvenster is verlopen (30 minuten niet gebruikt, of de API herstartte): open het opnieuw": "This file window has expired (30 minutes unused, or the API restarted): open it again",
  "Ongeldig pad: begin bij / (bv. /etc)": "Invalid path: start at / (e.g. /etc)",
  "Ongeldige naam: {0}": "Invalid name: {0}",

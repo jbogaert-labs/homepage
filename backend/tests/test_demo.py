@@ -37,6 +37,26 @@ async def test_demo_vult_het_dashboard(authed):
         await demo.seed(days=1, step_min=30, maker=_maker)
 
 
+async def test_demo_na_de_eerste_minuut_van_de_worker(authed):
+    """De worker maakt sec:cveradar zelf aan; de demo mag daarna niet crashen (UniqueViolation)."""
+    from app.models import AppState
+    async with _maker() as db:
+        db.add(AppState(key="sec:cveradar", value={"ts": None, "data": {"rijen": []}}))
+        db.add(AppState(key="health", value={"hosts": []}))
+        await db.commit()
+    await demo.seed(days=1, step_min=60, maker=_maker)
+    radar = (await authed.get("/api/cveradar")).json()
+    assert radar["data"]["rijen"][0]["cve"] == "CVE-2099-0001"
+
+
+def test_beheer_demo_geeft_door(monkeypatch):
+    from app import beheer
+    gezien = []
+    monkeypatch.setattr(demo, "main", lambda argv: gezien.append(argv) or 0)
+    assert beheer.main(["demo", "--days", "2"]) == 0
+    assert gezien == [["--days", "2"]]
+
+
 def test_demo_zonder_echte_adressen():
     tekst = str(demo.DEMO) + demo.DOWN_TARGET
     hosts = re.findall(r"https?://([^/:'\"]+)", tekst)

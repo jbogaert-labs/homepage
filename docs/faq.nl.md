@@ -11,7 +11,7 @@ Ja, op een lege installatie:
 
 ```bash
 docker compose exec api python -m app.demo --target http://api:8000/api/ping          # Docker
-cd /opt/homepage/backend && sudo -u homepage ../.venv/bin/python -m app.demo          # Debian
+homepage-beheer demo                                                                   # Debian (als root)
 ```
 
 Twee pagina's met verzonnen diensten, een week checks en één tegel die down is. Verwijder de pagina's als je klaar
