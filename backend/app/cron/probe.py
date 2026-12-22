@@ -10,6 +10,7 @@ parse() maakt daar jobs en runs van; links.py zoekt daarna waar elke job aan kom
 import base64
 import hashlib
 import json
+import logging
 import re
 import shlex
 from datetime import datetime, timezone
@@ -17,6 +18,7 @@ from datetime import datetime, timezone
 from . import links
 from .schedule import BadSchedule, parse_calendar, parse_cron, parse_duration
 
+log = logging.getLogger("homepage.cron")
 WRAPPER = "/usr/local/bin/hp-cron"
 LOG_HOURS = 26
 
@@ -142,6 +144,58 @@ def _blocks(text: str) -> list[tuple[str, str, list[str]]]:
     return out
 
 
+# --- Waarden van een machine -------------------------------------------------------
+# Een machine kan om het even wat afdrukken. Wat geen bruikbaar getal, tijdstip of JSON is, telt als "niet gezegd":
+# één kapotte regel mag de scan van de andere taken en machines niet tegenhouden.
+
+INT_MAX = 2**31 - 1  # INTEGER in PostgreSQL
+_TS_MAX = 4102444800  # 2100
+ERRORS = (ValueError, TypeError, OverflowError, OSError, AttributeError, KeyError, IndexError, RecursionError)
+_UNSTORABLE = re.compile("[\x00\ud800-\udfff]")  # NUL en losse surrogaten kan PostgreSQL niet bewaren
+
+
+def _int(v, lo: int = -INT_MAX - 1, hi: int = INT_MAX) -> int | None:
+    try:
+        n = int(v)
+    except (ValueError, TypeError, OverflowError):
+        return None
+    return n if lo <= n <= hi else None
+
+
+def _when(v) -> datetime | None:
+    """Unix-tijd (getal of tekst) → datetime, of None als dat geen tijdstip tussen 1970 en 2100 is."""
+    try:
+        n = float(v)
+    except (ValueError, TypeError, OverflowError):
+        return None
+    return datetime.fromtimestamp(n, timezone.utc) if 0 < n < _TS_MAX else None
+
+
+def _storable(o):
+    """Tekst zonder tekens die de database weigert, ook diep in een lijst of dict."""
+    if isinstance(o, str):
+        return _UNSTORABLE.sub("\ufffd", o)
+    if isinstance(o, dict):
+        return {_storable(k): _storable(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return type(o)(_storable(v) for v in o)
+    return o
+
+
+def _each(items, what: str, fn) -> list:
+    """fn op elk item; een item waar fn op vastloopt, valt weg (met een regel in de log)."""
+    out = []
+    for item in items:
+        try:
+            r = fn(item)
+        except ERRORS as e:
+            log.warning("cronscan: %s overgeslagen (%s)", what, type(e).__name__)
+            continue
+        if r is not None:
+            out.append(r)
+    return out
+
+
 def h(*parts: str) -> str:
     return hashlib.sha1("\x1f".join(parts).encode(), usedforsecurity=False).hexdigest()[:16]
 
@@ -201,7 +255,10 @@ def _cron_name(command: str) -> str:
     segs = [x for x in re.split(r"\s*(?:&&|\|\||;)\s*", c) if x.strip()]
     c = next((x for x in segs if not _SKIP_SEG.match(x.strip())), segs[-1] if segs else c)
     c = re.sub(r"\s*(\d?>>?|<|\|).*$", "", c).strip()
-    words = shlex.split(c, posix=True) if c.count("'") % 2 == 0 and c.count('"') % 2 == 0 else c.split()
+    try:
+        words = shlex.split(c, posix=True)
+    except ValueError:  # een los aanhalingsteken, of een backslash op het einde
+        words = c.split()
     words = [w for w in words if not _ENV.match(w) and w not in ("sudo", "nice", "ionice", "timeout", "flock", "-n", "-c")]
     if not words:
         return c[:60]
@@ -220,7 +277,7 @@ def _sched_ok(kind: str, sched: str) -> tuple[str, str]:
     try:
         (parse_cron if kind == "cron" else parse_calendar)(sched)
         return kind, sched
-    except BadSchedule:
+    except (BadSchedule, ValueError, OverflowError):
         return "none", sched
 
 
@@ -230,8 +287,8 @@ def _ts(value: str | None) -> datetime | None:
     if not value or value in ("n/a", "0"):
         return None
     v = value.strip()
-    if v.startswith("@") and v[1:].replace(".", "").isdigit():
-        return datetime.fromtimestamp(float(v[1:]), timezone.utc)
+    if v.startswith("@"):
+        return _when(v[1:])
     # Oudere systemd zonder --timestamp=unix: "Sat 2026-10-04 03:00:00 CEST" → als lokale tijd lezen lukt niet
     # betrouwbaar zonder de afkorting; die waarde laten we weg.
     return None
@@ -248,7 +305,8 @@ def _calendar(prop: str) -> list[str]:
 
 def _monotonic(prop: str) -> float | None:
     m = re.search(r"On(?:UnitActive|UnitInactive|Boot|Startup)(?:USec|Sec)=([^;]+?)\s*;", prop or "")
-    return parse_duration(m.group(1)) if m else None
+    d = parse_duration(m.group(1)) if m else None
+    return d if d is not None and 1 <= d <= 10 * 366 * 86400 else None
 
 
 SYSTEM_TIMER = re.compile(r"^(apt-daily|e2scrub|fstrim|logrotate|man-db|systemd-|dpkg-db-backup|phpsessionclean|"
@@ -273,9 +331,16 @@ def _json(lines: list[str]):
     if not text:
         return None
     try:
-        return json.loads(text)
-    except ValueError:
+        # NaN en Infinity zijn geen JSON, en de database weigert ze.
+        return json.loads(text, parse_constant=lambda _: None)
+    except (ValueError, RecursionError):
         return None
+
+
+def _rows(lines: list[str]) -> list[dict]:
+    """Een lijst van objecten, zoals pvesh en proxmox-backup-manager ze geven; al de rest telt niet."""
+    data = _json(lines)
+    return [x for x in data if isinstance(x, dict)] if isinstance(data, list) else []
 
 
 def parse(text: str, tkey: str, host: bool = False) -> dict:  # noqa: C901
@@ -302,21 +367,20 @@ def parse(text: str, tkey: str, host: bool = False) -> dict:  # noqa: C901
                 meta["hostname"] = bits[0]
             if len(bits) > 1:
                 meta["tz"] = bits[1]
-            if len(bits) > 2 and bits[2].isdigit():
-                meta["now"] = int(bits[2])
+            if len(bits) > 2:
+                meta["now"] = _int(bits[2], 0, _TS_MAX)
         elif tag == "FILE":
             path = rest.strip()
             name = path.split("/")[-1]
             system_file = path.startswith("/etc/cron.d/") and name in SYSTEM_CROND
             if path == "/etc/anacrontab":
                 continue
-            for c in cron_lines("\n".join(body), with_user=True):
-                jobs.append(_cron_job(tkey, path, c, system_file))
+            jobs += _each(cron_lines("\n".join(body), with_user=True), "cronregel",
+                          lambda c, path=path, sf=system_file: _cron_job(tkey, path, c, sf))
         elif tag == "USER":
             user, _, path = rest.partition(" ")
-            for c in cron_lines("\n".join(body), with_user=False):
-                c["user"] = user
-                jobs.append(_cron_job(tkey, path.strip(), c, False))
+            jobs += _each(cron_lines("\n".join(body), with_user=False), "cronregel",
+                          lambda c, path=path, user=user: _cron_job(tkey, path.strip(), {**c, "user": user}, False))
         elif tag == "PERIODIC":
             d, _, names = rest.partition(" ")
             periodic[d] = names.split()
@@ -331,32 +395,26 @@ def parse(text: str, tkey: str, host: bool = False) -> dict:  # noqa: C901
             log_seen = True
             for line in body:
                 m = re.match(r"^(\d+(?:\.\d+)?)\s+\S+\s+\S+?:\s+\((\S+)\)\s+CMD\s+\((.*)\)\s*$", line)
-                if m:
-                    cronlog.append((datetime.fromtimestamp(float(m.group(1)), timezone.utc), m.group(2), m.group(3)))
+                if m and (at := _when(m.group(1))):
+                    cronlog.append((at, m.group(2), m.group(3)))
         elif tag == "WRAPLOG":
             # Elke run van de wrapper: een journalregel als JSON met MESSAGE "@@RUN {...}" en _UID (gezet door
             # journald, niet door wie logt). Of de uid klopt met de gebruiker van de job, kijken we hieronder.
             for line in body:
                 rec = _json([line])
                 msg = rec.get("MESSAGE") if isinstance(rec, dict) else None
-                if not isinstance(msg, str) or not msg.startswith("@@RUN ") or not str(rec.get("_UID", "")).isdigit():
+                uid = _int(rec.get("_UID"), 0, 2**32) if isinstance(rec, dict) else None
+                if not isinstance(msg, str) or not msg.startswith("@@RUN ") or uid is None:
                     continue
-                try:
-                    r = json.loads(msg[6:])
-                except ValueError:
-                    continue
-                if isinstance(r, dict) and r.get("id") and str(r.get("start", "")).isdigit():
-                    runs.append({"wid": str(r["id"]), "uid": int(rec["_UID"]),
-                                 "started_at": datetime.fromtimestamp(int(r["start"]), timezone.utc),
-                                 "ended_at": datetime.fromtimestamp(int(r["end"]), timezone.utc)
-                                 if str(r.get("end", "")).isdigit() else None,
-                                 "exit_code": int(r["rc"]) if str(r.get("rc", "")).lstrip("-").isdigit() else None,
-                                 "output": _b64(r.get("out"))})
+                r = _json([msg[6:]])
+                if isinstance(r, dict) and r.get("id") and (started := _when(r.get("start"))):
+                    runs.append({"wid": str(r["id"]), "uid": uid, "started_at": started, "ended_at": _when(r.get("end")),
+                                 "exit_code": _int(r.get("rc")), "output": _b64(r.get("out"))})
         elif tag == "UIDS":
             for line in body:
                 name, _, uid = line.partition(":")
-                if name and uid.isdigit():
-                    uids.setdefault(name, int(uid))
+                if name and (n := _int(uid, 0, 2**32)) is not None:
+                    uids.setdefault(name, n)
         elif tag in ("PVE", "PBS", "J") and not host:
             continue
         elif tag == "PVE":
@@ -366,7 +424,7 @@ def parse(text: str, tkey: str, host: bool = False) -> dict:  # noqa: C901
             section = pbs
             pbs["node"] = rest.strip()
         elif tag == "J" and section is not None:
-            section[rest.strip()] = _json(body)
+            section[rest.strip()] = _rows(body)
 
     for j in jobs:
         j["system"] = j["system"] or "run-parts" in j["command"]
@@ -377,24 +435,38 @@ def parse(text: str, tkey: str, host: bool = False) -> dict:  # noqa: C901
                 j["extra"]["scripts"] = periodic.get(d, [])
                 j["name"] = d.split("/")[-1] + (f" ({len(periodic.get(d, []))} scripts)" if d in periodic else "")
 
-    for unit_t, t in timers.items():
-        jobs.append(_timer_job(tkey, unit_t, t, outs.get(t["unit"])))
+    jobs += _each(timers.items(), "timer", lambda x: _timer_job(tkey, x[0], x[1], outs.get(x[1]["unit"])))
 
     if pve:
         jobs.extend(pve_jobs(pve))
     if pbs:
         jobs.extend(pbs_jobs(pbs))
 
-    for j in jobs:
-        j.setdefault("targets", links.extract(j))
+    jobs = _each(jobs, "taak", _checked)
 
     # Een run telt alleen als de gebruiker van de job hem logde (of root): anders kan elke lokale gebruiker met
     # `logger -t hp-cron` een geslaagde run van een andere job melden (security review HP-01, E).
     owner = {j["wid"]: j["user"] for j in jobs if j.get("wid")}
     runs = [r for r in runs if r["wid"] in owner and r.pop("uid") in {0, uids.get(owner[r["wid"]], 0 if owner[r["wid"]] == "root" else -1)}]
 
-    return {"meta": meta, "jobs": jobs, "runs": runs, "cronlog": cronlog, "log_ok": log_seen and bool(cronlog),
-            "pve": pve, "pbs": pbs}
+    return _storable({"meta": meta, "jobs": jobs, "runs": runs, "cronlog": cronlog,
+                      "log_ok": log_seen and bool(cronlog), "pve": pve, "pbs": pbs})
+
+
+# Zo lang mogen de velden van een taak zijn (models.CronJob); PostgreSQL weigert anders de hele scan.
+_MAX_LEN = {"source": 255, "schedule": 200, "name": 200}
+
+
+def _checked(j: dict) -> dict:
+    """Een taak die zeker te bewaren is, met zijn doelen."""
+    if len(j["key"]) > 200:
+        j["key"] = j["key"][:180] + ":" + h(j["key"])
+    if len(j["user"]) > 64 or (j.get("wid") and len(j["wid"]) > 16):
+        raise ValueError("gebruiker of id te lang")
+    for k, n in _MAX_LEN.items():
+        j[k] = str(j.get(k) or "")[:n]
+    j.setdefault("targets", links.extract(j))
+    return j
 
 
 def _b64(s) -> str | None:
@@ -439,7 +511,7 @@ def _timer_job(tkey: str, unit_t: str, t: dict, out: str | None) -> dict:
             "name": name, "enabled": tv.get("UnitFileState") not in ("disabled", "masked") and tv.get("ActiveState") == "active",
             "system": bool(SYSTEM_TIMER.match(name)), "wid": None, "monitored": False,
             "next_run_at": _ts(tv.get("NextElapseUSecRealtime")), "last_run_at": last_run, "last_status": status,
-            "last_exit": int(status_code) if (status_code or "").lstrip("-").isdigit() else None,
+            "last_exit": _int(status_code),
             "last_duration": (ended - started).total_seconds() if started and ended and ended >= started else None,
             "extra": {"unit": t["unit"], "description": tv.get("Description", ""), "calendars": cal,
                       "fragment": uv.get("FragmentPath", ""), "output": out or None,
@@ -451,11 +523,16 @@ def _timer_job(tkey: str, unit_t: str, t: dict, out: str | None) -> dict:
 def _cluster_id(pve: dict) -> str:
     for s in pve.get("status") or []:
         if s.get("type") == "cluster" and s.get("name"):
-            return s["name"]
+            return str(s["name"])[:100]
     return pve.get("node") or "pve"
 
 
-def _task_status(s: str | None) -> str | None:
+def _said(s) -> str | None:
+    return None if s is None else str(s)
+
+
+def _task_status(s) -> str | None:
+    s = str(s or "")
     if not s:
         return "bezig"
     return "ok" if s == "OK" or s.startswith("WARNINGS") else "fout"
@@ -465,23 +542,24 @@ def pve_jobs(pve: dict) -> list[dict]:
     cid = _cluster_id(pve)
     node = pve.get("node") or ""
     storages = {s.get("storage"): s for s in pve.get("storage") or [] if isinstance(s, dict)}
-    guests = {int(r["vmid"]): r for r in pve.get("resources") or [] if isinstance(r, dict) and r.get("vmid")}
+    guests = {n: r for r in pve.get("resources") or [] if isinstance(r, dict) and (n := _int(r.get("vmid"), 1))}
     tasks = [t for t in pve.get("tasks") or [] if isinstance(t, dict)]
     out = []
-    for b in pve.get("backup") or []:
-        if not isinstance(b, dict) or not b.get("id"):
-            continue
+
+    def backup(b: dict) -> dict | None:
+        if not b.get("id"):
+            return None
         st = storages.get(b.get("storage"), {})
-        vmids = [int(v) for v in str(b.get("vmid") or "").split(",") if v.strip().isdigit()]
+        vmids = [n for v in str(b.get("vmid") or "").split(",") if (n := _int(v, 1))]
         what = "alle VM's en CT's" if b.get("all") else ", ".join(
             f"{v} {guests.get(v, {}).get('name', '')}".strip() for v in vmids[:12]) or "selectie"
-        stype, sched = _sched_ok("calendar", b.get("schedule") or (f"{b.get('dow', '')} {b.get('starttime', '')}".strip()))
-        out.append({
+        stype, sched = _sched_ok("calendar", str(b.get("schedule") or "") or (f"{b.get('dow', '')} {b.get('starttime', '')}".strip()))
+        return {
             "key": f"pve:{cid}:backup:{b['id']}", "kind": "pve-backup", "source": f"jobs.cfg {b['id']}", "user": "root",
             "schedule": sched, "sched_type": stype,
             "command": f"vzdump {('--all' if b.get('all') else ' '.join(map(str, vmids)))} --storage {b.get('storage', '?')}"
                        f" --mode {b.get('mode', 'snapshot')}",
-            "raw": "", "name": b.get("comment") or f"back-up naar {b.get('storage', '?')}",
+            "raw": "", "name": str(b.get("comment") or "") or f"back-up naar {b.get('storage', '?')}",
             "enabled": str(b.get("enabled", 1)) not in ("0", "false"), "system": False, "wid": None, "monitored": False,
             "cluster": True,
             "extra": {"storage": b.get("storage"), "storage_type": st.get("type"), "server": st.get("server"),
@@ -489,18 +567,19 @@ def pve_jobs(pve: dict) -> list[dict]:
                       "vmids": vmids, "all": bool(b.get("all")), "what": what, "mode": b.get("mode"),
                       "nodes_seen": [node]},
             "targets": links.storage_target(b.get("storage"), st),
-            "pve_tasks": [{"node": t.get("node") or node, "started_at": datetime.fromtimestamp(int(t["starttime"]), timezone.utc),
-                           "ended_at": datetime.fromtimestamp(int(t["endtime"]), timezone.utc) if t.get("endtime") else None,
-                           "status": _task_status(t.get("status")), "output": t.get("status"), "vmid": t.get("id")}
-                          for t in tasks if t.get("starttime")],
-        })
-    rep = {r.get("id"): r for r in pve.get("repstatus") or [] if isinstance(r, dict)}
-    for r in pve.get("replication") or []:
-        if not isinstance(r, dict) or not r.get("id"):
-            continue
-        guest = int(r.get("guest") or str(r["id"]).split("-")[0] or 0)
-        s = rep.get(r["id"], {})
-        stype, sched = _sched_ok("calendar", r.get("schedule") or "*/15")
+            "pve_tasks": [{"node": t.get("node") or node, "started_at": at,
+                           "ended_at": _when(t.get("endtime")),
+                           "status": _task_status(t.get("status")), "output": _said(t.get("status")), "vmid": t.get("id")}
+                          for t in tasks if (at := _when(t.get("starttime")))],
+        }
+    rep = {str(r.get("id")): r for r in pve.get("repstatus") or [] if isinstance(r, dict)}
+
+    def replication(r: dict) -> dict | None:
+        if not r.get("id"):
+            return None
+        guest = _int(r.get("guest") or str(r["id"]).split("-")[0], 0) or 0
+        s = rep.get(str(r["id"]), {})
+        stype, sched = _sched_ok("calendar", str(r.get("schedule") or "*/15"))
         last = s.get("last_sync")
         job = {
             "key": f"pve:{cid}:repl:{r['id']}", "kind": "pve-repl", "source": f"replication.cfg {r['id']}", "user": "root",
@@ -512,11 +591,15 @@ def pve_jobs(pve: dict) -> list[dict]:
             "targets": [{"type": "node", "ref": r.get("target"), "label": f"node {r.get('target')}", "via": "zfs-replicatie"}],
         }
         if s:
-            job["last_run_at"] = datetime.fromtimestamp(int(last), timezone.utc) if last else None
-            job["next_run_at"] = datetime.fromtimestamp(int(s["next_sync"]), timezone.utc) if s.get("next_sync") else None
+            job["last_run_at"] = _when(last)
+            job["next_run_at"] = _when(s.get("next_sync"))
             job["last_status"] = "fout" if s.get("fail_count") or s.get("error") else ("ok" if last else None)
-            job["last_duration"] = s.get("duration")
-        out.append(job)
+            d = s.get("duration")
+            job["last_duration"] = d if isinstance(d, (int, float)) and 0 <= d < 1e9 else None
+        return job
+
+    out += _each(pve.get("backup") or [], "back-upjob", backup)
+    out += _each(pve.get("replication") or [], "replicatie", replication)
     return out
 
 
@@ -528,7 +611,7 @@ def _pbs_task_match(tasks: list[dict], wtype: str, ident: str) -> list[dict]:
         if t.get("worker_type") != wtype:
             continue
         wid = str(t.get("worker_id") or "")
-        if wid == ident or wid.endswith(":" + ident):
+        if wid == str(ident) or wid.endswith(f":{ident}"):
             hits.append(t)
     return hits
 
@@ -540,19 +623,18 @@ def pbs_jobs(pbs: dict) -> list[dict]:
     out = []
 
     def job(kind, ident, sched, name, command, targets, wtype, wident, extra):
-        stype, sched = _sched_ok("calendar", sched) if sched else ("none", "")
-        tl = [{"started_at": datetime.fromtimestamp(int(t["starttime"]), timezone.utc),
-               "ended_at": datetime.fromtimestamp(int(t["endtime"]), timezone.utc) if t.get("endtime") else None,
-               "status": _task_status(t.get("status")), "output": t.get("status")}
-              for t in _pbs_task_match(tasks, wtype, wident) if t.get("starttime")]
+        stype, sched = _sched_ok("calendar", str(sched)) if sched else ("none", "")
+        tl = [{"started_at": at, "ended_at": _when(t.get("endtime")),
+               "status": _task_status(t.get("status")), "output": _said(t.get("status"))}
+              for t in _pbs_task_match(tasks, wtype, wident) if (at := _when(t.get("starttime")))]
         out.append({"key": f"pbs:{node}:{kind}:{ident}", "kind": kind, "source": f"{kind} {ident}", "user": "root",
                     "schedule": sched, "sched_type": stype, "command": command, "raw": "", "name": name,
                     "enabled": bool(sched), "system": False, "wid": None, "monitored": False, "extra": extra,
                     "targets": targets, "pbs_tasks": tl})
 
-    for s in pbs.get("pbs-sync-job") or []:
-        if not isinstance(s, dict) or not s.get("id"):
-            continue
+    def sync(s: dict) -> None:
+        if not s.get("id"):
+            return
         r = remotes.get(s.get("remote"), {})
         push = s.get("sync-direction") == "push"
         rlabel = f"{r.get('host') or s.get('remote')}/{s.get('remote-store')}"
@@ -563,19 +645,22 @@ def pbs_jobs(pbs: dict) -> list[dict]:
               "dir": "out" if push else "in", "datastore": s.get("remote-store")}] if s.get("remote") else [],
             "syncjob", s["id"], {"store": s.get("store"), "remote": s.get("remote"), "remote_store": s.get("remote-store"),
                                  "remote_host": r.get("host"), "direction": "push" if push else "pull"})
-    for v in pbs.get("pbs-verify-job") or []:
-        if isinstance(v, dict) and v.get("id"):
+
+    def verify(v: dict) -> None:
+        if v.get("id"):
             job("pbs-verify", v["id"], v.get("schedule"), f"verify {v.get('store')}", f"verify {v.get('store')}",
                 [{"type": "datastore", "ref": f"{node}/{v.get('store')}", "label": f"datastore {v.get('store')}", "via": "verify"}],
                 "verificationjob", v["id"], {"store": v.get("store")})
-    for p in pbs.get("pbs-prune-job") or []:
-        if isinstance(p, dict) and p.get("id"):
+
+    def prune(p: dict) -> None:
+        if p.get("id"):
             job("pbs-prune", p["id"], p.get("schedule"), f"prune {p.get('store')}", f"prune {p.get('store')}",
                 [{"type": "datastore", "ref": f"{node}/{p.get('store')}", "label": f"datastore {p.get('store')}", "via": "prune"}],
                 "prunejob", p["id"], {"store": p.get("store")})
-    for d in pbs.get("pbs-datastore") or []:
-        if not isinstance(d, dict) or not d.get("name"):
-            continue
+
+    def datastore(d: dict) -> None:
+        if not d.get("name"):
+            return
         if d.get("gc-schedule"):
             job("pbs-gc", d["name"], d.get("gc-schedule"), f"garbage collection {d['name']}", f"gc {d['name']}",
                 [{"type": "datastore", "ref": f"{node}/{d['name']}", "label": f"datastore {d['name']}", "via": "gc"}],
@@ -584,6 +669,10 @@ def pbs_jobs(pbs: dict) -> list[dict]:
             job("pbs-prune", f"{d['name']}-oud", d.get("prune-schedule"), f"prune {d['name']}", f"prune {d['name']}",
                 [{"type": "datastore", "ref": f"{node}/{d['name']}", "label": f"datastore {d['name']}", "via": "prune"}],
                 "prune", d["name"], {"store": d["name"]})
+
+    for key, fn in (("pbs-sync-job", sync), ("pbs-verify-job", verify), ("pbs-prune-job", prune),
+                    ("pbs-datastore", datastore)):
+        _each(pbs.get(key) or [], key, fn)
     return out
 
 

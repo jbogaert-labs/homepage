@@ -58,6 +58,9 @@ for an existing installation see *Installation → Requirements*.
 - Demo data: `python -m app.demo` no longer crashes on a fresh installation once the worker has run its first
   minute. On the Debian install, `homepage-beheer demo` now runs it with the service's settings (the FAQ used `sudo`,
   which a minimal Debian container does not have).
+- Cron scan: output that is not valid text, a number, a date or JSON no longer stops the scan. That one job is skipped
+  and the rest is read as usual. A host whose output cannot be read at all now says so.
+- Running commands over SSH no longer fails on output with characters that are not UTF-8.
 
 ### Security
 - Viewing without signing in: the responses now follow the same rules as a read-only account. Editing a tile, its notes

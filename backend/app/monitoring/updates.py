@@ -206,7 +206,8 @@ async def from_ssh(h: SshHost, login: Login) -> list[dict]:
                 agent_path=None, config=None, connect_timeout=CONNECT_TIMEOUT, client_factory=tcp,
             ) as conn:
                 connected = True
-                result = await conn.run(command, input=script(h.updates == "cts"), check=False)
+                result = await conn.run(command, input=script(h.updates == "cts"), check=False,
+                                        errors="replace")
     except asyncssh.HostKeyNotVerifiable:
         return [target(key, h.name, "host", h.service_id, error="Hostsleutel klopt niet meer, verbinding geweigerd")]
     except asyncssh.PermissionDenied:

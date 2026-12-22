@@ -62,13 +62,16 @@ async def scan_host(h: SshHost, login: Login, skip_cts: set[int]) -> list[dict]:
     try:
         async with connect(h, login) as conn:
             rc, out, err = await run(conn, probe.script(skip_cts), login, timeout=SCAN_TIMEOUT)
-            if "@@HOST" not in out:
-                msg = (err.strip().splitlines() or [f"exitcode {rc}"])[-1]
+            parts = probe.split_machines(out)
+            if not parts:
+                msg = next(iter(err.strip().splitlines()[-1:]), "")
                 if "sudo" in msg:
                     msg = f"{login.username} mag geen sudo zonder wachtwoord: {msg}"
+                elif not msg:
+                    msg = f"De scan gaf geen leesbare uitvoer (exitcode {rc}): drukt de shell bij het inloggen iets af?"
                 return [_machine(base, h.name, h, error=msg[:300])]
             machines = []
-            for kind, name, text in probe.split_machines(out):
+            for kind, name, text in parts:
                 if kind == "host":
                     m = _machine(base, h.name, h)
                 else:
@@ -76,11 +79,16 @@ async def scan_host(h: SshHost, login: Login, skip_cts: set[int]) -> list[dict]:
                     if not vmid_s.isdigit():
                         continue
                     m = _machine(f"{base}:ct:{vmid_s}", ct_name or f"CT {vmid_s}", h, int(vmid_s))
-                p = probe.parse(text, m["key"], host=m["vmid"] is None)
+                try:
+                    p = probe.parse(text, m["key"], host=m["vmid"] is None)
+                except probe.ERRORS as e:
+                    log.warning("cronscan: uitvoer van %s niet te lezen: %r", m["name"], e)
+                    machines.append({**m, "error": f"Uitvoer niet te lezen ({type(e).__name__})"})
+                    continue
                 if _LXC_SOURCE.search(h.source or ""):  # een container die zelf een SSH-host is: nooit een Proxmox-node
                     p["pve"], p["jobs"] = {}, [j for j in p["jobs"] if not j.get("cluster")]
                 m.update(jobs=p["jobs"], runs=p["runs"], cronlog=p["cronlog"], log_ok=p["log_ok"],
-                         tz=p["meta"]["tz"], hostname=p["meta"]["hostname"], pve=p["pve"], pbs=p["pbs"])
+                         tz=p["meta"]["tz"][:64], hostname=p["meta"]["hostname"], pve=p["pve"], pbs=p["pbs"])
                 machines.append(m)
             # Tweede ronde: de scripts die jobs aanroepen, om ook daarin naar doelen te zoeken.
             for m in machines:
@@ -101,8 +109,8 @@ async def scan_host(h: SshHost, login: Login, skip_cts: set[int]) -> list[dict]:
                         # Alleen in het geheugen, om doelen te vinden: de inhoud niet bewaren (daar staan vaak wachtwoorden
                         # en tokens in, security review HP-03), alleen het pad.
                         j["extra"]["script_path"] = texts[0][0]
-                        j["targets"] = links.extract(
-                            {**j, "extra": {**j["extra"], "script": "\n".join(t for _, t in texts)[:20000]}})
+                        j["targets"] = probe._storable(links.extract(
+                            {**j, "extra": {**j["extra"], "script": "\n".join(t for _, t in texts)[:20000]}}))
             return machines
     except SshFail as e:
         return [_machine(base, h.name, h, error=str(e))]
@@ -271,7 +279,10 @@ async def store(db: AsyncSession, machines: list[dict], pending: list[dict]) -> 
     by_machine = {m["key"]: m for m in machines if not m["error"]}
     for job in seen.values():
         m = by_machine.get(job.target) or next((x for x in machines if x["host_id"] == job.host_id and x["vmid"] is None), None)
-        await _runs(st, job, m or {}, pve_tasks.get(job.key, []))
+        try:
+            await _runs(st, job, m or {}, pve_tasks.get(job.key, []))
+        except (ValueError, TypeError, OverflowError) as e:  # één taak met rare waarden houdt de rest niet tegen
+            log.warning("cronscan: runs van %s op %s overgeslagen: %r", job.name, job.target_name, e)
 
     for r, a in changed:
         event(db, "cron", f"{a.target_name}: schema van {a.name} gewijzigd", f"{r.schedule} → {a.schedule}",

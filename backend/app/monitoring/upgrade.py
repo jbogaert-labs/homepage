@@ -631,7 +631,8 @@ async def execute(maker: async_sessionmaker, run_id: int, http: HttpClients, pac
                 await rn.save(force=True, snapshot=snap, status="installeren")
             rn.say(f"$ apt upgrade{' (alleen beveiliging: ' + ', '.join(packages) + ')' if packages else ''}"
                    f"{f' in CT {plan.vmid}' if plan.vmid else ''}")
-            proc = await conn.create_process(install_cmd(plan, login, packages), stderr=asyncssh.STDOUT)
+            proc = await conn.create_process(install_cmd(plan, login, packages), stderr=asyncssh.STDOUT,
+                                             errors="replace")
             try:
                 async with asyncio.timeout(INSTALL_TIMEOUT):
                     async for line in proc.stdout:

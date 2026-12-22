@@ -307,7 +307,7 @@ async def run_rollout(data: RolloutIn, request: Request, user: User = Depends(re
                 agent_path=None, config=None, connect_timeout=10, client_factory=tcp,
             ) as conn:
                 connected = True
-                result = await conn.run(command, input=script, check=False)
+                result = await conn.run(command, input=script, check=False, errors="replace")
     except asyncssh.HostKeyNotVerifiable as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Hostsleutel klopt niet meer, verbinding geweigerd") from e
     except asyncssh.PermissionDenied as e:

@@ -3511,5 +3511,8 @@
  "De discovery meldt issuer {0}, niet {1}": "The discovery document reports issuer {0}, not {1}",
  "Header {0} kan niet: die zet alleen een proxy": "Header {0} is not allowed: only a proxy sets it",
  "{0} API-tokens ingetrokken.": "{0} API tokens revoked.",
- "Deze regex herhaalt een herhaling (zoals (a+)+ of (\\w*\\s?)*): op een gemaakte logregel kan dat de ontvanger lang stilleggen. Schrijf hem zonder geneste herhaling.": "This regex repeats a repetition (like (a+)+ or (\\w*\\s?)*): a crafted log line can then stall the receiver for a long time. Write it without nested repetition."
+ "Deze regex herhaalt een herhaling (zoals (a+)+ of (\\w*\\s?)*): op een gemaakte logregel kan dat de ontvanger lang stilleggen. Schrijf hem zonder geneste herhaling.": "This regex repeats a repetition (like (a+)+ or (\\w*\\s?)*): a crafted log line can then stall the receiver for a long time. Write it without nested repetition.",
+ "De scan gaf geen leesbare uitvoer (exitcode {0}): drukt de shell bij het inloggen iets af?": "The scan gave no readable output (exit code {0}): does the shell print something at login?",
+ "Uitvoer niet te lezen ({0})": "Output not readable ({0})",
+ "{0} bevat tekens die geen UTF-8 zijn: pas de regel zelf aan op de machine": "{0} contains characters that are not UTF-8: change the line on the machine yourself"
 }

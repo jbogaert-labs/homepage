@@ -212,6 +212,9 @@ async def monitor(job_id: int, body: MonitorIn, request: Request, user: User = D
             if "@@END" not in out:
                 raise SshFail(f"Kon {job.source} niet lezen: {(err or out).strip()[-200:]}")
             content = out[: out.rindex("@@END")]
+            if "\ufffd" in content:
+                # Niet te bewaren zoals het was: het hele bestand wordt teruggeschreven.
+                raise SshFail(f"{job.source} bevat tekens die geen UTF-8 zijn: pas de regel zelf aan op de machine")
             new, new_line, new_cmd = wrap.rewrite(content, rawline, job.raw, wid, body.on)
             if new != content:
                 rc, out, err = await run(conn, wrap.write_script(job.source, job.user, new), login, job.vmid, timeout=60)

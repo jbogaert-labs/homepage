@@ -55,7 +55,7 @@ def command(script: str, login: Login, vmid: int | None = None) -> str:
 
 async def run(conn, script: str, login: Login, vmid: int | None = None, timeout: float = 120) -> tuple[int, str, str]:
     try:
-        r = await asyncio.wait_for(conn.run(command(script, login, vmid), check=False), timeout)
+        r = await asyncio.wait_for(conn.run(command(script, login, vmid), check=False, errors="replace"), timeout)
     except asyncio.TimeoutError as e:
         raise SshFail(f"Duurde langer dan {int(timeout)} s") from e
     except (OSError, asyncssh.Error) as e:
