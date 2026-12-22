@@ -244,7 +244,9 @@
       setTimeout(() => searchEl?.focus(), 50)
     }
     window.addEventListener('hp-zoek', zoek)
-    return () => { stop(); clearInterval(klok); sw?.removeEventListener('message', fromPush); window.removeEventListener('hp-zoek', zoek) }
+    const ingelogd = () => { dash.loadLayout(); dash.retry() }
+    window.addEventListener('hp:ingelogd', ingelogd)
+    return () => { stop(); clearInterval(klok); sw?.removeEventListener('message', fromPush); window.removeEventListener('hp-zoek', zoek); window.removeEventListener('hp:ingelogd', ingelogd) }
   })
 </script>
 

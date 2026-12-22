@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import attention, setupcheck
+from .. import attention, setupcheck, viewer
 from ..db import ensure_state, get_db
 from ..deps import confirm_silence, current_session, current_user
 from ..integrations import REGISTRY
@@ -28,6 +28,10 @@ async def overview(user: User = Depends(current_user), db: AsyncSession = Depend
         st = await ensure_state(db, attention.ACK_KEY, {})
         st.value = {**st.value, "items": {k: v for k, v in (st.value.get("items") or {}).items() if k not in stale}}
         await db.commit()
+    if viewer.restricted(user):  # de foutmelding van een check staat ook niet in de geschiedenis
+        for i in [*data["items"], *data["ignored"]]:
+            if i["key"].startswith("down:"):
+                i["text"] = ""
     return data
 
 

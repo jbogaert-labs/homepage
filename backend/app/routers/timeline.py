@@ -9,8 +9,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .. import viewer
 from ..db import get_db
 from ..deps import audit, current_user
+from ..masking import mask_command
 from ..models import AppState, AuditLog, Event, Revision, Service, User
 from ..monitoring.report import build_report, week_bounds
 from ..monitoring.updates import KEY as UPDATES_KEY, run_updates
@@ -67,7 +69,8 @@ async def timeline(before: datetime | None = None, kind: list[str] | None = Quer
         q = q.where(Event.kind.in_(kinds))
     for e in (await db.execute(q)).scalars():
         items.append({"id": f"e{e.id}", "ts": _aware(e.ts), "kind": e.kind, "level": e.level, "title": e.title,
-                      "body": e.body, "service_id": e.service_id, "data": e.data or {}, "event_id": e.id,
+                      # Oude regels bewaarden de commandoregel van een cronjob zoals hij was.
+                      "body": mask_command(e.body) if e.body and e.kind == "cron" else e.body, "service_id": e.service_id, "data": e.data or {}, "event_id": e.id,
                       "note": e.note})
 
     if "wijziging" in kinds and not service_id:
@@ -91,7 +94,7 @@ async def timeline(before: datetime | None = None, kind: list[str] | None = Quer
                           "body": None, "service_id": None, "data": {"ip": a.ip}})
 
     items.sort(key=lambda i: i["ts"], reverse=True)
-    items = items[:limit]
+    items = [viewer.event_for(user, i["kind"], i) for i in items[:limit]]
     return {"items": items, "more": len(items) == limit, "kinds": KINDS}
 
 
@@ -126,8 +129,9 @@ async def incidents(sid: int, user: User = Depends(current_user), db: AsyncSessi
         if e.id in seen:
             continue
         seen.add(e.id)
-        out.append({"event_id": e.id, "ts": _aware(e.ts), "level": e.level, "title": e.title, "body": e.body,
-                    "note": e.note, "note_at": e.note_at, "data": e.data or {}})
+        out.append(viewer.event_for(user, e.kind, {
+            "event_id": e.id, "ts": _aware(e.ts), "level": e.level, "title": e.title, "body": e.body,
+            "note": e.note, "note_at": e.note_at, "data": e.data or {}}))
     return {"items": out[:12], "count_year": count}
 
 

@@ -11,7 +11,7 @@ globalThis.window = {
 globalThis.CustomEvent = class { constructor(type, o) { this.type = type; this.detail = o?.detail } }
 globalThis.Event = class { constructor(type) { this.type = type } }
 
-const { api, ApiError, setZonderLogin } = await import('./api.js')
+const { api, ApiError, metLogin, setZonderLogin } = await import('./api.js')
 
 let answers = []
 const calls = []
@@ -57,4 +57,18 @@ test('met een echte sessie: zoals vroeger, geen venster', async () => {
   answers = [refused]
   await assert.rejects(api('/sleutels', { method: 'POST', body: {} }), (e) => e.message === 'reauth_required')
   assert.equal(asked, 0)
+})
+
+test('metLogin: eerst inloggen, één keer, en het dashboard hoort het', async () => {
+  let news = 0
+  window.addEventListener('hp:ingelogd', () => { news++ })
+  setZonderLogin(true)
+  dialog = (d) => d.reject(new Error('afgebroken'))
+  assert.equal(await metLogin(), false)
+  assert.equal(news, 0)
+  let asked = 0
+  dialog = (d) => { asked++; d.resolve() }
+  assert.equal(await metLogin(), true)
+  assert.equal(await metLogin(), true)
+  assert.deepEqual([asked, news], [1, 1])
 })

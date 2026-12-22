@@ -64,10 +64,10 @@ async def get_layout(request: Request, user: User = Depends(current_user), db: A
     """De indeling. Met een ETag (ronde 2 nr. 9): verandert er niets, dan 304 zonder JSON. De browser stuurt
     If-None-Match zelf mee en geeft fetch() dan het bewaarde antwoord."""
     out = pages_out(await load_pages(db))
-    if viewer.is_viewer(user):
-        # Alleen de pagina's die de beheerder voor deze kijker koos (ronde 7 nr. 3).
+    if viewer.restricted(user):
+        # Alleen de pagina's die de beheerder voor deze kijker koos (ronde 7 nr. 3); zonder login alle.
         keep = await viewer.page_ids(db, user)
-        out = viewer.pages([p for p in out if keep is None or p["id"] in keep])
+        out = viewer.pages(user, [p for p in out if keep is None or p["id"] in keep])
         tags = await viewer.tag_filter(db, user)
         if tags is not None:
             for p in out:
@@ -251,7 +251,7 @@ async def duplicate_service(service_id: int, request: Request, sess: Session = D
 
 @router.get("/services/{service_id}")
 async def get_service(service_id: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    return service_out(await _get(db, Service, service_id))
+    return viewer.service_for(user, service_out(await _get(db, Service, service_id)).model_dump())
 
 
 def _target(type_: str | None, url: str | None, config: dict | None) -> tuple:

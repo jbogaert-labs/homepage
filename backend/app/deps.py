@@ -207,7 +207,7 @@ async def current_session(sess: Session | None = Depends(optional_session)) -> S
 async def current_user(conn: HTTPConnection, sess: Session = Depends(current_session)) -> User:
     """Volledig ingelogd: wachtwoord en TOTP zijn allebei gecontroleerd (of zonder login, zie optional_session).
     Een alleen-lezen account (viewer.py) komt alleen door voor wat het mag zien."""
-    from . import viewer, zonderlogin_lezen
+    from . import masking, viewer, zonderlogin_lezen
 
     if not full_login(sess):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "2FA vereist")
@@ -216,6 +216,8 @@ async def current_user(conn: HTTPConnection, sess: Session = Depends(current_ses
         method = conn.scope.get("method", "WS") if conn.scope["type"] == "http" else "WS"
         if not zonderlogin_lezen.allowed(method, getattr(conn.scope.get("route"), "path", None)):
             raise HTTPException(status.HTTP_403_FORBIDDEN, zonderlogin_lezen.DENIED)
+        if getattr(conn.scope.get("route"), "path", None) not in zonderlogin_lezen.NIET_MASKEREN:
+            masking.view_only.set(True)  # het vangnet: ook wat een route zelf niet weglaat
     if getattr(sess, "api_token", False) and conn.scope.get("method") != "GET":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Een API-token kan alleen lezen")
     if viewer.is_viewer(sess.user):

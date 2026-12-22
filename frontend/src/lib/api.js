@@ -31,9 +31,25 @@ export async function api(path, opts = {}) {
       if (lezen) lezenAfgebroken = true
       throw new ApiError(t('api.login_nodig'), 403)
     }
-    zonderLogin = false
+    ingelogd()
     return await call(path, opts)
   }
+}
+
+// Vanaf nu een echte sessie. Wat zonder login geladen werd, is beperkt (geen instellingen, notities of foutdetails):
+// Dashboard laadt het opnieuw.
+function ingelogd() {
+  zonderLogin = false
+  window.dispatchEvent(new Event('hp:ingelogd'))
+}
+
+/** Vóór het bewerken van iets dat zonder login beperkt geladen is ("beperkt" in het antwoord): eerst echt inloggen, en
+ *  dan zelf opnieuw ophalen. Anders wist bewaren wat er niet bij zat. Geeft false als de gebruiker afbreekt. */
+export async function metLogin() {
+  if (!zonderLogin) return true
+  try { await requestReauth() } catch { return false }
+  ingelogd()
+  return true
 }
 
 async function call(path, { method = 'GET', body, signal } = {}) {

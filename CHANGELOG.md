@@ -59,6 +59,10 @@ for an existing installation see *Installation → Requirements*.
   minute. On the Debian install, `homepage-beheer demo` now runs it with the service's settings (the FAQ used `sudo`,
   which a minimal Debian container does not have).
 
+### Security
+- Viewing without signing in: the responses now follow the same rules as a read-only account. Editing a tile, its notes
+  or an incident note signs you in first and then loads the full data.
+
 ## [0.12.0] - 2026-12-21
 
 Upgrade notes: with sign-in switched off (*home without login* or *everywhere without login*), a device without a real

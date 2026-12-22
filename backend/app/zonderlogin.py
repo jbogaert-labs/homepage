@@ -163,6 +163,8 @@ def transient(user: User, conn: HTTPConnection) -> Session:
     s = Session(id=f"{TRANSIENT_PREFIX}{user.id}", user_id=user.id, mfa_ok=True, created_at=now, auth_at=now,
                 expires_at=now + timedelta(hours=1), ip=conn.client.host if conn.client else None,
                 user_agent=(conn.headers.get("user-agent") or "")[:255] or None, country=None, last_seen_at=now)
+    # Een gewoon attribuut, geen kolom: viewer.restricted() ziet er elke route aan dat dit verzoek alleen mag bekijken.
+    user.alleen_bekijken = True
     set_committed_value(s, "user", user)
     s.zonder_login = True
     s.vluchtig = True
