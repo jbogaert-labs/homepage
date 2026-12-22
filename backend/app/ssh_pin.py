@@ -11,8 +11,13 @@ Zo gaat het per machine:
    door de hele cluster) en de regel met onze sleutel aanpassen;
 2. het oude bestand bewaren als ~/.ssh/authorized_keys.homepage-bak en het nieuwe in hetzelfde bestand schrijven
    (cat >, zodat een link en de rechten blijven), alleen als het bestand intussen niet veranderde;
-3. met een tweede verbinding nagaan of het dashboard er nog in kan. Lukt dat niet, dan zet de eerste verbinding het
+3. het bestand teruglezen: het moet byte voor byte zijn wat we schreven;
+4. met een tweede verbinding nagaan of het dashboard er nog in kan. Lukt dat niet, dan zet de eerste verbinding het
    oude bestand terug.
+
+Een regel eindigt alleen op \\n, zoals sshd het leest. Python kent er meer (\\r, \\x0b, \\x85, U+2028): wie daarop splitst,
+maakt van één regel er twee, en dan kan een stuk commentaar van een sleutel zelf een sleutel worden. Een bestand met
+stuurtekens passen we niet aan. Bytes die geen UTF-8 zijn, blijven zoals ze zijn (surrogateescape).
 """
 
 import asyncio
@@ -20,6 +25,7 @@ import hashlib
 import ipaddress
 import re
 import shlex
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -53,11 +59,12 @@ cat > "$tmp"
 [ "$(wc -c < "$tmp" | tr -d ' ')" = "$3" ] || { rm -f "$tmp"; echo "ONVOLLEDIG"; exit 1; }
 [ "$(sha256sum "$real" | cut -d' ' -f1)" = "$2" ] || { rm -f "$tmp"; echo "VERANDERD"; exit 1; }
 cp -p "$real" "$HOME/.ssh/authorized_keys.homepage-bak"
-cat "$tmp" > "$real"
+cat "$tmp" > "$real" || { cat "$HOME/.ssh/authorized_keys.homepage-bak" > "$real"; rm -f "$tmp"; echo "SCHRIJFFOUT"; exit 1; }
 rm -f "$tmp"
 echo OK'''
 
-RESTORE = r'''cat "$HOME/.ssh/authorized_keys.homepage-bak" > "$1" && echo OK'''
+RESTORE = r'''bak="$HOME/.ssh/authorized_keys.homepage-bak"
+cat "$bak" > "$1" && [ "$(sha256sum < "$1")" = "$(sha256sum < "$bak")" ] && echo OK'''
 
 
 @dataclass
@@ -85,17 +92,17 @@ def _literals(value: str) -> list[str] | None:
 
 def _split(line: str, blob: str) -> KeyLine | None:
     """Opties en sleutel van een regel met deze sleutel, of None."""
-    s = line.strip()
+    s = line.strip(" \t")
     if not s or s.startswith("#"):
         return None
     pos = s.find(" " + blob)
     if pos < 0:
         return None
-    head = s[:pos].rstrip()  # opties + sleuteltype
+    head = s[:pos].rstrip(" \t")  # opties + sleuteltype
     if " " in head or "\t" in head:
         # Opties kunnen tussen aanhalingstekens spaties bevatten: het sleuteltype is het laatste woord.
         cut = max(head.rfind(" "), head.rfind("\t"))
-        options, keytype = head[:cut].strip(), head[cut + 1:]
+        options, keytype = head[:cut].strip(" \t"), head[cut + 1:]
     else:
         options, keytype = "", head
     return KeyLine(options, f"{keytype} {s[pos + 1:]}")
@@ -104,7 +111,7 @@ def _split(line: str, blob: str) -> KeyLine | None:
 def pinned_from(text: str, blob: str) -> list[str | None]:
     """Voor elke regel met deze sleutel: de waarde van from= (of None)."""
     out = []
-    for line in text.splitlines():
+    for line in text.split("\n"):
         kl = _split(line, blob)
         if kl:
             m = re.search(r'(?:^|,)from="([^"]*)"', kl.options)
@@ -115,7 +122,7 @@ def pinned_from(text: str, blob: str) -> list[str | None]:
 def rewrite(text: str, blob: str, ip: str | None) -> tuple[str, int]:
     """Zet from="ip" (of haalt from= weg als ip None is) op elke regel met deze sleutel. (nieuwe tekst, aantal)."""
     lines, n = [], 0
-    for line in text.splitlines():
+    for line in text.split("\n"):
         kl = _split(line, blob)
         if kl is None:
             lines.append(line)
@@ -125,7 +132,13 @@ def rewrite(text: str, blob: str, ip: str | None) -> tuple[str, int]:
             opts = f'from="{ip}"' + (f",{opts}" if opts else "")
         lines.append(f"{opts} {kl.rest}" if opts else kl.rest)
         n += 1
-    return "\n".join(lines) + ("\n" if text.endswith("\n") or not text else ""), n
+    # split en join op hetzelfde teken: elke andere regel, en het einde van het bestand, blijft precies zoals het was.
+    return "\n".join(lines), n
+
+
+def control_chars(text: str) -> bool:
+    """Staan er stuurtekens in (behalve het einde van een regel en een tab)?"""
+    return any(unicodedata.category(c) == "Cc" and c not in "\n\t" for c in text)
 
 
 def blob_of(key: asyncssh.SSHKey) -> str:
@@ -136,12 +149,20 @@ async def _sh(conn, script: str, *args: str, stdin: str | None = None) -> tuple[
     """Als de loginnaam zelf, zonder sudo: het gaat om zijn eigen authorized_keys."""
     cmd = "sh -c " + shlex.quote(script) + " homepage " + " ".join(shlex.quote(a) for a in args)
     try:
-        r = await asyncio.wait_for(conn.run(cmd, input=stdin, check=False), TIMEOUT)
+        # Als bytes: het bestand gaat terug zoals het was, ook met tekens die geen UTF-8 zijn.
+        r = await asyncio.wait_for(conn.run(cmd, input=None if stdin is None else _bytes(stdin), check=False,
+                                            encoding=None), TIMEOUT)
     except asyncio.TimeoutError as e:
         raise SshFail("Geen antwoord binnen 30 s") from e
     except (OSError, asyncssh.Error) as e:
         raise SshFail(f"SSH-fout: {e}") from e
-    return int(r.exit_status or 0), str(r.stdout or "")
+    if r.exit_status is None:
+        raise SshFail("De verbinding viel weg voor het commando klaar was")
+    return int(r.exit_status), bytes(r.stdout or b"").decode("utf-8", "surrogateescape")
+
+
+def _bytes(text: str) -> bytes:
+    return text.encode("utf-8", "surrogateescape")
 
 
 async def _read(conn) -> tuple[str | None, str, str]:
@@ -161,7 +182,17 @@ def _covers(value: str | None, ip: str | None) -> bool:
     return bool(ips and ip_literal(ip) in ips)
 
 
+def _printable(text: str) -> str:
+    """Voor op het scherm en in de database: zonder stuurtekens en bytes die geen tekst zijn."""
+    return "".join("?" if unicodedata.category(c) in ("Cc", "Cs") else c for c in text)
+
+
 def _host_status(blob: str, ip: str | None, real: str | None, text: str) -> dict:
+    out = _state(blob, ip, real, text)
+    return {k: _printable(v) if isinstance(v, str) else v for k, v in out.items()}
+
+
+def _state(blob: str, ip: str | None, real: str | None, text: str) -> dict:
     if real is None:
         return {"state": "geen", "text": "geen authorized_keys (aanmelden met wachtwoord?)"}
     froms = pinned_from(text, blob)
@@ -191,8 +222,8 @@ async def check(h: SshHost, login: Login) -> dict:
 async def _verify(h: SshHost, login: Login) -> bool:
     try:
         async with connect(h, login) as conn:
-            await asyncio.wait_for(conn.run("true", check=False), TIMEOUT)
-        return True
+            r = await asyncio.wait_for(conn.run("true", check=False), TIMEOUT)
+        return r.exit_status is not None
     except (SshFail, asyncio.TimeoutError, OSError, asyncssh.Error):
         return False
 
@@ -210,6 +241,18 @@ def _pin_ips(ip: str, also: set[str] | frozenset) -> str | None:
         return None
     ips = (own or {ip_literal(ip)}) | ({ip_literal(x) for x in also} & own)
     return ",".join(sorted(ips - {None}))
+
+
+async def _restore(conn, real: str, why: str) -> str:
+    """Het oude bestand terugzetten; de melding zegt of dat gelukt is."""
+    try:
+        code, out = await _sh(conn, RESTORE, real)
+        ok = code == 0 and "OK" in out
+    except SshFail:
+        ok = False
+    return f"Teruggezet: {why}" if ok else (
+        f"Terugzetten mislukt ({why}). Zet het bestand zelf terug: het oude staat in "
+        "~/.ssh/authorized_keys.homepage-bak op die machine")
 
 
 async def change(h: SshHost, login: Login, pin: bool, also: set[str] | frozenset = frozenset()) -> dict:
@@ -234,17 +277,26 @@ async def change(h: SshHost, login: Login, pin: bool, also: set[str] | frozenset
             if pin and pinned is None:
                 return {**before, "error": f"Niet vastgezet: de machine ziet het dashboard als {ip}, en dat is geen IP "
                         "van de dashboard-container zelf (NAT of een tussenstap?)"}
+            if control_chars(text):
+                return {**before, "error": "Niet aangepast: er staan stuurtekens in authorized_keys (bijvoorbeeld "
+                        "Windows-regeleinden). Haal die eerst weg"}
             new, n = rewrite(text, blob, pinned)
-            sha = hashlib.sha256(text.encode()).hexdigest()
-            code, out = await _sh(conn, WRITE, real, sha, str(len(new.encode())), stdin=new)
+            sha = hashlib.sha256(_bytes(text)).hexdigest()
+            code, out = await _sh(conn, WRITE, real, sha, str(len(_bytes(new))), stdin=new)
             if "VERANDERD" not in out:
                 break
         if code or "OK" not in out:
             why = "het bestand veranderde telkens tijdens het aanpassen" if "VERANDERD" in out else out.strip()[:200] or f"code {code}"
             return {**before, "error": f"Niet aangepast: {why}"}
+        try:
+            same = (await _read(conn))[1:] == (real, new)
+        except SshFail:
+            same = False
+        if not same:
+            return {**before, "error": await _restore(conn, real, "het bestand was na het schrijven niet wat het moest zijn")}
         if not await _verify(h, login):
-            await _sh(conn, RESTORE, real)
-            return {**before, "error": f"Teruggezet: daarna kon het dashboard niet meer aanmelden vanaf {ip}"}
+            return {**before, "error": await _restore(conn, real, "daarna kon het dashboard niet meer aanmelden "
+                                                                  f"vanaf {ip}")}
     return {**_host_status(blob, ip, real, new), "changed": n}
 
 

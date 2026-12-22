@@ -3522,5 +3522,11 @@
  "Deze regex herhaalt een herhaling (zoals (a+)+) of een keuze waarvan de delen elkaar overlappen (zoals (a|aa)+): op een gemaakte logregel kan dat de ontvanger lang stilleggen. Schrijf hem zonder geneste herhaling of overlappende keuze.": "This regex repeats a repetition (like (a+)+) or a choice with overlapping parts (like (a|aa)+): a crafted log line can then stall the receiver for a long time. Write it without nested repetition or overlapping choices.",
  "De scan gaf geen leesbare uitvoer (exitcode {0}): drukt de shell bij het inloggen iets af?": "The scan gave no readable output (exit code {0}): does the shell print something at login?",
  "Uitvoer niet te lezen ({0})": "Output not readable ({0})",
- "{0} bevat tekens die geen UTF-8 zijn: pas de regel zelf aan op de machine": "{0} contains characters that are not UTF-8: change the line on the machine yourself"
+ "{0} bevat tekens die geen UTF-8 zijn: pas de regel zelf aan op de machine": "{0} contains characters that are not UTF-8: change the line on the machine yourself",
+ "Niet aangepast: er staan stuurtekens in authorized_keys (bijvoorbeeld Windows-regeleinden). Haal die eerst weg": "Not changed: authorized_keys contains control characters (Windows line endings, for example). Remove them first",
+ "Teruggezet: het bestand was na het schrijven niet wat het moest zijn": "Restored: after writing, the file was not what it should be",
+ "het bestand was na het schrijven niet wat het moest zijn": "after writing, the file was not what it should be",
+ "daarna kon het dashboard niet meer aanmelden vanaf {0}": "afterwards the dashboard could no longer sign in from {0}",
+ "Terugzetten mislukt ({0}). Zet het bestand zelf terug: het oude staat in ~/.ssh/authorized_keys.homepage-bak op die machine": "Restoring failed ({0}). Restore the file yourself: the old one is in ~/.ssh/authorized_keys.homepage-bak on that machine",
+ "De verbinding viel weg voor het commando klaar was": "The connection dropped before the command finished"
 }
