@@ -33,14 +33,21 @@ toont het adres, de **setup-code** en deze documentatie. **Hetzelfde commando op
 
 ### Vereisten
 
-Gemeten op een verse Debian 13-container na installeren en inrichten: ongeveer 300 MB RAM in gebruik en 1,8 GB schijf.
+Gemeten met 150 tegels: de API gebruikt ongeveer 150 MB RAM, de worker 110 MB en de syslog-ontvanger 60 MB. De
+database komt erbij: met Docker ongeveer 400 tot 500 MB (afgesteld op 1 GB, `DB_MEMORY` in `.env`), op Debian vanaf
+50 MB met weinig geschiedenis. Schijf: ongeveer 1,8 GB na de installatie, plus de geschiedenis (90 dagen checks en 30
+dagen logs van 15 machines namen na compressie 1,2 GB in).
+
+Docker-installaties van vóór deze instelling stemden de database af op het geheugen van de hele machine. Zo beperk je er een:
+`docker compose exec db timescaledb-tune --memory=1GB --cpus=2 --max-conns=100 --yes --quiet`, daarna
+`docker compose restart db`.
 
 **Zonder optionele onderdelen** (tegels, checks, meldingen, een paar integraties; plugins uit):
 
 | | Minimum | Aanbevolen |
 |---|---|---|
 | CPU | 1 kern, amd64 of arm64 | 2 kernen |
-| RAM | 512 MB | 1 GB |
+| RAM | 1 GB | 2 GB |
 | Vrije schijf | 3 GB | 5 GB |
 | Software | Linux met Docker Engine en Compose v2, of Windows 10/11 met Docker Desktop (WSL 2) | Recente Docker-versie |
 
@@ -50,7 +57,7 @@ metingen):
 | | Minimum | Aanbevolen |
 |---|---|---|
 | CPU | 2 kernen | 4 kernen |
-| RAM | 1 GB | 2 GB |
+| RAM | 2 GB | 4 GB |
 | Vrije schijf | 10 GB | 20 GB |
 
 Met de hand: download `compose.yaml` en `deploy/docker/env.example` (als `.env`) uit de repository, vul
@@ -62,7 +69,7 @@ udp/tcp) en `web` (nginx, poort 8080). De gegevens staan in de volumes `db`, `co
 ## Debian-container of -VM
 
 Nodig: een lege Debian 12 of 13, bv. een Proxmox-LXC (unprivileged, `nesting=1`), 2 cores, 5 GB schijf,
-en 2 GB vrij RAM tijdens de eerste installatie (die bouwt de app; daarna gebruikt ze ongeveer 300 MB). Als root:
+en 2 GB vrij RAM tijdens de eerste installatie (die bouwt de app; daarna ongeveer 400 MB met de database). Als root:
 
 ```bash
 apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/jbogaert-labs/homepage/main/deploy/bootstrap.sh)

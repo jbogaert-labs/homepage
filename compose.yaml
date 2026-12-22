@@ -31,6 +31,12 @@ services:
       POSTGRES_DB: homepage
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       TIMESCALEDB_TELEMETRY: "off"
+      # Tuning at the first start (timescaledb-tune). Without these it sizes itself to the whole host: on a server with
+      # 64 GB a quarter of that. 1 GB keeps the dashboard just as fast; more connections than the image's default of
+      # 25 for that size, because API, worker and syslog use up to 65. Change them in .env before the first start.
+      TS_TUNE_MEMORY: ${DB_MEMORY:-1GB}
+      TS_TUNE_NUM_CPUS: ${DB_CPUS:-2}
+      TS_TUNE_MAX_CONNS: ${DB_MAX_CONNECTIONS:-100}
     volumes:
       - db:/var/lib/postgresql/data
     healthcheck:

@@ -187,7 +187,7 @@ class Revision(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
-    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     summary: Mapped[str] = mapped_column(String(255))
     snapshot: Mapped[dict] = mapped_column(Json)
 
@@ -324,7 +324,7 @@ class SshHost(Base):
     host: Mapped[str] = mapped_column(String(255))
     port: Mapped[int] = mapped_column(Integer, default=22)
     username: Mapped[str] = mapped_column(String(64), default="root")
-    key_id: Mapped[int | None] = mapped_column(ForeignKey("ssh_keys.id", ondelete="SET NULL"))
+    key_id: Mapped[int | None] = mapped_column(ForeignKey("ssh_keys.id", ondelete="SET NULL"), index=True)
     # Versleuteld; alleen als er geen sleutel gebruikt wordt.
     password: Mapped[str | None] = mapped_column(Text)
     # Publieke hostsleutel (OpenSSH-formaat), vastgelegd bij de eerste verbinding na bevestiging.
@@ -527,7 +527,7 @@ class UpdateRun(Base):
     checks: Mapped[list | None] = mapped_column(Json)
     output: Mapped[str | None] = mapped_column(Text)
     error: Mapped[str | None] = mapped_column(Text)
-    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
     started_at: Mapped[datetime | None]
     finished_at: Mapped[datetime | None]
@@ -633,7 +633,7 @@ class WebhookSource(Base):
     # Zoekindex: sha256 van het token; het token zelf staat versleuteld zodat het adres opnieuw te tonen is.
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     token: Mapped[str] = mapped_column(Text)
-    service_id: Mapped[int | None] = mapped_column(ForeignKey("services.id", ondelete="SET NULL"))
+    service_id: Mapped[int | None] = mapped_column(ForeignKey("services.id", ondelete="SET NULL"), index=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     last_at: Mapped[datetime | None]
@@ -753,7 +753,7 @@ class PushQueue(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     subscription_id: Mapped[int] = mapped_column(ForeignKey("push_subscriptions.id", ondelete="CASCADE"), index=True)
-    notification_id: Mapped[int | None] = mapped_column(ForeignKey("notifications.id", ondelete="CASCADE"))
+    notification_id: Mapped[int | None] = mapped_column(ForeignKey("notifications.id", ondelete="CASCADE"), index=True)
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     next_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
@@ -810,7 +810,7 @@ class RunbookRun(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     runbook_id: Mapped[int] = mapped_column(ForeignKey("runbooks.id", ondelete="CASCADE"), index=True)
-    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     # bezig, klaar, fout (een stap mislukte), gestopt (met de hand), onderbroken (de API herstartte)
     status: Mapped[str] = mapped_column(String(16), default="bezig")
     started_at: Mapped[datetime] = mapped_column(default=utcnow)

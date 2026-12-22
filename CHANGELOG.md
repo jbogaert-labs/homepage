@@ -15,7 +15,8 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 ## [Unreleased]
 
 Upgrade notes: migration 0044 keeps the experimental plugins switched on for an installation that already has an
-account. Nothing to configure.
+account; 0045 adds six indexes. Nothing to configure. Docker: the database is now tuned for 1 GB at its first start;
+for an existing installation see *Installation → Requirements*.
 
 ### Changed
 - The nine experimental plugins (WAN exposure, CVE radar, threat feeds, certificates and domain, active bans, API keys
@@ -34,6 +35,12 @@ account. Nothing to configure.
   request is cancelled when you keep typing.
 - The moving background stops after 30 seconds without mouse or keyboard, or when the window loses focus, and starts
   again on the first movement. The widget row no longer refreshes while the tab is hidden.
+- Docker: the database is tuned for 1 GB of memory, 2 CPUs and 100 connections at its first start (`DB_MEMORY`,
+  `DB_CPUS`, `DB_MAX_CONNECTIONS` in `.env`) instead of a quarter of the host's memory. Measured with 150 tiles and
+  19.5 million checks: the dashboard is just as fast, the database uses 0.4-0.5 GB instead of 1.2 GB.
+- Requirements: measured memory per component in the docs; the minimum is now 1 GB RAM (recommended 2 GB), also in
+  the installers. The README asks for Docker Engine with Compose v2, as the installer checks.
+- Six foreign keys without an index got one (migration 0045).
 - The CSV export of a tile is sent in blocks of 1,000 rows: 30 days took about 10 seconds.
 - A new tile with an http(s) address is monitored by default: an HTTP(S) check on its URL every 60 seconds, with a
   *Monitor this address* box right under the URL to switch it off. Existing tiles are not changed.

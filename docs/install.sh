@@ -43,8 +43,8 @@ set -euo pipefail
 # tiles; the recommendation leaves room for the log viewer, the history of a year and the nightly backups.
 MIN_CPUS=1
 REC_CPUS=2
-MIN_RAM_MB=512
-REC_RAM_MB=1024
+MIN_RAM_MB=1024
+REC_RAM_MB=2048
 MIN_DISK_MB=3072
 REC_DISK_MB=5120
 
