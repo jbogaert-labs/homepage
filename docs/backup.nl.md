@@ -52,7 +52,8 @@ docker compose exec -T db psql -X -U homepage -d homepage -c "CREATE EXTENSION I
 docker compose exec -T db pg_restore -U homepage -d homepage --no-owner < homepage-2026-12-01.dump
 docker compose exec -T db psql -X -U homepage -d homepage -c "SELECT timescaledb_post_restore()"
 # secret.key in het config-volume, eigendom van de gebruiker van de app-containers (uid 1000):
-docker compose run --rm --no-deps --user 0 -v "$PWD/secret.key:/tmp/secret.key:ro" --entrypoint install api \
+docker compose run --rm --no-deps --user 0 --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER \
+  -v "$PWD/secret.key:/tmp/secret.key:ro" --entrypoint install api \
   -o 1000 -g 1000 -m 600 /tmp/secret.key /etc/homepage/secret.key
 docker compose up -d
 ```

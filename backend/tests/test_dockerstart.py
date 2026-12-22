@@ -37,7 +37,7 @@ def test_entrypoint_vertrouwt_niet_iedereen():
     from pathlib import Path
 
     sh = (Path(__file__).resolve().parents[2] / "deploy" / "docker" / "app-entrypoint.sh").read_text()
-    assert "--forwarded-allow-ips '*'" not in sh and "app.dockerstart netten" in sh
+    assert "--forwarded-allow-ips '*'" not in sh and "app.viaweb:app --no-proxy-headers" in sh
     assert "app.dockerstart setupcode" in sh and 'cat "$CONF/setup-token"' not in sh
 
 
@@ -59,6 +59,31 @@ async def test_setup_code_na_gebruik_vervangen(client, monkeypatch, capsys):
     assert r.status_code == 200, r.text
     new = get_settings().setup_token_file.read_text().strip()
     assert new and new != SETUP_TOKEN
+
+
+def test_vervangen_als_alleen_het_bestand_van_ons_is(tmp_path, monkeypatch):
+    """Debian: /etc/homepage is read-only for the API, except this one file."""
+    from app import security
+
+    f = tmp_path / "setup-token"
+    f.write_text("oud" * 30 + "\n")
+    monkeypatch.setattr(get_settings(), "setup_token_file", f)
+
+    def refuse(*a, **kw):
+        raise PermissionError(13, "read-only")
+    monkeypatch.setattr(security.os, "open", refuse)
+    code = security.rotate_setup_token()
+    assert code and f.read_text() == code + "\n"
+    assert security.check_setup_token(code) and not security.check_setup_token("oud" * 30)
+
+
+def test_debian_geeft_de_api_alleen_dat_bestand():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "deploy"
+    unit = (root / "homepage-api.service").read_text()
+    assert "ReadWritePaths=-/etc/homepage/setup-token\n" in unit and "ReadOnlyPaths=/opt/homepage /etc/homepage\n" in unit
+    assert 'chown homepage:homepage "$CONF_DIR/setup-token"' in (root / "install.sh").read_text()
 
 
 def test_vervangen_zonder_schrijfrecht(tmp_path, monkeypatch):

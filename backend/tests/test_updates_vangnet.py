@@ -415,7 +415,7 @@ async def test_weggevallen_verbinding_is_nooit_geslaagd(authed, monkeypatch):
     with pytest.raises(SshFail):
         exit_code(None)
     node, hid, ct, agen, db = await _ct_setup(authed, monkeypatch)
-    node.drop = "sh -c"
+    node.drop = "sh -"
     h = await db.get(SshHost, hid)
     login = await login_for(db, h)
     with pytest.raises(SshFail, match="viel weg"):
