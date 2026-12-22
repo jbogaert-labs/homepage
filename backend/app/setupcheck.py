@@ -42,6 +42,13 @@ ACT_PRIVS = (
 RESTORE_PRIVS = ("VM.Allocate", "VM.Config.Disk", "VM.Config.Network", "VM.Config.Options", "Datastore.AllocateSpace")
 
 
+# Wat iedereen nodig heeft (testronde 22/12, G6): meldingen op je gsm, een kopie van secret.key, een back-up buiten
+# de container, en het slot en 2FA. Al de rest is optioneel: rood alleen voor deze, de rest "optioneel" met een knop
+# "heb ik niet" (AppState NIET_KEY).
+ESSENTIEEL = frozenset({"webpush", "secret", "offsite", "access", "2fa"})
+NIET_KEY = "setup_niet"
+
+
 def row(key: str, group: str, title: str, state: str, text: str, todo: list[str] | None = None,
         fix: dict | None = None, optional: bool = False) -> dict:
     # De titel is vaak één woord ("Netwerk", "Domeinen"): de JSON-vertaling slaat losse woorden over, dus hier al.
@@ -807,9 +814,15 @@ async def run(db: AsyncSession, clients, results: dict[int, dict]) -> dict:
         *await safety(db, cfg),
         await exposure_row(db),
     ]
+    niet = set((await _state(db, NIET_KEY)).get("keys") or [])
+    for r in rows:
+        r["optional"] = r["optional"] or r["key"] not in ESSENTIEEL
+        # "Heb ik niet": alleen voor iets dat nog niet ingesteld is; zodra het werkt, telt het gewoon weer mee.
+        r["niet"] = r["optional"] and r["state"] == "none" and r["key"] in niet
     groups = [{"key": k, "title": tr(t), "rows": [r for r in rows if r["group"] == k]} for k, t in GROUPS]
     counts = {"ok": sum(1 for r in rows if r["state"] == "ok"),
               "half": sum(1 for r in rows if r["state"] == "half"),
               "none": sum(1 for r in rows if r["state"] == "none" and not r["optional"]),
-              "optional": sum(1 for r in rows if r["state"] == "none" and r["optional"])}
+              "optional": sum(1 for r in rows if r["state"] == "none" and r["optional"] and not r["niet"]),
+              "niet": sum(1 for r in rows if r["niet"])}
     return {"groups": groups, "counts": counts, "checked_at": datetime.now(timezone.utc).isoformat()}
