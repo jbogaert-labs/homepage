@@ -200,7 +200,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   theme.park-namen (zoals in Jonas' Proxmox-thema). Via :where(:root) hebben
+   theme.park-namen (zoals in een Proxmox-thema). Via :where(:root) hebben
    ze specificiteit 0: definieert een app zelf zo'n variabele, dan wint de app.
    -------------------------------------------------------------------------- */
 :where(:root) {
@@ -459,7 +459,7 @@ dialog::backdrop {
 /* ---------- Netwerkachtergrond ----------------------------------------- */
 /* algemeen.js tekent een canvas#alg-netwerk als kind van html: vast over het
    viewport, z-index -1, dus boven de gradient van html en onder alle inhoud;
-   klikt nergens tussen. Geen scanlijnen meer (op vraag van Jonas). */
+   klikt nergens tussen. Geen scanlijnen meer. */
 #alg-netwerk {
   pointer-events: none !important;
 }

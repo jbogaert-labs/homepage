@@ -564,7 +564,7 @@
           </div>
           <div>
             <label class="lbl" for="sf-exp">{t('sf.verwacht_antw')}</label>
-            <input id="sf-exp" bind:value={dnsExpect} placeholder={DNS_HINT[dnsRecord] || '192.168.40.245'} />
+            <input id="sf-exp" bind:value={dnsExpect} placeholder={DNS_HINT[dnsRecord] || '192.0.2.245'} />
           </div>
           <div>
             <label class="lbl" for="sf-rec">Record</label>
@@ -746,7 +746,7 @@
         {/if}
         <div class="full">
           <label class="lbl" for="sf-config">{t('sf.config')}</label>
-          <textarea id="sf-config" bind:value={configText} placeholder={'{\n  "url": "https://192.168.40.50:8006",\n  "node": "pve50"\n}'}></textarea>
+          <textarea id="sf-config" bind:value={configText} placeholder={'{\n  "url": "https://192.0.2.50:8006",\n  "node": "pve50"\n}'}></textarea>
         </div>
       </div>
       {#if !apiId}

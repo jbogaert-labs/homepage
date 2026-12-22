@@ -7,7 +7,7 @@ import { freshCode } from './totp.js'
 test.describe.configure({ mode: 'serial' })
 
 const TOKEN = process.env.HOMEPAGE_SETUP_TOKEN || 'e2e-setup-token'
-const USER = 'jonas'
+const USER = 'alex'
 const PASS = 'een-lang-wachtwoord-voor-e2e'
 let page, secret, usedStep
 const errors = []
@@ -68,6 +68,9 @@ test('eerste account met 2FA', async () => {
   await page.fill('#c', code)
   await page.getByRole('button', { name: 'Activeren' }).click()
   await expect(page.getByRole('heading', { name: 'Nog leeg' })).toBeVisible()
+  // E7: eerst een eigen tegel; zonder ClusterForge staat die stap als laatste.
+  await expect(page.getByRole('button', { name: 'Tegel toevoegen' })).toBeVisible()
+  await expect(page.getByText('Gebruik je ClusterForge?')).toBeVisible()
 })
 
 test('uitloggen en inloggen met wachtwoord en 2FA-code', async () => {
@@ -145,8 +148,8 @@ test('bewerkmodus: pagina, groep en tegel', async () => {
 
 // Elk venster uit de menu's in de titelbalk opent en kan weer dicht.
 const MENUS = {
-  Infrastructuur: ['Gezondheid', 'Capaciteit', 'Netwerk', 'Cronjobs', 'Logs', 'Tijdlijn', 'Noodplan'],
-  Beheer: ['Nieuwe service', 'Terminal', 'Updates', 'Gepland onderhoud', 'Configuratiewijzigingen', 'Runbooks', 'Hersteltest', 'Over & updates'],
+  Infrastructuur: ['Gezondheid', 'Netwerk', 'Cronjobs', 'Logs', 'Tijdlijn', 'Noodplan'],
+  Beheer: ['Nieuwe service', 'Terminal', 'Updates', 'Gepland onderhoud', 'Configuratiewijzigingen', 'Runbooks', 'Over & updates'],
   Instellingen: ['Beveiliging', 'API-beheer', 'Webhooks', 'Meldingen op je gsm', 'Instellingen-checklist', 'Weergave', 'App installeren', 'Fabrieksreset',
     'Wat is er nieuw'],
 }
@@ -164,6 +167,23 @@ for (const [name, items] of Object.entries(MENUS)) {
     })
   }
 }
+
+// G10: zonder Proxmox- of PBS-tegel staan Capaciteit en Hersteltest niet in het menu (ze zijn dan leeg); via Ctrl+K wel.
+test('menu: Capaciteit en Hersteltest pas met een Proxmox-tegel', async () => {
+  await page.getByRole('button', { name: /^Infrastructuur/ }).click()
+  await expect(page.getByRole('menuitem', { name: /^Gezondheid/ })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: /^Capaciteit/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /^Beheer/ }).click()
+  await expect(page.getByRole('menuitem', { name: /^Runbooks/ })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: /^Hersteltest/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+k')
+  await page.keyboard.type('opslag, cpu, ram')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'voorstel berekenen' })).toBeVisible()
+  await page.keyboard.press('Escape')
+})
 
 test('titelbalk: Aandacht', async () => {
   await page.locator('button.mini[title^="Aandacht"]').click()
@@ -329,7 +349,9 @@ test('hw: back-ups en cluster zonder Proxmox-tegel', async () => {
 })
 
 test('één node \'s nachts uit', async () => {
-  await menu('Infrastructuur', 'Capaciteit')
+  await page.keyboard.press('Control+k')
+  await page.keyboard.type('opslag, cpu, ram')
+  await page.keyboard.press('Enter')
   await page.getByRole('button', { name: 'voorstel berekenen' }).click()
   await expect(page.getByText('Nog geen Proxmox-tegel')).toBeVisible()
   await page.keyboard.press('Escape')
@@ -422,7 +444,7 @@ test('TCP-check met TLS: opslaan en terugzien', async () => {
 })
 
 test('checks zoals Kuma: Redis, omgekeerd, melden en webhook terugzien', async () => {
-  // Ronde 17 (Jonas): een protocol-check, omgekeerd, hoe melden en een eigen webhook. ntfy per tegel kies je sinds 8/12
+  // Ronde 17: een protocol-check, omgekeerd, hoe melden en een eigen webhook. ntfy per tegel kies je sinds 8/12
   // niet meer (dat loopt via ClusterForge): daarom "alleen hier".
   await menu('Beheer', 'Dashboard bewerken')
   await page.getByRole('button', { name: 'Service toevoegen aan Infra' }).click()
@@ -834,11 +856,11 @@ test('gsm: knoppen achter het menu', async () => {
 const VB_NOW = new Date().toISOString()
 const VB_FIXTURE = {
   enabled: true, ready: true, name: 'homepage-buitencheck-1a2b3c4d',
-  worker_url: 'https://homepage-buitencheck-1a2b3c4d.jonas.workers.dev', how: 'api', token_set: true,
+  worker_url: 'https://homepage-buitencheck-1a2b3c4d.alex.workers.dev', how: 'api', token_set: true,
   token_at: VB_NOW, token_next_at: null, suffixes: ['example.com'],
   api: { id: 3, name: 'Cloudflare', workers_token: true, account: true },
   apis: [{ id: 3, name: 'Cloudflare', workers_token: true, account: true }],
-  deployed: { at: VB_NOW, by: 'jonas', version: 1 }, script_version: 1,
+  deployed: { at: VB_NOW, by: 'alex', version: 1 }, script_version: 1,
   worker: { ok_at: VB_NOW, colo: 'BRU', script: 1, error: null, error_at: null, fail: 0 },
   mass: null, groups: [],
   limits: { per_call: 45, rounds: 5, max: 225, calls_per_day: 1440 },
@@ -1469,14 +1491,14 @@ test('authentik: groepen bij inloggen met Authentik', async () => {
   await form.getByRole('button', { name: 'Opslaan' }).click()
   await confirm2fa(sec.getByText('Onbekend account: niemand'))
   await expect(sec.getByText('Onbekend account: niemand')).toBeVisible()
-  await form.locator('#oi-groups').fill('homepage-admins=jonas')
+  await form.locator('#oi-groups').fill('homepage-admins=alex')
   await form.getByRole('button', { name: 'Opslaan' }).click()
   await expect(sec.getByText('Opgeslagen (staat uit).')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.reload()
   await menu('Instellingen', 'Beveiliging')
   await sec.getByRole('tab', { name: 'authentik' }).click()
-  await expect(sec.locator('#oi-groups')).toHaveValue('homepage-admins=jonas')
+  await expect(sec.locator('#oi-groups')).toHaveValue('homepage-admins=alex')
   await page.reload()
 })
 
@@ -2098,7 +2120,7 @@ test('nodes: klok, schijf en load; Ctrl+K naar de nodes', async () => {
 })
 
 test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
-  // Plugins Huisstijl en Loginscherm (Jonas, 2026-12-07).
+  // Plugins Huisstijl en Loginscherm (2026-12-07).
   await menu('Instellingen', 'Huisstijl')
   const win = page.getByRole('dialog', { name: 'branding' })
   await expect(win.getByLabel('Plugin Huisstijl')).toBeChecked()
@@ -2124,14 +2146,14 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
   await expect.poll(accent).toBe('30, 144, 255')
   await expect(win.getByLabel('R (0-255)')).toHaveValue('30')
-  await win.getByLabel('naam (titel van het tabblad en het loginscherm)').fill('Jonas lab')
+  await win.getByLabel('naam (titel van het tabblad en het loginscherm)').fill('Alex lab')
   await win.getByRole('button', { name: 'opslaan' }).click()
   await expect(win.getByText('Opgeslagen.')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
   await page.reload()
   await expect.poll(accent).toBe('30, 144, 255')
-  await expect(page).toHaveTitle('Jonas lab')
+  await expect(page).toHaveTitle('Alex lab')
   // Terug naar de gewone kleur, zodat de andere tests niets merken.
   await menu('Instellingen', 'Huisstijl')
   await win.getByRole('button', { name: 'gewone kleur' }).click()
@@ -2142,7 +2164,7 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
 })
 
 test('widgets: kaartjes kiezen en de rij bovenaan', async () => {
-  // Plugin Widgets (Jonas, 2026-12-07).
+  // Plugin Widgets (2026-12-07).
   await menu('Instellingen', 'Widgets')
   const win = page.getByRole('dialog', { name: 'widgets' })
   for (const k of ['ClusterForge', 'Zabbix', 'NAS', 'Weer', 'Agenda']) await win.getByLabel(`Widget ${k}`).uncheck()
@@ -2151,7 +2173,7 @@ test('widgets: kaartjes kiezen en de rij bovenaan', async () => {
   await expect(win.getByText('Opgeslagen.')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
-  // Hier is niets ingesteld (geen Proxmox of PBS): de rij toont dan niets. Met een antwoord zoals bij Jonas wel.
+  // Hier is niets ingesteld (geen Proxmox of PBS): de rij toont dan niets. Met een echt antwoord wel.
   const rij = page.getByRole('region', { name: 'Widgets' })
   await expect(rij).toHaveCount(0)
   await page.route('**/api/widgetrij', (r) => r.fulfill({ json: { items: [
@@ -2186,11 +2208,11 @@ test('webzoeken: eigen zoekbalk opent de zoekmachine in een nieuw tabblad', asyn
 })
 
 test('ntfy: centrale server, minimale prioriteit en testmelding', async () => {
-  // Plugin ntfy (Jonas, 2026-12-08): de centrale ntfy van ClusterForge, topic homepage. Sinds het centrale
+  // Plugin ntfy (2026-12-08): de centrale ntfy van ClusterForge, topic homepage. Sinds het centrale
   // meldingsysteem (#445) gaan de prioriteiten 2 t/m 4.
   await page.goto('/?open=ntfy')
   const win = page.getByRole('dialog', { name: 'ntfy' })
-  await expect(win.locator('#nt-url')).toHaveAttribute('placeholder', 'http://192.168.40.11')
+  await expect(win.locator('#nt-url')).toHaveAttribute('placeholder', 'http://192.0.2.11')
   await expect(win.locator('#nt-topic')).toHaveValue('homepage')
   await win.locator('#nt-prio').selectOption('4')
   await win.getByRole('button', { name: 'Bewaren' }).click()
@@ -2205,7 +2227,7 @@ test('ntfy: centrale server, minimale prioriteit en testmelding', async () => {
 })
 
 test('blootstelling WAN: poorten en CVE\'s, verouderd als InternetDB faalt', async () => {
-  // Plugin Blootstelling WAN (Jonas, 2026-12-08). InternetDB is hier niet bereikbaar: het antwoord nagebootst.
+  // Plugin Blootstelling WAN (2026-12-08). InternetDB is hier niet bereikbaar: het antwoord nagebootst.
   await page.route('**/api/wan', (r) => r.fulfill({ json: { ip: '203.0.113.7', ip_bron: 'publiek IP (Netwerk)',
     ts: new Date(Date.now() - 3 * 864e5).toISOString(), verouderd: true, fout: 'niet bereikbaar (firewall of DNS?)', fout_ts: new Date().toISOString(),
     instellingen: { ip: '', melden: true },
@@ -2224,7 +2246,7 @@ test('blootstelling WAN: poorten en CVE\'s, verouderd als InternetDB faalt', asy
 })
 
 test('IP-reputatie: een IP in het zoekveld, drie bronnen en het quotum', async () => {
-  // Plugin IP-reputatie (Jonas, 2026-12-08). De bronnen zelf zijn hier niet bereikbaar: het antwoord nagebootst.
+  // Plugin IP-reputatie (2026-12-08). De bronnen zelf zijn hier niet bereikbaar: het antwoord nagebootst.
   await page.route('**/api/ipreputatie?**', (r) => r.fulfill({ json: { ip: '45.1.2.3', oordeel: 'kwaadaardig',
     quotum: { crowdsec: { gebruikt: 3, quotum: 30, per: 'maand', over: 27, geldig: true }, abuseipdb: { gebruikt: 5, quotum: 1000, per: 'dag', over: 995, geldig: true },
       greynoise: { gebruikt: 2, quotum: null, per: 'dag', over: null, geldig: true } },
@@ -2249,7 +2271,7 @@ test('IP-reputatie: een IP in het zoekveld, drie bronnen en het quotum', async (
 })
 
 test('CVE-radar: actief misbruikte lekken voor je merken, met EPSS en NVD', async () => {
-  // Plugin CVE-radar (Jonas, 2026-12-08). CISA en FIRST zijn hier niet bereikbaar: het antwoord nagebootst.
+  // Plugin CVE-radar (2026-12-08). CISA en FIRST zijn hier niet bereikbaar: het antwoord nagebootst.
   const today = new Date().toISOString().slice(0, 10)
   await page.route('**/api/cveradar', (r) => r.fulfill({ json: { ts: new Date().toISOString(), verouderd: false, fout: null,
     instellingen: { merken: ['OpenSSH', 'Proxmox'], melden: true },
@@ -2272,7 +2294,7 @@ test('CVE-radar: actief misbruikte lekken voor je merken, met EPSS en NVD', asyn
 })
 
 test('dreigingsfeeds: tellers per feed en je eigen IP op een lijst', async () => {
-  // Plugin Dreigingsfeeds (Jonas, 2026-12-08). De feeds zijn hier niet bereikbaar: het antwoord nagebootst.
+  // Plugin Dreigingsfeeds (2026-12-08). De feeds zijn hier niet bereikbaar: het antwoord nagebootst.
   const now = new Date().toISOString()
   const feed = (f, naam, data, extra = {}) => ({ feed: f, naam, uitleg: '', aan: true, sleutel_nodig: false, data, ts: now, verouderd: false, fout: null, fout_ts: null, ...extra })
   await page.route('**/api/dreiging', (r) => r.fulfill({ json: { wan: '203.0.113.9', instellingen: { feeds: ['threatfox', 'spamhaus', 'tor'], melden: true, abusech_key: '' },
@@ -2291,7 +2313,7 @@ test('dreigingsfeeds: tellers per feed en je eigen IP op een lijst', async () =>
 })
 
 test('certificaten en domein: CT-logs, onbekende uitgever en vervaldatum', async () => {
-  // Plugin Certificaten en domein (Jonas, 2026-12-08). crt.sh is hier niet bereikbaar: het antwoord nagebootst.
+  // Plugin Certificaten en domein (2026-12-08). crt.sh is hier niet bereikbaar: het antwoord nagebootst.
   const c = (id, naam, uitgever) => ({ id, naam, uitgever, vanaf: '2026-12-01', tot: '2027-03-01', url: `https://crt.sh/?id=${id}` })
   await page.route('**/api/certdomein', (r) => r.fulfill({ json: { instellingen: { domeinen: ['example.com'], uitgevers: ["Let's Encrypt"], melden: true },
     domeinen: [{ domein: 'example.com', ts: new Date().toISOString(), verouderd: false, fout: null, fout_ts: null,
@@ -2310,7 +2332,7 @@ test('certificaten en domein: CT-logs, onbekende uitgever en vervaldatum', async
 })
 
 test('actieve bans: telling uit de CrowdSec LAPI', async () => {
-  // Plugin Actieve bans (Jonas, 2026-12-08). De LAPI is hier niet bereikbaar: het antwoord nagebootst.
+  // Plugin Actieve bans (2026-12-08). De LAPI is hier niet bereikbaar: het antwoord nagebootst.
   await page.route('**/api/bans', (r) => r.fulfill({ json: { ts: new Date().toISOString(), verouderd: false, fout: null, fout_ts: null,
     instellingen: { lapi: 'http://192.168.1.50:8080', bouncer_key: '••••4242' },
     data: { aantal: 15234, bans: 15230, eigen: 12, types: {}, landen: [],
@@ -2327,7 +2349,7 @@ test('actieve bans: telling uit de CrowdSec LAPI', async () => {
 })
 
 test('api-sleutels: gemaskeerd, geldig en verbruik tegenover het quotum', async () => {
-  // Plugin API-sleutels en verbruik (Jonas, 2026-12-08). Het overzicht nagebootst: de diensten zijn hier niet gebruikt.
+  // Plugin API-sleutels en verbruik (2026-12-08). Het overzicht nagebootst: de diensten zijn hier niet gebruikt.
   await page.route('**/api/sleutels', (r) => r.fulfill({ json: {
     diensten: [
       { dienst: 'abuseipdb', naam: 'AbuseIPDB', plugin: 'ipreputatie', plugin_naam: 'IP-reputatie', aan: true, sleutel: '••••5678',
@@ -2340,6 +2362,7 @@ test('api-sleutels: gemaskeerd, geldig en verbruik tegenover het quotum', async 
     apis: [{ id: 1, naam: 'Cloudflare', soort: 'cloudflared', categorie: 'cloud', sleutels: [{ naam: 'token', masker: '••••abcd' }],
       geldig: true, verloopt: new Date(Date.now() + 200 * 86400000).toISOString(), nooit: false, fout: null, tokens: [], gecontroleerd: null }],
     extra: {}, instellingen: { opensubtitles_url: '', brevo_quotum: 300, anthropic_budget_usd: 0, crowdsec_gedeeld: true, brevo_key: '', tmdb_key: '', anthropic_admin_key: '' },
+    clusterforge: true,
     per_app: [
       { app: 'homepage', diensten: [{ id: 'brevo', naam: 'Brevo SMTP', apps: ['Mailrelay', 'homepage'], sleutel_soort: 'ja', status: 'niet ingesteld', tekst: 'sleutel of adres nog niet ingesteld', sleutel: '' }] },
       { app: 'media', diensten: [{ id: 'opensubtitles', naam: 'OpenSubtitles', apps: ['media'], sleutel_soort: 'ja (in media)', status: 'ok',
@@ -2364,7 +2387,7 @@ test('api-sleutels: gemaskeerd, geldig en verbruik tegenover het quotum', async 
 })
 
 test('zoeken: Whoogle in de homepage, resultaten in een eigen venster', async () => {
-  // Plugin Zoeken (Jonas, 2026-12-07). De zoekmachines zelf zijn hier niet bereikbaar: hun antwoord nagebootst.
+  // Plugin Zoeken (2026-12-07). De zoekmachines zelf zijn hier niet bereikbaar: hun antwoord nagebootst.
   await page.route('**/api/zoeken?**', (r) => r.fulfill({ json: { q: 'proxmox', pagina: 1, ms: 120, bronnen: [
     { bron: 'duckduckgo', naam: 'DuckDuckGo', ok: true, n: 2, ms: 100 },
     { bron: 'google', naam: 'Google', ok: false, n: 0, fout: 'geen resultaten (Google vraagt JavaScript)' }],
@@ -2382,7 +2405,7 @@ test('zoeken: Whoogle in de homepage, resultaten in een eigen venster', async ()
   await expect(win.getByLabel('Bron DuckDuckGo')).toBeChecked()
   await expect(win.getByLabel('Bron Bing')).not.toBeChecked()
   await expect(win.getByLabel('terugvallen op Bing/Mojeek')).toBeChecked()
-  // Jonas 7/12: een botcontrole van DuckDuckGo is geen firewallprobleem.
+  // 7/12: een botcontrole van DuckDuckGo is geen firewallprobleem.
   await page.unroute('**/api/zoeken?**')
   await page.route('**/api/zoeken?**', (r) => r.fulfill({ json: { q: 'pbs', pagina: 1, ms: 90, results: [], bronnen: [
     { bron: 'duckduckgo', naam: 'DuckDuckGo', ok: false, n: 0, fout: 'DuckDuckGo weigert zoekopdrachten van deze server (botcontrole)', geblokkeerd: true },

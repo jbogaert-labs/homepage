@@ -490,6 +490,8 @@ async def test_selfcheck_copies_offsite_without_open_transaction(client, tmp_pat
     monkeypatch.setattr(sc, "offsite_copy", copy)
     agen, db = await _db()
     db.add(AppState(key=sc.GUARD_KEY, value={"since": datetime.now(timezone.utc).isoformat()}))
+    # Een installatie die al langer draait (een verse krijgt een dag uitstel voor "geen recente back-up").
+    db.add(AppState(key=sc.STATE_KEY, value={"first_seen": (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()}))
     await db.commit()
     real_copy = asyncio.to_thread
 

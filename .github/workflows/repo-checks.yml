@@ -1,0 +1,25 @@
+# Shared repository checks of jbogaert-labs (Dutch text in the English version, dead links, own names). The name
+# check stays off until the internal notes are cleaned up (names: false).
+name: repo-checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    if: github.event.action != 'closed'
+    uses: jbogaert-labs/.github/.github/workflows/repo-checks.yml@1e585b5cb4b92852327dcaa595e0d3e1081cce32 # main 2026-12-22
+    with:
+      names: false
+    secrets:
+      OWN_NAMES: ${{ secrets.OWN_NAMES }}

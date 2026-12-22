@@ -320,13 +320,15 @@ jobs:
           EOF
           ngx() { nginx -e "$d/error.log" -p "$d" -c "$d/nginx.conf" "$@"; }
           start() {  # $1: wat install.sh invult voor __LAN_DICHT__ (0 met HOMEPAGE_LAN_OPEN=1), $2 voor __LAN_NETS__
-            NPM_IP_RE="${NPM_IP//./\\\\.}"
-            sed "s/__NPM_IP_RE__/$NPM_IP_RE/; s/__LAN_DICHT__/$1/; s#__LAN_NETS__#${2:-}#" deploy/nginx-map.conf \
+            . deploy/npm-ips.sh
+            npm_ips "$NPM_IP"
+            sed "s/__NPM_IP_RE__/$NPM_IP_RE/; s|# __NPM_NETS__|$NPM_GEO|; s/__LAN_DICHT__/$1/; s#__LAN_NETS__#${2:-}#" \
+              deploy/nginx-map.conf \
               > "$d/homepage-map.conf"
             cp deploy/nginx-headers.conf "$d/snippets/homepage-headers.conf"
             sed "s/listen 443 /listen 8443 /; s/listen \[::\]:443 /listen [::]:8443 /; s#/etc/ssl/homepage#$d/ssl#" \
               deploy/nginx-tls.conf > "$d/snippets/homepage-tls.conf"
-            sed "s/__NPM_IP__/$NPM_IP/; s/listen 80 /listen 8080 /; s/listen \[::\]:80 /listen [::]:8080 /;
+            sed "s#set_real_ip_from __NPM_IP__;#$NPM_REALIP#; s/listen 80 /listen 8080 /; s/listen \[::\]:80 /listen [::]:8080 /;
               s#127.0.0.1:8000#127.0.0.1:18000#; s#/var/log/nginx/#$d/#; s#/opt/homepage/frontend/dist#$d/dist#;
               s#/etc/ssl/homepage#$d/ssl#" deploy/nginx.conf > "$d/homepage.conf"
             [ -e /proc/net/if_inet6 ] || sed -i '/listen \[::\]/d' "$d/homepage.conf" "$d/snippets/homepage-tls.conf"

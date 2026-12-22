@@ -61,7 +61,7 @@
       {/each}
     </ul>
     <label class="lbl" for="wg-ics">{t('widgets.agenda')}</label>
-    <input id="wg-ics" type="url" placeholder="http://192.168.40.172:5269/ics" bind:value={ics} />
+    <input id="wg-ics" type="url" placeholder="http://192.0.2.172:5269/ics" bind:value={ics} />
     <label class="lbl" for="wg-dagen">{t('widgets.dagen')}</label>
     <input id="wg-dagen" type="number" min="1" max="60" bind:value={dagen} />
     <label class="lbl" for="wg-nas">{t('widgets.nas')}</label>

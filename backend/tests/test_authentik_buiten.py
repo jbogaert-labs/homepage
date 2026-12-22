@@ -1,4 +1,4 @@
-"""Inloggen via Authentik standaard van buitenaf, met de eigen login als noodweg (Jonas, 2026-11-29).
+"""Inloggen via Authentik standaard van buitenaf, met de eigen login als noodweg (2026-11-29).
 
 Zonder keuze staat aanmelden op "thuis": thuis geen login, van buitenaf wel. Staat Authentik aan, dan zegt
 /api/auth/oidc aan het loginscherm dat Authentik de voorkeur heeft (het stuurt je er meteen heen); met je eigen
@@ -72,7 +72,7 @@ async def test_authentik_uit_dan_geen_voorkeur(authed):
 
 async def _login(c, headers=None):
     r = await c.post("/api/auth/login", headers=headers or {},
-                     json={"username": "jonas", "password": PASSWORD, "code": pyotp.TOTP(c.totp_secret).now()})
+                     json={"username": "alex", "password": PASSWORD, "code": pyotp.TOTP(c.totp_secret).now()})
     assert r.status_code == 200 and r.json()["ok"], r.text
 
 

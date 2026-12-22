@@ -1,6 +1,6 @@
 """API-tokens voor extensies en scripts (BACKLOG ronde 27 nr. 1).
 
-SSO-principe (Jonas, 2026-12-01): aanmelden zonder Authentik moet altijd kunnen, ook voor extensies en API-clients die
+SSO-principe (2026-12-01): aanmelden zonder Authentik moet altijd kunnen, ook voor extensies en API-clients die
 geen browser en geen 2FA-app hebben. Daarvoor maakt een beheerder (met een verse 2FA) een token in ⚿ → API-tokens.
 
 - Alleen lezen: met een token ziet een script wat een kijker ziet (viewer.py), en alleen met GET. Geen acties, geen

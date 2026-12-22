@@ -28,6 +28,13 @@
     busy = 'setup'
     try { setup = await api('/attention/setup'); error = '' } catch (e) { error = e.message } finally { busy = '' }
   }
+  // "Heb ik niet" (G6): een optionele rij telt niet meer mee, onderaan en grijs; nog eens klikken zet ze terug.
+  async function niet(r) {
+    busy = r.key
+    try { await api('/attention/setup/niet', { method: 'PUT', body: { key: r.key, niet: !r.niet } }); await loadSetup() }
+    catch (e) { error = e.message } finally { busy = '' }
+  }
+
   async function ignore(i, on = true) {
     busy = i.key
     try {
@@ -73,7 +80,7 @@
     { key: 'nu', label: t('att.tab_nu'), count: data ? data.counts.err + data.counts.warn : 0, level: data?.counts.err ? 'err' : 'warn' },
     { key: 'instellingen', label: t('att.tab_inst'), count: setup ? setup.counts.half + setup.counts.none : 0, level: 'warn' },
   ])
-  let groups = $derived((setup?.groups || []).map((g) => ({ ...g, rows: hideOk ? g.rows.filter((r) => r.state !== 'ok') : g.rows }))
+  let groups = $derived((setup?.groups || []).map((g) => ({ ...g, rows: (hideOk ? g.rows.filter((r) => r.state !== 'ok') : g.rows).toSorted((a, b) => Number(!!a.niet) - Number(!!b.niet)) }))
     .filter((g) => g.rows.length))
 </script>
 
@@ -131,14 +138,17 @@
     {#each groups as g (g.key)}
       <h3>{g.title}</h3>
       {#each g.rows as r (r.key)}
-        <div class="row st-{r.state}" class:opt={r.optional && r.state === 'none'}>
-          <span class="st">{r.optional && r.state === 'none' ? t('att.optioneel_k') : STATE[r.state]}</span>
+        <div class="row st-{r.state}" class:opt={r.optional && r.state === 'none'} class:niet={r.niet}>
+          <span class="st">{r.niet ? t('att.niet_k') : r.optional && r.state === 'none' ? t('att.optioneel_k') : STATE[r.state]}</span>
           <div class="tx">
             <b>{r.title}</b>
             <p>{r.text}</p>
             {#if r.todo.length}<ul>{#each r.todo as td}<li>{td}</li>{/each}</ul>{/if}
           </div>
-          {#if r.fix}<button class="mini" onclick={() => onfix(r.fix)}>{r.fix.label || FIX_LABEL[r.fix.window] || t('alg.openen')}</button>{/if}
+          <div class="rbtns">
+            {#if r.optional && r.state === 'none'}<button class="mini" disabled={busy === r.key} onclick={() => niet(r)}>{r.niet ? t('att.niet_terug') : t('att.niet')}</button>{/if}
+            {#if r.fix && !r.niet}<button class="mini" onclick={() => onfix(r.fix)}>{r.fix.label || FIX_LABEL[r.fix.window] || t('alg.openen')}</button>{/if}
+          </div>
         </div>
       {/each}
     {/each}
@@ -177,9 +187,14 @@
   .row.st-none:not(.opt) { border-left: 3px solid var(--err) }
   ul { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--text) }
   li { margin: 2px 0; overflow-wrap: anywhere }
-  .row > .mini { flex-shrink: 0 }
+  .rbtns { flex-shrink: 0 }
+  .rbtns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end }
+  .row.niet { opacity: .55 }
   @media (max-width: 560px) {
     .it, .row { flex-wrap: wrap }
+    /* De uitleg over de volle breedte naast het label, de knoppen eronder (G6). */
+    .row > .tx { flex: 1 1 calc(100% - 90px); min-width: 0 }
+    .rbtns { width: 100% }
     .btns { width: 100%; justify-content: flex-end }
     .st { width: auto; padding: 2px 6px }
   }

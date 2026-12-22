@@ -1,4 +1,4 @@
-"""Plugin Blootstelling WAN (Jonas, 2026-12-08): Shodan InternetDB, meldingen bij een nieuwe poort of CVE, de laatste
+"""Plugin Blootstelling WAN (2026-12-08): Shodan InternetDB, meldingen bij een nieuwe poort of CVE, de laatste
 waarde met "verouderd" als de API faalt, en het verbruik per dienst."""
 
 from datetime import datetime, timedelta, timezone

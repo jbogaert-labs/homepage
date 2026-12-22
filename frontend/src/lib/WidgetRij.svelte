@@ -4,7 +4,7 @@
   import { dash } from './dash.svelte.js'
   import { t } from './i18n.js'
 
-  // Plugin Widgets (Jonas, 2026-12-07): een rij kaartjes bovenaan met lopende ClusterForge-taken, open Zabbix-alarmen,
+  // Plugin Widgets (2026-12-07): een rij kaartjes bovenaan met lopende ClusterForge-taken, open Zabbix-alarmen,
   // back-ups, de schijf van de NAS, het weer en de agenda. De backend is backend/app/routers/widgets.py; staat de
   // plugin uit, dan antwoordt die 404 en blijft de rij weg.
   // Wat nog niet ingesteld is (leeg), toont de rij niet: Instellingen → Widgets zegt wat er ontbreekt.

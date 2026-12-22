@@ -1,4 +1,4 @@
-"""Plugin Widgets (Jonas, 2026-12-07)."""
+"""Plugin Widgets (2026-12-07)."""
 from datetime import datetime, timezone
 
 import httpx

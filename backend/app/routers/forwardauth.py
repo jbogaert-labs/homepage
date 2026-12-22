@@ -5,7 +5,7 @@ gebruikersnaam door in X-authentik-username. Het dashboard gelooft die header al
 NPM zet (X-Homepage-Forward-Secret): zonder dat geheim kan iedereen op het LAN die rechtstreeks naar het dashboard gaat
 (bv. op het VIP) gewoon zelf een X-authentik-username meesturen.
 
-SSO-principe (Jonas, 2026-12-01): forward-auth is een toevoeging. Een naam van Authentik komt alleen binnen op een
+SSO-principe (2026-12-01): forward-auth is een toevoeging. Een naam van Authentik komt alleen binnen op een
 account waaraan hij expliciet gekoppeld is (de lijst naam=account, of een groep); nooit vanzelf op dezelfde naam, en er
 wordt nooit een account aangemaakt. Een geweigerde naam verschijnt in de instellingen, met een knop om hem aan je eigen
 account te koppelen. Je eigen wachtwoord en 2FA blijven altijd werken.

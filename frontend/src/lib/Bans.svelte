@@ -4,7 +4,7 @@
   import Modal from './Modal.svelte'
   import { dateLocale, t } from './i18n.js'
 
-  // Plugin Actieve bans (Jonas, 2026-12-08): wat CrowdSec nu blokkeert, via de LAPI met een bouncer-sleutel (alleen
+  // Plugin Actieve bans (2026-12-08): wat CrowdSec nu blokkeert, via de LAPI met een bouncer-sleutel (alleen
   // lezen). Backend: backend/app/routers/bans.py.
   let { onclose } = $props()
 
@@ -57,7 +57,7 @@
     {#if d.fout}<p class="err small">{t('alg.laatste_mislukt')}{d.fout_ts ? ` (${when(d.fout_ts)})` : ''}: {d.fout}</p>{/if}
     <h3 class="h">{t('alg.instellingen')}</h3>
     <label class="lbl" for="bn-lapi">{t('bans.lapi')}</label>
-    <input id="bn-lapi" type="url" bind:value={lapi} placeholder="http://192.168.x.x:8080" autocomplete="off" />
+    <input id="bn-lapi" type="url" bind:value={lapi} placeholder="http://192.0.2.x:8080" autocomplete="off" />
     <label class="lbl" for="bn-key">{t('bans.sleutel')} {d.instellingen.bouncer_key ? `(${d.instellingen.bouncer_key})` : ''}</label>
     <input id="bn-key" type="password" bind:value={key} placeholder={d.instellingen.bouncer_key ? t('alg.leeg_ongewijzigd') : 'cscli bouncers add homepage-dashboard'} autocomplete="new-password" />
     <div class="row"><button class="btn" disabled={busy} onclick={bewaar}>{t('alg.bewaren')}</button></div>

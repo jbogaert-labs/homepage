@@ -80,7 +80,7 @@ async def timescale(conn: AsyncConnection) -> bool:
 async def vul(conn: AsyncConnection, now: datetime) -> dict[str, int]:
     """Iets in elke tabel die er op VAN is, met alleen de kolommen van toen. Geeft de ids van de tegels terug."""
     d = lambda **kw: now - timedelta(**kw)
-    await _ins(conn, "users", dict(id=1, username="jonas", password_hash=hash_password(PASSWORD),
+    await _ins(conn, "users", dict(id=1, username="alex", password_hash=hash_password(PASSWORD),
                                    totp_secret=encrypt(TOTP), totp_enabled=True, created_at=d(days=200),
                                    last_login_at=d(days=1), last_login_ip="192.168.40.10", totp_last_step=None))
     await _ins(conn, "pages", dict(id=1, name="Thuis", icon=None, position=0), dict(id=2, name="Media", icon="mdi-tv",
@@ -295,7 +295,7 @@ async def test_update_met_gegevens():
         limiter._fails.clear()
         try:
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", headers=H) as c:
-                r = await c.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+                r = await c.post("/api/auth/login", json={"username": "alex", "password": PASSWORD,
                                                           "code": pyotp.TOTP(TOTP).now()})
                 assert r.status_code == 200 and r.json()["mfa_ok"], r.text
                 layout = (await c.get("/api/layout")).json()

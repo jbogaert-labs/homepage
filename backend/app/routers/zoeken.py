@@ -1,4 +1,4 @@
-"""Plugin Zoeken (Jonas, 2026-12-07): op het web zoeken via de homepage zelf, zoals Whoogle, maar met meerdere bronnen.
+"""Plugin Zoeken (2026-12-07): op het web zoeken via de homepage zelf, zoals Whoogle, maar met meerdere bronnen.
 
 Google weigert sinds 2025 zoekopdrachten zonder JavaScript (daardoor breekt Whoogle vaak). Daarom vraagt de homepage
 tegelijk aan:
@@ -9,7 +9,7 @@ tegelijk aan:
 - Bing en Mojeek (zonder sleutel).
 DuckDuckGo stuurt een server soms een controle (HTTP 202, "anomaly") in plaats van resultaten. Dan probeert de
 homepage eerst DuckDuckGo Lite, en levert geen enkele gekozen bron iets op, dan valt hij vanzelf terug op Bing en
-daarna Mojeek (instelling "terugval", standaard aan; Jonas 7/12: de eerste echte test gaf 0 resultaten).
+daarna Mojeek (instelling "terugval", standaard aan; 7/12: de eerste echte test gaf 0 resultaten).
 De resultaten worden samengevoegd (dubbels weg, trackingparameters uit de links) en als tekst teruggegeven: geen
 cookies, geen advertenties, en de browser praat zelf met geen enkele zoekmachine.
 

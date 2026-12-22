@@ -15,9 +15,9 @@ from .test_later_oidc import SETTINGS, _link, provider  # noqa: F401 (fixture)
 
 async def _sessie(sid: str, method: str, group: str | None = None) -> None:
     agen, db = await _db()
-    jonas = (await db.execute(select(User).where(User.username == "jonas"))).scalar_one()
+    alex = (await db.execute(select(User).where(User.username == "alex"))).scalar_one()
     now = datetime.now(timezone.utc)
-    db.add(Session(id=sid, user_id=jonas.id, mfa_ok=True, created_at=now, auth_at=now,
+    db.add(Session(id=sid, user_id=alex.id, mfa_ok=True, created_at=now, auth_at=now,
                    expires_at=now + timedelta(hours=8), method=method, via_group=group))
     await db.commit()
     await agen.aclose()
@@ -215,9 +215,9 @@ async def test_favorieten_volgen_de_beperking(authed):
     pa, sa, pb, sb = await _twee_paginas(authed)
     assert (await authed.put("/api/favorieten", json={"ids": [sa, sb]})).status_code == 200
     agen, db = await _db()
-    jonas = (await db.execute(select(User.id).where(User.username == "jonas"))).scalar_one()
+    alex = (await db.execute(select(User.id).where(User.username == "alex"))).scalar_one()
     await agen.aclose()
-    tok = await _token_voor(jonas, "fav", [pa])
+    tok = await _token_voor(alex, "fav", [pa])
     async with _bare() as c:
         r = await c.get("/api/favorieten", headers={"Authorization": f"Bearer {tok}"})
         assert r.status_code == 200 and r.json()["ids"] == [sa]

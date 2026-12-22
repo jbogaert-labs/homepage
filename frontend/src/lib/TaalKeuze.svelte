@@ -4,7 +4,7 @@
   import { dash } from './dash.svelte.js'
   import { lang, t } from './i18n.js'
 
-  // Weergave → Taal (Jonas, 2026-12-13): je eigen taal, en voor een beheerder de standaardtaal van de installatie.
+  // Weergave → Taal (2026-12-13): je eigen taal, en voor een beheerder de standaardtaal van de installatie.
   // Een andere taal herlaadt de pagina (i18n.js).
   let d = $state(null)
   let error = $state('')

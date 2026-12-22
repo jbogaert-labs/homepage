@@ -18,7 +18,7 @@ homepage-api homepage-worker homepage-syslog`, of `docker compose up -d`).
 |---|---|---|
 | `HOMEPAGE_TAAL` | `en` | standaardtaal van de installatie |
 | `HOMEPAGE_TIMEZONE` | `Europe/Brussels` (Docker: `TZ` uit `.env`, anders `UTC`) | tijdzone voor planningen en rapporten |
-| `HOMEPAGE_NPM_IP` | (leeg) | IP van je reverse proxy |
+| `HOMEPAGE_NPM_IP` | (leeg) | Adres van je reverse proxy, of een lijst van adressen en netwerken gescheiden door komma's (een proxy op meerdere nodes) |
 | `HOMEPAGE_TRUSTED_PROXIES` | (leeg) | meer proxy's waarvan `X-Forwarded-For` telt (IP's of netwerken, met komma's) |
 | `HOMEPAGE_ALLEEN_VIA_PROXY` | `0` | `1`: de API antwoordt rechtstreeks alleen op `/api/healthz`, `/api/ping`, push en webhooks; de rest alleen via de proxy's hierboven (voor een API die zelf op het netwerk luistert, bv. ClusterForge; de nginx van de Debian-installer doet dit al) |
 | `HOMEPAGE_SECURITY_CONTACT` | (leeg) | `Contact` in `/.well-known/security.txt` (`mailto:` of `https://`); leeg = het formulier voor een private melding op de repository |

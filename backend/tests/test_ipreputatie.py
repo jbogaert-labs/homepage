@@ -1,4 +1,4 @@
-"""Plugin IP-reputatie (Jonas, 2026-12-08): CrowdSec CTI, AbuseIPDB en GreyNoise, met 24 uur cache, quotum en
+"""Plugin IP-reputatie (2026-12-08): CrowdSec CTI, AbuseIPDB en GreyNoise, met 24 uur cache, quotum en
 sleutels die nooit terugkomen."""
 
 import json

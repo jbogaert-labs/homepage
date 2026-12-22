@@ -30,7 +30,7 @@ class World:
         self.rules = "<rule>allow lan</rule>"
         self.arp = [{"mac": "AA:BB:CC:00:00:01", "ip": "192.168.40.10", "manufacturer": "Hewlett Packard",
                      "hostname": "pve50", "intf_description": "LAN"}]
-        self.leases = [{"address": "192.168.40.50", "mac": "aa:bb:cc:00:00:02", "hostname": "gsm-jonas", "state": "active",
+        self.leases = [{"address": "192.168.40.50", "mac": "aa:bb:cc:00:00:02", "hostname": "gsm-alex", "state": "active",
                         "if_descr": "LAN"},
                        {"address": "192.168.40.51", "mac": "aa:bb:cc:00:00:09", "hostname": "oud", "state": "expired"}]
         # De ARP-tabel geeft een fout (bv. een verlopen API-sleutel).
@@ -240,7 +240,7 @@ async def _notes() -> list[Notification]:
     return out
 
 
-def _lease(mac: str, hostname: str | None = "gsm-jonas", intf: str = "LAN", ip: str = "192.168.40.60") -> dict:
+def _lease(mac: str, hostname: str | None = "gsm-alex", intf: str = "LAN", ip: str = "192.168.40.60") -> dict:
     return {"address": ip, "mac": mac, "hostname": hostname, "state": "active", "if_descr": intf}
 
 
@@ -252,25 +252,25 @@ def test_privé_adres_herkend():
 
 async def test_privé_adres_houdt_zijn_naam(authed):
     world, http, t0 = await _lan(authed)
-    r = await authed.patch("/api/devices/aa:bb:cc:00:00:02", json={"name": "gsm Jonas", "note": "van mij", "scan": True})
+    r = await authed.patch("/api/devices/aa:bb:cc:00:00:02", json={"name": "gsm Alex", "note": "van mij", "scan": True})
     assert r.json()["private"] is True and r.json()["known"]
     # De gsm neemt een nieuw privé-adres (de oude lease is nog even actief), met de hostnaam in andere hoofdletters.
-    world.leases.append(_lease("aa:bb:cc:00:00:03", "GSM-Jonas"))
+    world.leases.append(_lease("aa:bb:cc:00:00:03", "GSM-Alex"))
     v = await _refresh(http, t0 + timedelta(minutes=5))
     assert v["new"] == 0 and v["moved"] == 1
     d = await _devs()
     new, old = d["aa:bb:cc:00:00:03"], d["aa:bb:cc:00:00:02"]
-    assert (new.known, new.name, new.note, new.scan, new.ports) == (True, "gsm Jonas", "van mij", True, None)
+    assert (new.known, new.name, new.note, new.scan, new.ports) == (True, "gsm Alex", "van mij", True, None)
     assert (old.known, old.name, old.note, old.scan) == (True, None, None, False)
     # Alleen in 🔔 (meteen "verstuurd": niet naar de gsm), geen "Nieuw apparaat".
     (moved,) = await _notes()
-    assert (moved.title, moved.level, moved.pushed_at is not None) == ("gsm Jonas: nieuw privé-adres", "info", True)
+    assert (moved.title, moved.level, moved.pushed_at is not None) == ("gsm Alex: nieuw privé-adres", "info", True)
     assert moved.body.startswith("192.168.40.60 · aa:bb:cc:00:00:03 · LAN (was aa:bb:cc:00:00:02)")
 
     # Nog een nieuw adres: de oude adressen zonder naam staan niet in de weg.
     world.leases[-1] = _lease("aa:bb:cc:00:00:04")
     v = await _refresh(http, t0 + timedelta(minutes=10))
-    assert v["moved"] == 1 and (await _devs())["aa:bb:cc:00:00:04"].name == "gsm Jonas"
+    assert v["moved"] == 1 and (await _devs())["aa:bb:cc:00:00:04"].name == "gsm Alex"
 
     # Een vast adres met dezelfde hostnaam, en een privé-adres met die hostnaam op een andere interface: niet te
     # zeggen, dus melden (samen, in één melding).
@@ -282,14 +282,14 @@ async def test_privé_adres_houdt_zijn_naam(authed):
     assert not d["00:11:22:33:44:55"].known and not d["aa:bb:cc:00:00:05"].known and d["aa:bb:cc:00:00:05"].name is None
     last = (await _notes())[-1]
     assert (last.title, last.level, last.pushed_at) == ("2 nieuwe apparaten op je netwerk", "warn", None)
-    assert "gsm-jonas: 192.168.40.61 · 00:11:22:33:44:55" in last.body and "aa:bb:cc:00:00:05 · GAST" in last.body
+    assert "gsm-alex: 192.168.40.61 · 00:11:22:33:44:55" in last.body and "aa:bb:cc:00:00:05 · GAST" in last.body
 
     # Nu staat er een onbekend toestel met die hostnaam op LAN: een volgend nieuw adres kan ook dat zijn.
     world.leases.append(_lease("aa:bb:cc:00:00:06", ip="192.168.40.63"))
     v = await _refresh(http, t0 + timedelta(minutes=20))
     assert v["new"] == 1 and v["moved"] == 0
-    assert (await _notes())[-1].title == "Nieuw apparaat op je netwerk: gsm-jonas"
-    assert (await _devs())["aa:bb:cc:00:00:04"].name == "gsm Jonas"
+    assert (await _notes())[-1].title == "Nieuw apparaat op je netwerk: gsm-alex"
+    assert (await _devs())["aa:bb:cc:00:00:04"].name == "gsm Alex"
 
 
 async def test_privé_adres_twijfel_dan_melden(authed):
@@ -300,7 +300,7 @@ async def test_privé_adres_twijfel_dan_melden(authed):
     assert v["new"] == 2 and v["moved"] == 0
     assert (await _devs())["aa:bb:cc:00:00:02"].known
     # Twee gekende toestellen met een naam en dezelfde hostnaam (twee keer "iPhone"): ook melden.
-    for mac, name in (("aa:bb:cc:00:01:01", "iPhone Jonas"), ("aa:bb:cc:00:01:02", "iPhone mama")):
+    for mac, name in (("aa:bb:cc:00:01:01", "iPhone Alex"), ("aa:bb:cc:00:01:02", "iPhone mama")):
         await authed.patch(f"/api/devices/{mac}", json={"name": name})
     world.leases.append(_lease("aa:bb:cc:00:01:03", ip="192.168.40.65"))
     v = await _refresh(http, t0 + timedelta(minutes=10))
@@ -310,7 +310,7 @@ async def test_privé_adres_twijfel_dan_melden(authed):
     await _refresh(http, t0 + timedelta(minutes=15))
     assert (await _notes())[-1].title == "Nieuw apparaat op je netwerk: onbekend toestel met privé-adres"
     d = await _devs()
-    assert d["aa:bb:cc:00:01:01"].name == "iPhone Jonas" and d["aa:bb:cc:00:01:02"].name == "iPhone mama"
+    assert d["aa:bb:cc:00:01:01"].name == "iPhone Alex" and d["aa:bb:cc:00:01:02"].name == "iPhone mama"
     assert not d["aa:bb:cc:00:01:03"].known and not d["aa:bb:cc:00:01:04"].known
 
 
@@ -321,42 +321,42 @@ async def test_privé_adres_alleen_van_een_toestel_met_naam_dat_weg_is(authed):
     agen, db = await _db()
     db.add_all([
         # Online (staat hieronder in de ARP-tabel), met een naam, een notitie en "volgen".
-        Device(mac="aa:00:00:00:01:01", known=True, name="gsm Jonas", note="van mij", scan=True, hostname="iPhone",
+        Device(mac="aa:00:00:00:01:01", known=True, name="gsm Alex", note="van mij", scan=True, hostname="iPhone",
                intf="LAN", first_seen=t0, last_seen=t0),
         # Met een naam, maar zonder interface.
-        Device(mac="aa:00:00:00:01:02", known=True, name="laptop", hostname="laptop-jonas", first_seen=t0,
+        Device(mac="aa:00:00:00:01:02", known=True, name="laptop", hostname="laptop-alex", first_seen=t0,
                last_seen=t0),
     ])
     await db.commit()
     await agen.aclose()
     world.arp.append({"mac": "aa:00:00:00:01:01", "ip": "192.168.40.40", "hostname": "iPhone", "intf_description": "LAN"})
-    # Een gekend toestel zonder naam (gsm-jonas uit de eerste ronde) staat niet in voor zijn hostnaam.
+    # Een gekend toestel zonder naam (gsm-alex uit de eerste ronde) staat niet in voor zijn hostnaam.
     world.leases.append(_lease("aa:bb:cc:00:02:01"))
     v = await _refresh(http, t0 + timedelta(minutes=5))
     assert v["new"] == 1 and v["moved"] == 0
     (n,) = await _notes()
-    assert (n.title, n.level, n.pushed_at) == ("Nieuw apparaat op je netwerk: gsm-jonas", "warn", None)
+    assert (n.title, n.level, n.pushed_at) == ("Nieuw apparaat op je netwerk: gsm-alex", "warn", None)
     assert n.body == "192.168.40.60 · aa:bb:cc:00:02:01 · LAN\nGeef het een naam onder net → apparaten."
-    # Een ander "iPhone" terwijl de gsm van Jonas online is: dat kan ook de gsm zelf zijn met een nieuw adres (het oude
+    # Een ander "iPhone" terwijl de gsm van Alex online is: dat kan ook de gsm zelf zijn met een nieuw adres (het oude
     # staat tot 20 minuten na het laatste antwoord in de ARP-tabel). Het wacht, nog zonder melding.
     world.leases.append(_lease("aa:bb:cc:00:02:02", "iPhone", ip="192.168.40.61"))
     v = await _refresh(http, t0 + timedelta(minutes=10))
     assert v["new"] == 0 and v["moved"] == 0 and list(v["pending"]) == ["aa:bb:cc:00:02:02"]
     assert len(await _notes()) == 1
-    # Een halfuur later staat de gsm van Jonas er nog: twee toestellen. Het "iPhone" komt in de melding van die ronde,
-    # samen met een laptop-jonas waar de interface niet te vergelijken is: allebei nieuw, met de naam als hint.
-    world.leases.append(_lease("aa:bb:cc:00:02:03", "laptop-jonas", ip="192.168.40.62"))
+    # Een halfuur later staat de gsm van Alex er nog: twee toestellen. Het "iPhone" komt in de melding van die ronde,
+    # samen met een laptop-alex waar de interface niet te vergelijken is: allebei nieuw, met de naam als hint.
+    world.leases.append(_lease("aa:bb:cc:00:02:03", "laptop-alex", ip="192.168.40.62"))
     v = await _refresh(http, t0 + timedelta(minutes=40))
     assert v["new"] == 2 and v["moved"] == 0 and v["pending"] == {}
     n = (await _notes())[-1]
     assert (n.title, n.level, n.pushed_at) == ("2 nieuwe apparaten op je netwerk", "warn", None)
     assert n.body.splitlines() == [
-        "iPhone: 192.168.40.61 · aa:bb:cc:00:02:02 · LAN (zelfde hostnaam als gsm Jonas, maar dat toestel is nog online)",
-        "laptop-jonas: 192.168.40.62 · aa:bb:cc:00:02:03 · LAN (zelfde hostnaam als laptop)",
+        "iPhone: 192.168.40.61 · aa:bb:cc:00:02:02 · LAN (zelfde hostnaam als gsm Alex, maar dat toestel is nog online)",
+        "laptop-alex: 192.168.40.62 · aa:bb:cc:00:02:03 · LAN (zelfde hostnaam als laptop)",
         "Geef ze een naam onder net → apparaten."]
     d = await _devs()
     assert (d["aa:00:00:00:01:01"].name, d["aa:00:00:00:01:01"].note, d["aa:00:00:00:01:01"].scan) == (
-        "gsm Jonas", "van mij", True)
+        "gsm Alex", "van mij", True)
     assert d["aa:00:00:00:01:02"].name == "laptop"
     assert not any(d[m].known or d[m].name for m in ("aa:bb:cc:00:02:01", "aa:bb:cc:00:02:02", "aa:bb:cc:00:02:03"))
     assert not [n for n in await _notes() if n.title.endswith("nieuw privé-adres")]
@@ -365,11 +365,11 @@ async def test_privé_adres_alleen_van_een_toestel_met_naam_dat_weg_is(authed):
 # --- het oude adres staat nog even in de ARP-tabel ---------------------------------------------------------------
 
 async def _gsm_online(authed) -> tuple[World, HttpClients, datetime]:
-    """Zoals _lan, met een naam, een notitie en "volgen" voor gsm-jonas (aa:bb:cc:00:00:02), die online is (in de
+    """Zoals _lan, met een naam, een notitie en "volgen" voor gsm-alex (aa:bb:cc:00:00:02), die online is (in de
     ARP-tabel)."""
     world, http, t0 = await _lan(authed)
-    await authed.patch("/api/devices/aa:bb:cc:00:00:02", json={"name": "gsm Jonas", "note": "van mij", "scan": True})
-    world.arp.append({"mac": "aa:bb:cc:00:00:02", "ip": "192.168.40.50", "hostname": "gsm-jonas",
+    await authed.patch("/api/devices/aa:bb:cc:00:00:02", json={"name": "gsm Alex", "note": "van mij", "scan": True})
+    world.arp.append({"mac": "aa:bb:cc:00:00:02", "ip": "192.168.40.50", "hostname": "gsm-alex",
                       "intf_description": "LAN"})
     return world, http, t0
 
@@ -387,17 +387,17 @@ async def test_privé_adres_wacht_tot_het_oude_uit_de_arp_tabel_is(authed):
     # Al in de lijst, als onbekend; de naam blijft voorlopig bij het oude adres.
     d = await _devs()
     assert (d["aa:bb:cc:00:00:03"].known, d["aa:bb:cc:00:00:03"].name) == (False, None)
-    assert (d["aa:bb:cc:00:00:02"].name, d["aa:bb:cc:00:00:02"].scan) == ("gsm Jonas", True)
+    assert (d["aa:bb:cc:00:00:02"].name, d["aa:bb:cc:00:00:02"].scan) == ("gsm Alex", True)
 
     world.arp.pop()  # het oude adres is uit de ARP-tabel
     v = await _refresh(http, t0 + timedelta(minutes=10))
     assert v["new"] == 0 and v["moved"] == 1 and v["pending"] == {} and v["vacated"] == ["aa:bb:cc:00:00:02"]
     d = await _devs()
     new, old = d["aa:bb:cc:00:00:03"], d["aa:bb:cc:00:00:02"]
-    assert (new.known, new.name, new.note, new.scan) == (True, "gsm Jonas", "van mij", True)
+    assert (new.known, new.name, new.note, new.scan) == (True, "gsm Alex", "van mij", True)
     assert (old.known, old.name, old.note, old.scan) == (True, None, None, False)
     (moved,) = await _notes()
-    assert (moved.title, moved.level, moved.pushed_at is not None) == ("gsm Jonas: nieuw privé-adres", "info", True)
+    assert (moved.title, moved.level, moved.pushed_at is not None) == ("gsm Alex: nieuw privé-adres", "info", True)
     assert moved.body.startswith("192.168.40.60 · aa:bb:cc:00:00:03 · LAN (was aa:bb:cc:00:00:02)")
     # Daarna gebeurt er niets meer.
     v = await _refresh(http, t0 + timedelta(minutes=40))
@@ -418,11 +418,11 @@ async def test_privé_adres_beide_online_een_melding_na_het_wachten(authed):
     v = await _refresh(http, t0 + timedelta(minutes=40))
     assert v["new"] == 0
     (n,) = await _notes()
-    assert (n.title, n.level, n.pushed_at) == ("Nieuw apparaat op je netwerk: gsm-jonas", "warn", None)
-    assert n.body == ("192.168.40.60 · aa:bb:cc:00:00:03 · LAN (zelfde hostnaam als gsm Jonas, maar dat toestel is nog "
+    assert (n.title, n.level, n.pushed_at) == ("Nieuw apparaat op je netwerk: gsm-alex", "warn", None)
+    assert n.body == ("192.168.40.60 · aa:bb:cc:00:00:03 · LAN (zelfde hostnaam als gsm Alex, maar dat toestel is nog "
                       "online)\nGeef het een naam onder net → apparaten.")
     d = await _devs()
-    assert d["aa:bb:cc:00:00:02"].name == "gsm Jonas" and not d["aa:bb:cc:00:00:03"].known
+    assert d["aa:bb:cc:00:00:02"].name == "gsm Alex" and not d["aa:bb:cc:00:00:03"].known
     # Een genegeerd aandachtspunt komt pas nu terug: nu is er een echt nieuw apparaat.
     agen, db = await _db()
     assert (await db.get(AppState, devices.STATE_KEY)).value["last_new"] == (t0 + timedelta(minutes=35)).isoformat()
@@ -445,7 +445,7 @@ async def test_privé_adres_naam_tijdens_het_wachten(authed):
     assert not await _notes()
     d = await _devs()
     assert (d["aa:bb:cc:00:00:03"].name, d["aa:bb:cc:00:00:03"].scan) == ("gsm van een gast", False)
-    assert (d["aa:bb:cc:00:00:02"].name, d["aa:bb:cc:00:00:02"].scan) == ("gsm Jonas", True)
+    assert (d["aa:bb:cc:00:00:02"].name, d["aa:bb:cc:00:00:02"].scan) == ("gsm Alex", True)
 
 
 async def test_privé_adres_vergeten_tijdens_het_wachten(authed):
@@ -470,7 +470,7 @@ async def test_privé_adres_vergeten_tijdens_het_wachten(authed):
     v = await _refresh(http, t0 + timedelta(minutes=20))
     assert v["new"] == 1 and v["moved"] == 0 and v["pending"] == {}
     (n,) = await _notes()
-    assert n.title == "Nieuw apparaat op je netwerk: gsm-jonas" and "zelfde hostnaam" not in n.body
+    assert n.title == "Nieuw apparaat op je netwerk: gsm-alex" and "zelfde hostnaam" not in n.body
     assert (await _devs())["aa:bb:cc:00:00:04"].name is None
 
 
@@ -483,10 +483,10 @@ async def test_verlopen_arp_rij_houdt_niet_tegen(authed):
     v = await _refresh(http, t0 + timedelta(minutes=5))
     assert v["new"] == 0 and v["moved"] == 1 and v["pending"] == {}
     d = await _devs()
-    assert d["aa:bb:cc:00:00:03"].name == "gsm Jonas" and d["aa:bb:cc:00:00:02"].ip == "192.168.40.49"
-    assert [n.title for n in await _notes()] == ["gsm Jonas: nieuw privé-adres"]
+    assert d["aa:bb:cc:00:00:03"].name == "gsm Alex" and d["aa:bb:cc:00:00:02"].ip == "192.168.40.49"
+    assert [n.title for n in await _notes()] == ["gsm Alex: nieuw privé-adres"]
     # Een rij die nog loopt ("expires" in seconden), telt wel: dat toestel is online.
-    world.arp.append({"mac": "aa:bb:cc:00:00:03", "ip": "192.168.40.60", "hostname": "gsm-jonas",
+    world.arp.append({"mac": "aa:bb:cc:00:00:03", "ip": "192.168.40.60", "hostname": "gsm-alex",
                       "intf_description": "LAN", "expired": False, "expires": 1183})
     world.leases.append(_lease("aa:bb:cc:00:00:05", ip="192.168.40.61"))
     v = await _refresh(http, t0 + timedelta(minutes=10))
@@ -602,7 +602,7 @@ async def test_verlaten_privé_adres_opgeruimd(authed):
     """Het oude adres van een toestel dat een nieuw privé-adres nam, verdwijnt na 30 dagen niet gezien. Staat zo'n
     oud adres intussen weer in de ARP-tabel, dan was het niet verlaten en blijft het."""
     world, http, t0 = await _lan(authed)
-    await authed.patch("/api/devices/aa:bb:cc:00:00:02", json={"name": "gsm Jonas"})
+    await authed.patch("/api/devices/aa:bb:cc:00:00:02", json={"name": "gsm Alex"})
     agen, db = await _db()
     db.add(Device(mac="aa:00:00:00:00:07", known=True, name="tablet", hostname="tablet", intf="LAN", first_seen=t0,
                   last_seen=t0))

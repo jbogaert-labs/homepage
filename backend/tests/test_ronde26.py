@@ -32,15 +32,15 @@ async def test_nachtrust_alleen_rood(authed):
     await _notify(title="IP op dreigingslijst", level="err", source="beveiliging", key="dreiging:x")
     await _notify(title="Nieuwe open poort", level="warn", source="beveiliging", key="wan:poort:1")
     await _run(fake, now)
-    assert [m["title"] for m in fake.sent] == ["Homepage: IP op dreigingslijst"]
+    assert [m["title"] for m in fake.sent] == ["LabBeacon: IP op dreigingslijst"]
     # Na de nacht komt het oranje alsnog.
     await _run(fake, now + timedelta(hours=3))
-    assert [m["title"] for m in fake.sent] == ["Homepage: IP op dreigingslijst", "Homepage: Nieuwe open poort"]
+    assert [m["title"] for m in fake.sent] == ["LabBeacon: IP op dreigingslijst", "LabBeacon: Nieuwe open poort"]
     # Zonder nachtrust komt oranje meteen.
     await _enable(authed)
     await _notify(title="Nog een poort", level="warn", source="beveiliging", key="wan:poort:2")
     await _run(fake, now)
-    assert fake.sent[-1]["title"] == "Homepage: Nog een poort"
+    assert fake.sent[-1]["title"] == "LabBeacon: Nog een poort"
 
 
 async def test_nachtrust_validatie(authed):
@@ -117,7 +117,7 @@ async def test_certificaatdrempel_per_check(authed):
     assert "Certificaat van Dertig" in names and "Certificaat van Standaard" not in names
 
 
-# --- SSO-principe (Jonas, 2026-12-01): SSO is een toevoeging; lokale login blijft; nooit vanzelf koppelen --------------
+# --- SSO-principe (2026-12-01): SSO is een toevoeging; lokale login blijft; nooit vanzelf koppelen --------------
 
 FWD_USER = "X-authentik-username"
 
@@ -136,7 +136,7 @@ async def test_forward_auth_koppelt_nooit_vanzelf_op_naam(authed):
     authed.cookies.clear()
     h = {"X-Homepage-Forward-Secret": secret}
     # Zelfde naam als het lokale account, maar niet gekoppeld: geen toegang, en ook geen nieuw account.
-    r = await authed.post("/api/auth/forward", headers={**h, FWD_USER: "jonas"})
+    r = await authed.post("/api/auth/forward", headers={**h, FWD_USER: "alex"})
     assert r.status_code == 403 and "gekoppeld" in r.json()["detail"]
     r = await authed.post("/api/auth/forward", headers={**h, FWD_USER: "nieuweling"})
     assert r.status_code == 403
@@ -147,12 +147,12 @@ async def test_forward_auth_koppelt_nooit_vanzelf_op_naam(authed):
     from .test_authentik_buiten import _login
     await _login(authed)
     cfg = (await authed.get("/api/auth/forward/settings")).json()
-    assert cfg["geweigerd"]["name"] == "nieuweling" and cfg["me"] == "jonas"
-    assert (await authed.put("/api/auth/forward/settings", json={"enabled": True, "users": {"jonas": "jonas"}})
+    assert cfg["geweigerd"]["name"] == "nieuweling" and cfg["me"] == "alex"
+    assert (await authed.put("/api/auth/forward/settings", json={"enabled": True, "users": {"alex": "alex"}})
             ).status_code == 200
     authed.cookies.clear()
-    r = await authed.post("/api/auth/forward", headers={**h, FWD_USER: "jonas"})
-    assert r.status_code == 200 and r.json()["username"] == "jonas"
+    r = await authed.post("/api/auth/forward", headers={**h, FWD_USER: "alex"})
+    assert r.status_code == 200 and r.json()["username"] == "alex"
 
 
 async def test_lokale_login_blijft_werken_met_sso_aan(authed, monkeypatch):
@@ -196,11 +196,11 @@ def test_migratie_maakt_bestaande_naamkoppeling_expliciet():
         return json.loads(row[0]) if row and isinstance(row[0], str) else (row[0] if row else None)
 
     assert run(None) is None
-    last = {"at": "2026-11-30T10:00:00+00:00", "name": "Jonas", "user": "jonas", "group": None}
-    assert run({"enabled": True, "last": last})["users"] == {"jonas": "jonas"}
+    last = {"at": "2026-11-30T10:00:00+00:00", "name": "Alex", "user": "alex", "group": None}
+    assert run({"enabled": True, "last": last})["users"] == {"alex": "alex"}
     # Via een groep of een andere naam: niets vanzelf.
     assert "users" not in run({"enabled": True, "last": {**last, "group": "admins"}})
-    assert run({"users": {"ak": "jonas"}, "last": {**last, "name": "iemand"}})["users"] == {"ak": "jonas"}
+    assert run({"users": {"ak": "alex"}, "last": {**last, "name": "iemand"}})["users"] == {"ak": "alex"}
 
 
 async def test_validatie_en_kijker(authed):

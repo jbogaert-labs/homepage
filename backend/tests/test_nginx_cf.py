@@ -48,6 +48,15 @@ def _free_port(host: str = "127.0.0.1") -> int:
         return s.getsockname()[1]
 
 
+def npm_vars(npm: str) -> dict:
+    """Wat deploy/npm-ips.sh (zoals install.sh en het web-image het gebruiken) van HOMEPAGE_NPM_IP maakt. De regex is
+    bedoeld voor sed (\\\\. wordt \\.): hier vervangen we zonder sed."""
+    r = subprocess.run(["sh", "-c", '. "$1"; npm_ips "$2"; printf "%s\\n" "$NPM_REALIP" "$NPM_IP_RE" "$NPM_GEO" "$NPM_FOUT"',
+                        "sh", str(DEPLOY / "npm-ips.sh"), npm], capture_output=True, text=True, check=True)
+    realip, ip_re, geo, fout = r.stdout.split("\n")[:4]
+    return {"NPM_REALIP": realip, "NPM_IP_RE": ip_re.replace("\\\\", "\\"), "NPM_GEO": geo, "NPM_FOUT": fout}
+
+
 def render(tmp: Path, port: int, api_port: int, npm: str = NPM, lan_dicht: str = "1", host: str = "127.0.0.1",
            peers: str = "", lan_nets: str = "", tls: tuple[int, Path] | None = None) -> Path:
     """De configuratie zoals install.sh ze neerzet, met andere poorten en paden. lan_dicht: wat install.sh invult ("0"
@@ -65,15 +74,16 @@ def render(tmp: Path, port: int, api_port: int, npm: str = NPM, lan_dicht: str =
             assert old in snippet, old
             snippet = snippet.replace(old, new)
     (tmp / "snippets" / "homepage-tls.conf").write_text(snippet)
+    v = npm_vars(npm)
     maps = (DEPLOY / "nginx-map.conf").read_text()
-    for old, new in (("__NPM_IP_RE__", npm.replace(".", "\\.")), ("__LAN_DICHT__", lan_dicht),
+    for old, new in (("__NPM_IP_RE__", v["NPM_IP_RE"]), ("# __NPM_NETS__", v["NPM_GEO"]), ("__LAN_DICHT__", lan_dicht),
                      ("__LAN_NETS__", lan_nets),
                      ("    default          buiten;\n", f"    default          buiten;\n{peers}")):
         assert old in maps, old
         maps = maps.replace(old, new)
     (tmp / "homepage-map.conf").write_text(maps)
     site = (DEPLOY / "nginx.conf").read_text()
-    for old, new in (("__NPM_IP__", npm), ("listen 80 default_server;", f"listen {host}:{port};"),
+    for old, new in (("set_real_ip_from __NPM_IP__;", v["NPM_REALIP"]), ("listen 80 default_server;", f"listen {host}:{port};"),
                      ("listen [::]:80 default_server;", ""), ("127.0.0.1:8000", f"127.0.0.1:{api_port}"),
                      ("/var/log/nginx/error.log", str(tmp / "error.log")), ("/opt/homepage/frontend/dist", str(tmp)),
                      ("/etc/ssl/homepage", str(tls[1] if tls else tmp / "ssl"))):
@@ -230,13 +240,13 @@ CASES = {
     "alleen Access": ({"X-Forwarded-For": "203.0.113.9", "Cf-Access-Jwt-Assertion": "eyJ.x.y"}, NPM,
                       _want("203.0.113.9", forged="1")),
     # Authentik (forward-auth in NPM): van NPM, ook zonder Cloudflare; niet rechtstreeks en niet bij vervalste headers.
-    "Authentik": ({"X-Forwarded-For": "203.0.113.9", "X-authentik-username": "jonas"}, NPM,
+    "Authentik": ({"X-Forwarded-For": "203.0.113.9", "X-authentik-username": "alex"}, NPM,
                   _want("203.0.113.9", access="authentik")),
     "Authentik via Cloudflare": ({"X-Forwarded-For": "172.70.1.2", "CF-Connecting-IP": "81.82.83.84",
-                                  "X-authentik-username": "jonas"}, NPM,
+                                  "X-authentik-username": "alex"}, NPM,
                                  _want("81.82.83.84", via="1", access="authentik")),
-    "Authentik niet van NPM": ({"X-authentik-username": "jonas"}, OTHER, _want(OTHER)),
-    "Authentik met vervalste CF": ({"X-Forwarded-For": "203.0.113.9", **CF_IP, "X-authentik-username": "jonas"}, NPM,
+    "Authentik niet van NPM": ({"X-authentik-username": "alex"}, OTHER, _want(OTHER)),
+    "Authentik met vervalste CF": ({"X-Forwarded-For": "203.0.113.9", **CF_IP, "X-authentik-username": "alex"}, NPM,
                                    _want("203.0.113.9", forged="1")),
     # Eigen X-Homepage-headers van de bezoeker worden altijd overschreven.
     "eigen headers": ({"X-Forwarded-For": "81.82.83.84", "X-Homepage-Cf-Forged": "0", "X-Homepage-Via-Cf": "1",
@@ -367,3 +377,42 @@ def test_geen_eigen_hsts(nginx):
     de header nooit dubbel staat."""
     for proto in ("https", "http", None):
         assert _hsts(nginx, proto) is None
+
+
+# --- HOMEPAGE_NPM_IP als lijst (een reverse proxy op meerdere nodes) ---------------------------------------------------
+# Zelfde opstelling als hierboven; G_PUBLIC speelt de tweede proxy die het overneemt. Alleen een afzender uit de lijst
+# mag het adres van de bezoeker (X-Forwarded-For) doorgeven en komt verder dan het LAN.
+
+PROXY_LISTS = {
+    "leeg": ("", [], [G_NPM, G_PUBLIC]),
+    "één": (G_NPM, [G_NPM], [G_PUBLIC]),
+    "drie": (f"{G_NPM}, {G_PUBLIC},127.0.0.9", [G_NPM, G_PUBLIC], [G_NEXT]),
+    "netwerk": (f"{G_NPM},{G_EXTRA}/31", [G_NPM, G_NEXT], [G_PUBLIC]),
+    "ongeldig": (f"{G_NPM},geen-ip,999.1.1.1,0.0.0.0/0,{G_PUBLIC}/8", [G_NPM], [G_PUBLIC, G_NEXT]),
+}
+
+
+@pytest.fixture(scope="module", params=list(PROXY_LISTS))
+def proxies(request, tmp_path_factory):
+    _bindable(G_NPM, G_SELF, G_LAN, G_PUBLIC, G_EXTRA, G_NEXT)
+    value, trusted, untrusted = PROXY_LISTS[request.param]
+    with _running(tmp_path_factory.mktemp(f"npm-{request.param}"), host=G_SELF, npm=value, peers=PEERS,
+                  lan_nets=LAN_NETS) as port:
+        yield port, trusted, untrusted
+
+
+def test_npm_ip_als_lijst(proxies):
+    port, trusted, untrusted = proxies
+    for source in trusted:
+        status, body = _request(port, source, "/api/outside")
+        assert status == 200, (source, body)
+        assert json.loads(body)["headers"]["x-forwarded-for"] == "192.168.40.20", source
+    for source in untrusted:
+        assert _blocked(port, source, "/api/outside"), source
+
+
+def test_npm_ip_ongeldige_delen_worden_gemeld():
+    v = npm_vars(f"{G_NPM},geen-ip,999.1.1.1,0.0.0.0/0,10.0.0.0/8,fd00::/56")
+    assert v["NPM_FOUT"].split() == ["geen-ip", "999.1.1.1", "0.0.0.0/0", "10.0.0.0/8", "fd00::/56"]
+    assert v["NPM_REALIP"] == f"set_real_ip_from {G_NPM};"
+    assert npm_vars("")["NPM_REALIP"] == "set_real_ip_from 192.0.2.1;"  # leeg: niemand vertrouwd, zoals vroeger

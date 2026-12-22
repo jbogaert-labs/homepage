@@ -163,7 +163,7 @@ async def send_test(request: Request, user: User = Depends(current_user), db: As
     st.value = {**st.value, "link_auto": _base_url(request).rstrip("/")}
     cfg = ntfy.settings(st.value)
     async with make_client() as client:
-        error = await ntfy.publish(client, cfg, "Homepage: testmelding",
+        error = await ntfy.publish(client, cfg, "LabBeacon: testmelding",
                                    "Als je dit ziet, komen de eigen meldingen van LabBeacon (beveiliging, "
                                    "API-sleutels, tokens) hier aan. Diensten die plat liggen meldt ClusterForge.",
                                    priority=2, tags=["test_tube", "homepage"], click=ntfy._click(cfg))

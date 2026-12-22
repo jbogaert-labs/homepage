@@ -4,7 +4,7 @@
   import Modal from './Modal.svelte'
   import { t } from './i18n.js'
 
-  // Plugin Zoeken (Jonas, 2026-12-07): Whoogle in de homepage. De homepage vraagt DuckDuckGo, Brave, je SearXNG en
+  // Plugin Zoeken (2026-12-07): Whoogle in de homepage. De homepage vraagt DuckDuckGo, Brave, je SearXNG en
   // (optioneel) Google; hier komen de resultaten, zonder tracking of advertenties. Een link opent zonder referrer.
   // Backend: backend/app/routers/zoeken.py.
   let { q = '', onclose } = $props()

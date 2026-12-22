@@ -1,4 +1,4 @@
-"""Plugin Iconen raden (Jonas, 2026-12-07): een icoon voor tegels die vanzelf komen (nieuwe hosts in NPM, clusters van
+"""Plugin Iconen raden (2026-12-07): een icoon voor tegels die vanzelf komen (nieuwe hosts in NPM, clusters van
 ClusterForge) en, op vraag, voor tegels zonder icoon.
 
 Het icoon is een naam uit dashboard-icons (zoals homepage.dev: "plex.png"), of een mdi-icoon voor wat algemeen is. We

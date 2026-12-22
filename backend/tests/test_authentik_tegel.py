@@ -32,14 +32,14 @@ def api(state: dict):
             return httpx.Response(200, json=[{"worker_id": "w"}] * state.get("workers", 1))
         if p == "/api/v3/core/users/":
             if req.url.params["page_size"] != "1":  # de lijst voor beheerders (ronde 15 nr. 4)
-                return httpx.Response(200, json={"results": [{"username": "jonas", "is_superuser": True,
+                return httpx.Response(200, json={"results": [{"username": "alex", "is_superuser": True,
                                                               "last_login": iso(NOW)}]})
             return httpx.Response(200, json={"pagination": {"count": 7}, "results": [{}]})
         if p == "/api/v3/events/events/":
             if req.url.params["action"] == "login_failed":
                 return httpx.Response(200, json={"results": [{"created": iso(NOW - timedelta(hours=1)),
                                                               "user": {"username": "AnonymousUser"},
-                                                              "context": {"username": "jonas"}, "client_ip": "203.0.113.7"},
+                                                              "context": {"username": "alex"}, "client_ip": "203.0.113.7"},
                                                              {"created": iso(NOW - timedelta(days=2))}]})
             return httpx.Response(200, json={"results": [{"created": iso(NOW - timedelta(minutes=m))} for m in (5, 50, 90)]})
         if p == "/api/v3/outposts/instances/":
@@ -74,7 +74,7 @@ async def test_tegel_en_mini_dashboard():
         failed = by["laatste mislukte logins"]
         # Ronde 13 nr. 1: ook de laatste geslaagde logins.
         assert len(by["laatste logins"]["rows"]) == 3 and by["laatste logins"]["columns"] == ["wanneer", "wie", "IP"]
-        assert [(r[1]["v"], r[2]["v"]) for r in failed["rows"]] == [("jonas", "203.0.113.7"), ("?", "—")]
+        assert [(r[1]["v"], r[2]["v"]) for r in failed["rows"]] == [("alex", "203.0.113.7"), ("?", "—")]
         assert await a.health() == {"version": "2025.10.1"}
     # Alleen lezen.
     assert {r.method for r in seen} == {"GET"}

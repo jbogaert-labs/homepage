@@ -152,7 +152,7 @@ async def test_key_login_and_changed_hostkey_refused(authed, sshd):
     key = r.json()
     assert key["public_key"].startswith("ssh-ed25519 ") and "private" not in json.dumps(key)
     hid = (await authed.post("/api/ssh/hosts", json={"name": "ct", "host": "127.0.0.1", "port": sshd["port"],
-                                                     "username": "jonas", "key_id": key["id"]})).json()["id"]
+                                                     "username": "alex", "key_id": key["id"]})).json()["id"]
     # Hostsleutel van een andere machine vooraf opslaan: verbinding moet geweigerd worden.
     db = await _db()
     other = asyncssh.generate_private_key("ssh-ed25519").export_public_key().decode()
@@ -171,7 +171,7 @@ async def test_key_login_and_changed_hostkey_refused(authed, sshd):
     await ws.send_text({"t": "accept"})
     await ws.json()
     assert (await ws.json())["t"] == "ready"
-    assert b"welkom jonas" in await ws.read_until(b"welkom jonas")
+    assert b"welkom alex" in await ws.read_until(b"welkom alex")
     await ws.close()
 
 

@@ -1,5 +1,5 @@
 """De documentatiesite (mkdocs.yml + docs/): elke pagina in het Engels en het Nederlands, volgens de vaste regel
-publieke release (Jonas 14/12): docs/ met pagina.md + pagina.nl.md, mkdocs.yml in de root, geen eigen Pages-workflow."""
+publieke release (14/12): docs/ met pagina.md + pagina.nl.md, mkdocs.yml in de root, geen eigen Pages-workflow."""
 from pathlib import Path
 
 import yaml
@@ -12,8 +12,13 @@ def _cfg() -> dict:
     return yaml.safe_load((ROOT / "mkdocs.yml").read_text())
 
 
-def _nav() -> list[str]:
-    return [next(iter(item.values())) for item in _cfg()["nav"]]
+def _nav(items=None) -> list[str]:
+    """Alle pagina's in het menu, ook die in een sectie (Guides)."""
+    out = []
+    for item in _cfg()["nav"] if items is None else items:
+        value = next(iter(item.values()))
+        out += _nav(value) if isinstance(value, list) else [value]
+    return out
 
 
 def test_elke_pagina_in_beide_talen():

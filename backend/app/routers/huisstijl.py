@@ -1,4 +1,4 @@
-"""Plugins Huisstijl en Loginscherm (Jonas, 2026-12-07): een eigen logo, naam en accentkleur. De achtergrond zelf
+"""Plugins Huisstijl en Loginscherm (2026-12-07): een eigen logo, naam en accentkleur. De achtergrond zelf
 blijft in Weergave (routers/weergave.py); hier komt erbij wat het dashboard herkenbaar maakt.
 
 - Huisstijl aan: het dashboard toont logo en accentkleur (voor elk toestel; app_state 'huisstijl').

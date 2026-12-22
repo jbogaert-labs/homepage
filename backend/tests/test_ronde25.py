@@ -82,7 +82,7 @@ async def test_authentik_tokens_zonder_vervaldatum():
     from app.integrations.authentik import Authentik
 
     tokens = [{"identifier": "homepage", "intent": "api", "expiring": True, "expires": "2027-01-01T00:00:00Z"},
-              {"identifier": "backup-script", "intent": "api", "expiring": False, "user_obj": {"username": "jonas"},
+              {"identifier": "backup-script", "intent": "api", "expiring": False, "user_obj": {"username": "alex"},
                "description": "nachtelijke back-up"},
               {"identifier": "ak-outpost-1-api", "intent": "api", "expiring": False, "managed": "goauthentik.io/outpost/1"},
               {"identifier": "imap", "intent": "app_password", "expiring": False},
@@ -104,7 +104,7 @@ async def test_authentik_tokens_zonder_vervaldatum():
     assert (info["tokens zonder vervaldatum"]["value"], info["tokens zonder vervaldatum"]["level"]) == (2, "warn")
     table = next(s for s in d["sections"] if s["title"] == "tokens die nooit verlopen")
     assert [[c["v"] for c in r] for r in table["rows"]] == [
-        ["backup-script", "API", "jonas", "nachtelijke back-up"], ["imap", "app-wachtwoord", "—", "—"]]
+        ["backup-script", "API", "alex", "nachtelijke back-up"], ["imap", "app-wachtwoord", "—", "—"]]
 
 
 def test_clusterforge_state_tags():

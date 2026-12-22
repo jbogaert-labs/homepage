@@ -4,7 +4,7 @@
   import Modal from './Modal.svelte'
   import { dateLocale, t } from './i18n.js'
 
-  // Plugin API-sleutels en verbruik (Jonas, 2026-12-08): per dienst de sleutel (alleen de laatste 4 tekens), geldig of
+  // Plugin API-sleutels en verbruik (2026-12-08): per dienst de sleutel (alleen de laatste 4 tekens), geldig of
   // niet, het verbruik vandaag en deze maand tegenover het quotum, en de vervaldatum. Alleen lezen: de sleutels zelf
   // vul je in bij de plugin of in API-beheer. Backend: backend/app/routers/sleutels.py.
   let { onclose } = $props()
@@ -59,6 +59,11 @@
   const KEYS = [['brevo_key', t('sl.brevo'), 'api.brevo.com, v3'], ['tmdb_key', t('sl.tmdb'), t('sl.tmdb_ph')],
     ['anthropic_admin_key', t('sl.anthropic'), t('sl.anthropic_ph')]]
 
+  // G3: "Per app" en de extra metingen (Brevo, TMDB, Anthropic, OpenSubtitles) komen uit de ClusterForge-inventaris.
+  // Zonder ClusterForge, en zolang er daar niets van is ingesteld, blijven ze weg en opent het venster op Details.
+  let cf = $derived(!!d && (d.clusterforge || KEYS.some(([k]) => d.instellingen?.[k]) || !!d.instellingen?.opensubtitles_url))
+  $effect(() => { if (d && !cf && tab !== 'details') tab = 'details' })
+
   const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
   const date = (iso) => iso ? new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : ''
   const n = (x) => (x ?? 0).toLocaleString(dateLocale())
@@ -85,9 +90,9 @@
 <Modal title={t('sl.titel')} {onclose} guard={unsaved}>
   <p class="hint">{t('sl.uitleg')}</p>
   <div class="tabs" role="tablist">
-    <button role="tab" aria-selected={tab === 'apps'} class:on={tab === 'apps'} onclick={() => (tab = 'apps')}>{t('sl.per_app')}</button>
+    {#if cf}<button role="tab" aria-selected={tab === 'apps'} class:on={tab === 'apps'} onclick={() => (tab = 'apps')}>{t('sl.per_app')}</button>{/if}
     <button role="tab" aria-selected={tab === 'details'} class:on={tab === 'details'} onclick={() => (tab = 'details')}>{t('sl.details')}</button>
-    <button role="tab" aria-selected={tab === 'inst'} class:on={tab === 'inst'} onclick={() => (tab = 'inst')}>{t('sl.instellingen')}</button>
+    {#if cf}<button role="tab" aria-selected={tab === 'inst'} class:on={tab === 'inst'} onclick={() => (tab = 'inst')}>{t('sl.instellingen')}</button>{/if}
     {#if d}<button class="mini" disabled={busy} onclick={vernieuw}>{busy ? t('alg.bezig') : t('sl.vernieuwen')}</button>{/if}
   </div>
   {#if d && tab === 'apps'}
@@ -115,7 +120,7 @@
   {#if d && tab === 'inst'}
     <p class="hint small">{t('sl.inst_uitleg')}</p>
     <label class="lbl" for="sl-os">{t('sl.os')}</label>
-    <input id="sl-os" type="url" bind:value={f.opensubtitles_url} placeholder="http://192.168.x.x/api/status/opensubtitles" autocomplete="off" />
+    <input id="sl-os" type="url" bind:value={f.opensubtitles_url} placeholder="http://192.0.2.x/api/status/opensubtitles" autocomplete="off" />
     <label class="lbl" for="sl-bq">{t('sl.brevo_q')}</label>
     <input id="sl-bq" type="number" min="0" bind:value={f.brevo_quotum} />
     <label class="lbl" for="sl-ab">{t('sl.anthropic_b')}</label>

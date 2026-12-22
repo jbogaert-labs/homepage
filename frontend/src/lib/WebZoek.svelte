@@ -5,7 +5,7 @@
   import { dash } from './dash.svelte.js'
   import { plug } from './plugins.svelte.js'
 
-  // Plugin Webzoeken (Jonas, 2026-12-07): een eigen zoekbalk voor het web naast het gewone zoekveld (dat zoekt in je
+  // Plugin Webzoeken (2026-12-07): een eigen zoekbalk voor het web naast het gewone zoekveld (dat zoekt in je
   // apps, Ctrl+K). De zoekmachine kies je in Instellingen → Weergave. Pas bij Enter opent de browser de zoekmachine;
   // het dashboard zelf stuurt de zoekterm nergens heen.
   let engine = $state({ naam: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' })

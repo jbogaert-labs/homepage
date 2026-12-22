@@ -1,4 +1,4 @@
-"""Plugin Dreigingsfeeds (Jonas, 2026-12-08): tellers uit openbare dreigingsfeeds, en of je eigen WAN-IP erop staat.
+"""Plugin Dreigingsfeeds (2026-12-08): tellers uit openbare dreigingsfeeds, en of je eigen WAN-IP erop staat.
 
 - abuse.ch (gratis Auth-Key, kop Auth-Key): ThreatFox (IOC's van de laatste 48 uur, export), URLhaus (recente
   kwaadaardige URL's) en Feodo Tracker (C2-servers van botnets, aanbevolen blokkeerlijst).

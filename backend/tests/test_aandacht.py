@@ -363,7 +363,14 @@ async def test_instellingen_checklist(authed, monkeypatch):
     assert rows["proxmox"]["state"] == "none" and rows["proxmox"]["fix"] == {"window": "api"}
     assert rows["ssh_defaults"]["state"] == "none" and rows["ssh_hosts"]["state"] == "none"
     assert rows["restoretest"]["state"] == "none" and rows["restoretest"]["optional"]
-    assert rows["webhook:proxmox"]["state"] == "none" and not rows["webhook:proxmox"]["optional"]
+    # Testronde 22/12 (G6): alleen wat iedereen nodig heeft is niet optioneel.
+    assert rows["webhook:proxmox"]["state"] == "none" and rows["webhook:proxmox"]["optional"]
+    assert not rows["webpush"]["optional"] and not rows["secret"]["optional"] and not rows["offsite"]["optional"]
+    r2 = await authed.put("/api/attention/setup/niet", json={"key": "proxmox", "niet": True})
+    assert r2.status_code == 200 and r2.json()["keys"] == ["proxmox"]
+    again = (await authed.get("/api/attention/setup")).json()
+    px = next(x for g in again["groups"] for x in g["rows"] if x["key"] == "proxmox")
+    assert px["niet"] and again["counts"]["niet"] == 1
     assert rows["2fa"]["state"] == "ok" and rows["secret"]["state"] == "none"
     assert r["counts"]["half"] == 0 and r["counts"]["ok"] >= 2
 
@@ -372,7 +379,7 @@ async def test_instellingen_checklist(authed, monkeypatch):
                        ("pve50", "link", {}), ("pve51", "link", {"config": {"mac": "aa:bb:cc:dd:ee:01"}}))
     agen, db = await _db()
     _state(db, "cluster", {"items": [{"nodes": [{"name": "pve50"}, {"name": "pve51"}]}]})
-    _state(db, "ssh_defaults", {"username": "jonas", "password": "x"})
+    _state(db, "ssh_defaults", {"username": "alex", "password": "x"})
     db.add(SshHost(name="pve50", host="192.168.40.50", source="pve:1:node/pve50"))
     db.add(SshHost(name="plex", host="192.168.40.60", source="pve:1:lxc/101"))
     db.add(WebhookSource(name="pve", kind="proxmox", token_hash="h", token="t"))
@@ -473,7 +480,7 @@ async def test_checklist_dashboard_alleen_via_npm(authed, monkeypatch, tmp_path)
     assert row["state"] == "half" and "HOMEPAGE_NPM_IP=192.168.40.245" in row["todo"][0]
     assert "HOMEPAGE_LAN_OPEN=0" in row["todo"][0]
 
-    # Bijgewerkt van een installatie van voor deze regel: open tot Jonas het zelf dichtzet, met wat hij moet doen.
+    # Bijgewerkt van een installatie van voor deze regel: open tot de beheerder het zelf dichtzet, met wat hij moet doen.
     f.write_text("lan=open\nreden=bijgewerkt\nnpm=192.168.40.245\nnetten=2a02:1810:abcd:1200::/64\n")
     row = await lan()
     assert row["state"] == "half" and "onversleuteld" in row["text"] and len(row["todo"]) == 1, row

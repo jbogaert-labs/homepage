@@ -22,7 +22,7 @@ afterEach(() => { globalThis.fetch = real })
 function vraag(checks, { auth = `Bearer ${SECRET}`, method = 'POST', path = '/check' } = {}) {
   const headers = { 'content-type': 'application/json' }
   if (auth) headers.authorization = auth
-  return new Request(`https://homepage-buitencheck-1a2b3c4d.jonas.workers.dev${path}`, {
+  return new Request(`https://homepage-buitencheck-1a2b3c4d.alex.workers.dev${path}`, {
     method, headers, body: method === 'POST' ? JSON.stringify({ v: 1, checks }) : undefined,
   })
 }

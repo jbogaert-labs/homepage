@@ -1,4 +1,4 @@
-"""Plugin Certificaten en domein (Jonas, 2026-12-08): crt.sh, alarm bij een onbekende uitgever, RDAP via Gezondheid."""
+"""Plugin Certificaten en domein (2026-12-08): crt.sh, alarm bij een onbekende uitgever, RDAP via Gezondheid."""
 
 from datetime import datetime, timedelta, timezone
 

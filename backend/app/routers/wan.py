@@ -1,4 +1,4 @@
-"""Plugin Blootstelling WAN (Jonas, 2026-12-08): wat het internet over je publieke IP weet, via Shodan InternetDB
+"""Plugin Blootstelling WAN (2026-12-08): wat het internet over je publieke IP weet, via Shodan InternetDB
 (https://internetdb.shodan.io/<ip>, zonder sleutel, alleen lezen): open poorten, CVE's, tags, CPE's en hostnamen.
 
 - Eén keer per dag (de worker), of nu met Vernieuwen (hoogstens één keer per minuut).

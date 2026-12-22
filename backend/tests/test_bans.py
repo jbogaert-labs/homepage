@@ -1,4 +1,4 @@
-"""Plugin Actieve bans (Jonas, 2026-12-08): CrowdSec LAPI met een bouncer-sleutel, alleen lezen."""
+"""Plugin Actieve bans (2026-12-08): CrowdSec LAPI met een bouncer-sleutel, alleen lezen."""
 
 from datetime import datetime, timedelta, timezone
 

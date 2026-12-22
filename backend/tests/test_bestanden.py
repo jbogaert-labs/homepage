@@ -762,7 +762,7 @@ async def test_wachtwoord_wijzigen_sluit_de_vensters_van_andere_sessies(authed, 
     loose = (await authed.post(f"/api/ssh/hosts/{hid}/files")).json()["id"]
     other = bestanden.SESSIONS[fs]
     other.sess_id = "een-andere-sessie"
-    bestanden.SESSIONS[loose].sess_id = "zonder-login:jonas"
+    bestanden.SESSIONS[loose].sess_id = "zonder-login:alex"
     r = await authed.post("/api/auth/password", json={"current": PASSWORD, "new": "nog-een-lang-wachtwoord"})
     assert r.status_code == 200, r.text
     assert fs not in bestanden.SESSIONS and other.conn is None
@@ -784,7 +784,7 @@ async def test_groep_blijft_als_de_login_de_eigenaar_niet_mag_zetten():
         async def chmod(self, path, mode):
             calls.append(oct(mode))
 
-    # app:app 0660, bewerkt door jonas (uid 1000) uit de groep app: jonas wordt eigenaar, de groep blijft app.
+    # app:app 0660, bewerkt door een gebruiker (uid 1000) uit de groep app: alex wordt eigenaar, de groep blijft app.
     await bestanden._keep_attrs(Fake(), "/srv/app/config.yml",
                                 asyncssh.SFTPAttrs(uid=33, gid=33, permissions=stat.S_IFREG | 0o660))
     assert calls == [(33, 33), (1000, 33), "0o660"]

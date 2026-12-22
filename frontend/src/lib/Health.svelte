@@ -525,7 +525,7 @@
   .note { font-size: 12px; color: var(--muted) }
   .chk { display: flex; gap: 6px; align-items: center; font-size: 12.5px; margin: 4px 0 }
   @media (max-width: 700px) {
-    .grid { grid-template-columns: 1fr }
+    .grid { grid-template-columns: minmax(0, 1fr) }
     .host.wide { grid-column: auto }
     .hh { flex-wrap: wrap }
     .hh .right { margin-left: 0 }

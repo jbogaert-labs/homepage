@@ -8,7 +8,7 @@
   import Modal from './Modal.svelte'
   import { dateLocale, t } from './i18n.js'
 
-  // Plugin Over & updates (Jonas, 2026-12-13): versie, nieuwe releases met hun notes, bijwerken met één knop (niet op
+  // Plugin Over & updates (2026-12-13): versie, nieuwe releases met hun notes, bijwerken met één knop (niet op
   // ClusterForge), documentatie en een bescheiden Buy me a coffee-link. Backend: backend/app/routers/overupdates.py.
   let { onclose } = $props()
 

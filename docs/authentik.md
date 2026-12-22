@@ -31,7 +31,7 @@ koppelen).
    - Wil je dat Authentik zegt dat je een tweede factor gebruikte (de standaard in het dashboard), zet dan een
      *Authenticator validation stage* in je login-flow. Dan staat `amr` met `mfa` in het ID-token.
 2. **Applications → Create**: naam *homepage*, slug `homepage`, provider van stap 1.
-   Bestaat de applicatie al (bij Jonas: `homepageoidc`), dan is de issuer
+   Bestaat de applicatie al (bijvoorbeeld `homepageoidc`), dan is de issuer
    `https://auth.example.com/application/o/homepageoidc/` en de client-id die van de provider van die applicatie.
 3. **Dashboard → ⚿ → authentik**: issuer `https://auth.example.com/application/o/homepage/`, client-id, client secret,
    aanzetten, opslaan.
@@ -102,10 +102,10 @@ een geheim dat alleen NPM kent; wie NPM overslaat (bv. rechtstreeks op het IP) m
    ```
 
 5. Test: open het dashboard in een privévenster. Authentik vraagt je aan te melden, daarna sta je meteen op het
-   dashboard. Onder ⚿ → authentik staat *Laatst aangemeld: jouw-naam als jonas*; ⚿ → sessies toont *via
+   dashboard. Onder ⚿ → authentik staat *Laatst aangemeld: jouw-naam als alex*; ⚿ → sessies toont *via
    forward-auth (NPM)*.
 
-**Een andere naam bij Authentik** (bv. `akadmin`) dan in het dashboard: zet `akadmin=jonas` bij *Naam bij Authentik =
+**Een andere naam bij Authentik** (bv. `akadmin`) dan in het dashboard: zet `akadmin=alex` bij *Naam bij Authentik =
 account hier*. Een beheerder moet 2FA hebben in het dashboard; de eerste gevaarlijke actie (terminal, updates, ...)
 vraagt die code toch nog.
 

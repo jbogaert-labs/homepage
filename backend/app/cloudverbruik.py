@@ -1,4 +1,4 @@
-"""Cloudservices per app (Jonas, 2026-12-08, uitbreiding van de plugin API-sleutels en verbruik).
+"""Cloudservices per app (2026-12-08, uitbreiding van de plugin API-sleutels en verbruik).
 
 ClusterForge heeft alle externe diensten per app geïnventariseerd (CATALOGUS hieronder). Het venster toont ze per app,
 zodat je ziet welke dienst door welke app gebruikt wordt, met wat de homepage ervan meet:

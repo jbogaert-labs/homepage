@@ -173,3 +173,35 @@ def test_npm_ip_mag_een_lijst_zijn(monkeypatch):
     monkeypatch.setattr(get_settings(), "trusted_proxies", "")
     assert proxy.real_client("192.168.50.246", {"x-forwarded-for": "8.8.8.8"}) == "8.8.8.8"
     assert proxy.real_client("10.20.0.2", {"x-forwarded-for": "8.8.8.8"}) == "8.8.8.8"
+
+
+def test_npm_ip_leeg_drie_en_overname(monkeypatch):
+    """Leeg: alleen de container zelf. Drie proxy's: elk mag het adres doorgeven, ook de tweede als die overneemt."""
+    monkeypatch.setattr(get_settings(), "trusted_proxies", "")
+    monkeypatch.setattr(get_settings(), "npm_ip", "")
+    assert proxy.real_client("192.168.50.245", {"x-forwarded-for": "8.8.8.8"}) is None
+    monkeypatch.setattr(get_settings(), "npm_ip", "192.168.50.245,192.168.50.246,192.168.50.247")
+    for node in ("192.168.50.245", "192.168.50.246", "192.168.50.247"):
+        assert proxy.real_client(node, {"x-forwarded-for": "8.8.8.8"}) == "8.8.8.8", node
+    assert proxy.real_client("192.168.50.248", {"x-forwarded-for": "8.8.8.8"}) is None
+
+
+def test_npm_ip_ongeldig_deel_maakt_het_nooit_ruimer(monkeypatch, caplog):
+    monkeypatch.setattr(get_settings(), "trusted_proxies", "")
+    monkeypatch.setattr(get_settings(), "npm_ip", "192.168.50.245, geen-ip,999.1.1.1,0.0.0.0/0,10.0.0.0/8")
+    assert proxy.parse_proxies(get_settings().npm_ip)[1] == ["geen-ip", "999.1.1.1", "0.0.0.0/0", "10.0.0.0/8"]
+    with caplog.at_level("WARNING", logger="homepage.proxy"):
+        assert proxy.real_client("192.168.50.245", {"x-forwarded-for": "8.8.8.8"}) == "8.8.8.8"
+    assert "HOMEPAGE_NPM_IP: 4 deel/delen overgeslagen" in caplog.text and "geen-ip" not in caplog.text
+    for other in ("10.1.2.3", "203.0.113.9"):
+        assert proxy.real_client(other, {"x-forwarded-for": "8.8.8.8"}) is None
+
+
+def test_npm_ip_ongeldig_in_aandacht(monkeypatch, tmp_path):
+    from app import setupcheck
+    monkeypatch.setattr(get_settings(), "npm_ip", "192.168.50.245,192.168.50")
+    f = tmp_path / "nginx"
+    f.write_text("lan=dicht\nnpm=192.168.50.245,192.168.50\n")
+    monkeypatch.setattr(get_settings(), "nginx_file", f)
+    r = setupcheck.lan_row()
+    assert r["state"] == "half" and "192.168.50." in r["text"] and "HOMEPAGE_NPM_IP" in r["todo"][0]

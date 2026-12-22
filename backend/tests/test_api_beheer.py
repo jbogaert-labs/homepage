@@ -50,7 +50,7 @@ class Apps:
                 return httpx.Response(201, json={"id": 1})
         if host == "jellyfin.example.com" and p == "/Sessions":
             assert req.headers["x-emby-token"] == "jf"
-            return httpx.Response(200, json=[{"UserName": "jonas", "NowPlayingItem": {"Name": "Dune"}}, {"UserName": "tv"}])
+            return httpx.Response(200, json=[{"UserName": "alex", "NowPlayingItem": {"Name": "Dune"}}, {"UserName": "tv"}])
         if host == "192.168.40.50":
             assert req.headers["authorization"] == "PVEAPIToken=a@pve!b=c"
             if p == "/api2/json/nodes/pve50/disks/list":

@@ -186,13 +186,13 @@ async def test_meerdere_feeds_in_een_tegel():
         return httpx.Response(200, text=_feed_now())
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
-        cfg = {"name": "Jonas", "feeds": "Sonarr = https://sonarr.example/s.ics?apikey=k\nWeg = https://weg.example/w.ics"}
+        cfg = {"name": "Alex", "feeds": "Sonarr = https://sonarr.example/s.ics?apikey=k\nWeg = https://weg.example/w.ics"}
         i = IcsAgenda("https://agenda.example/ics", cfg, {"token": "geheim"}, c)
         detail = await i.detail()
         table = detail["sections"][0]
         assert table["columns"] == ["wanneer", "wat", "waar", "agenda"]
         assert [(r[1]["v"], r[3]["v"]) for r in table["rows"]] == [
-            ("Nu bezig", "Jonas"), ("Serie S01E01", "Sonarr"), ("Overleg", "Jonas")]
+            ("Nu bezig", "Alex"), ("Serie S01E01", "Sonarr"), ("Overleg", "Alex")]
         assert table["rows"][0][3]["color"] != table["rows"][1][3]["color"]
         assert all(re.fullmatch(r"#[0-9a-f]{6}", r[3]["color"]) for r in table["rows"])
         # De sleutel van de eerste feed gaat niet mee naar de andere.

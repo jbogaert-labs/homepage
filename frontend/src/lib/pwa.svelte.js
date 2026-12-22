@@ -1,4 +1,4 @@
-// Plugin App installeren (Jonas, 2026-12-07): het dashboard als app op je gsm of pc (PWA). Chrome, Edge en Android
+// Plugin App installeren (2026-12-07): het dashboard als app op je gsm of pc (PWA). Chrome, Edge en Android
 // geven een "beforeinstallprompt" die we bewaren tot je op Installeren drukt; Safari op iPhone heeft dat niet (daar:
 // Deel → Zet op beginscherm). Installeren kan alleen via https (je adres achter NPM), niet via http://IP.
 export const pwa = $state({ prompt: null, installed: false })

@@ -43,6 +43,20 @@
     return /^[\d.]+$|^\[|^localhost$/.test(h) || !h.includes('.') ? '' : `https://clusterforge.${h.split('.').slice(1).join('.')}`
   }
   let cf = $state({ url: guessCf(), token: '', busy: false, error: '' })
+  let cfFirst = $derived(!!dash.version?.clusterforge)
+
+  // E7: de eerste tegel in één klik: een pagina en een groep als die er nog niet zijn, dan meteen het tegelformulier.
+  let firstBusy = $state(false)
+  let firstError = $state('')
+  async function firstTile() {
+    firstBusy = true; firstError = ''
+    try {
+      const page = await api('/pages', { method: 'POST', body: { name: t('welkom.p_naam') } })
+      const group = await api('/groups', { method: 'POST', body: { name: t('welkom.g_naam'), page_id: page.id, collapsed: false } })
+      await dash.loadLayout()
+      dash.open('service', { service: null, groupId: group.id })
+    } catch (e) { firstError = e.message } finally { firstBusy = false }
+  }
   async function koppelCf() {
     cf.busy = true; cf.error = ''
     try {
@@ -322,7 +336,10 @@
       <div class="body">
         <h3>{t('welkom.leeg')}</h3>
         <p class="hint">{t('welkom.uitleg')}</p>
+        <!-- E7: eerst een eigen tegel of een import, dan de demo. ClusterForge alleen bovenaan als deze installatie
+             door ClusterForge beheerd wordt of er al een ClusterForge-API is; anders als laatste stap. -->
         <ol class="steps">
+          {#if cfFirst}
           <li>{@html t('welkom.cf')}
             <div class="cf">
               <input bind:value={cf.url} placeholder={t('welkom.cf_ph')} aria-label={t('welkom.cf_adres')} />
@@ -330,9 +347,15 @@
               <button class="btn" onclick={koppelCf} disabled={cf.busy || !cf.url.trim() || !cf.token.trim()}>{cf.busy ? t('alg.bezig') : t('welkom.ophalen')}</button>
             </div>
             {#if cf.error}<p class="e">{cf.error}</p>{/if}</li>
+          {/if}
+          <li>{@html t('welkom.eerste')}
+            <div class="row"><button class="btn" onclick={firstTile} disabled={firstBusy}>{firstBusy ? t('alg.bezig') : t('welkom.tegel')}</button></div>
+            {#if firstError}<p class="e">{firstError}</p>{/if}</li>
           <li>{@html t('welkom.andere')}
             <div class="row"><button class="btn alt" onclick={() => dash.open('import')}>{t('welkom.importeren')}</button>
               <button class="btn alt" onclick={newPage}>{t('welkom.lege_pagina')}</button></div></li>
+          <li>{@html t('welkom.demo')}
+            <pre class="cmd">{dash.version?.beheerd_door === 'docker' ? 'docker compose exec api python -m app.demo --target http://api:8000/api/ping' : 'sudo homepage-beheer demo'}</pre></li>
           <li>{@html t('welkom.apis')}
             <div class="row"><button class="btn alt" onclick={() => dash.open('apis', { tab: 'herstel' })}>{t('welkom.uit_backup')}</button>
               <button class="btn alt" onclick={() => dash.open('apis')}>{t('win.apis')}</button></div></li>
@@ -341,6 +364,15 @@
           <li>{@html t('welkom.rest')}
             <div class="row"><button class="btn alt" onclick={() => dash.open('instellingen')}>{t('welkom.ontbreekt')}</button>
               <button class="btn alt" onclick={() => dash.open('webpush')}>{t('pushdev.titel')}</button></div></li>
+          {#if !cfFirst}
+          <li>{@html t('welkom.cf_later')}
+            <div class="cf">
+              <input bind:value={cf.url} placeholder={t('welkom.cf_ph')} aria-label={t('welkom.cf_adres')} />
+              <input bind:value={cf.token} type="password" placeholder="token cfa_…" aria-label={t('welkom.cf_token')} autocomplete="new-password" />
+              <button class="btn" onclick={koppelCf} disabled={cf.busy || !cf.url.trim() || !cf.token.trim()}>{cf.busy ? t('alg.bezig') : t('welkom.ophalen')}</button>
+            </div>
+            {#if cf.error}<p class="e">{cf.error}</p>{/if}</li>
+          {/if}
         </ol>
       </div>
     </Card>
@@ -389,6 +421,7 @@
   .steps { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 14px; font-size: 13.5px; line-height: 1.6 }
   .steps .row { margin-top: 6px }
   .cf { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; max-width: 760px }
+  .cmd { margin: 6px 0 0; padding: 6px 10px; background: var(--fill); border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; overflow-x: auto; white-space: pre }
   .cf input { flex: 1 1 220px; min-width: 0 }
   .e { color: var(--err); font-size: 12.5px; margin: 6px 0 0 }
   @media (max-width: 560px) {

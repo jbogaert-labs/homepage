@@ -5,7 +5,7 @@
   import Modal from './Modal.svelte'
   import { dateLocale, t } from './i18n.js'
 
-  // Plugin Certificaten en domein (Jonas, 2026-12-08): geldige certificaten uit de CT-logs (crt.sh), alarm bij een
+  // Plugin Certificaten en domein (2026-12-08): geldige certificaten uit de CT-logs (crt.sh), alarm bij een
   // onbekende uitgever, en de vervaldatum van het domein (RDAP, uit Gezondheid). Backend: backend/app/routers/certdomein.py.
   let { onclose } = $props()
 

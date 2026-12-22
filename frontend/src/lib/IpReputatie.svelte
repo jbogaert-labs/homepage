@@ -4,7 +4,7 @@
   import Modal from './Modal.svelte'
   import { t } from './i18n.js'
 
-  // Plugin IP-reputatie (Jonas, 2026-12-08): CrowdSec CTI, AbuseIPDB en GreyNoise over één IP-adres, met het quotum.
+  // Plugin IP-reputatie (2026-12-08): CrowdSec CTI, AbuseIPDB en GreyNoise over één IP-adres, met het quotum.
   // Open met dash.open('ipreputatie', { ip }) vanuit andere vensters, of typ een IP in Ctrl+K.
   // Backend: backend/app/routers/ipreputatie.py.
   let { ip = '', onclose } = $props()

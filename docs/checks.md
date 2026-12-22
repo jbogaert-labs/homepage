@@ -1,271 +1,271 @@
 # Checks
 
-Een check kijkt elke minuut (of zo vaak als je kiest) of een tegel werkt. Daaruit komen de kleur van de tegel, de
-uptime, de meldingen en de openbare statuspagina. Het dashboard vervangt zo Uptime Kuma.
+A check looks every minute (or as often as you choose) whether a tile works. That gives the colour of the tile, the
+uptime, the alerts and the public status page. This way the dashboard replaces Uptime Kuma.
 
-Instellen: **✎ bewerken → Monitoring** op een tegel. Met **nu testen** loopt de check één keer met wat er staat,
-zonder op te slaan.
+Setup: **✎ edit → Monitoring** on a tile. With **test now** the check runs once with what is filled in, without
+saving.
 
 ---
 
-## Welke check kies je?
+## Which check do you choose?
 
-| Soort | Voor | Doel (leeg = uit de URL van de tegel) |
+| Kind | For | Target (empty = from the tile's URL) |
 |---|---|---|
-| **HTTP(S)** | een website of web-app | `https://plex.example.com` |
-| **TCP** | een poort die open moet staan (SSH, een database) | `192.168.40.10:22` |
-| **TCP met TLS** | LDAPS, SMTPS, IMAPS (636, 465, 993), of mail met STARTTLS (587, 143, 110) | `192.168.40.12:636` |
-| **ping** | een toestel zonder dienst (switch, printer) | `192.168.40.2` |
-| **DNS** | geeft je DNS-server (AdGuard) het juiste antwoord? A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, PTR of SOA | `nas.example.com` |
-| **push** | een script of back-up meldt zich zelf | (een push-adres) |
-| **Docker-container** | draait een container, en is hij niet *unhealthy*? | (via je Portainer-tegel) |
-| **API van de tegel** | een app achter een login, met de sleutels van de integratie | een pad en een JSON-veld |
-| **Redis** | antwoordt Redis op `PING`? | `192.168.40.30` (poort 6379) |
-| **PostgreSQL** | antwoordt de database? | `192.168.40.31` (poort 5432) |
-| **MySQL / MariaDB** | stuurt de database zijn begroeting? | `192.168.40.32` (poort 3306) |
-| **MongoDB** | antwoordt de database op `hello`? Bij een replicaset staat primary of secondary op de tegel | `192.168.40.35` (poort 27017) |
-| **RabbitMQ** | antwoordt de broker op de AMQP-kop met Connection.Start? Product en versie staan op de tegel | `192.168.40.36` (poort 5672) |
-| **SQL Server** | antwoordt de server op PRELOGIN? De versie (bv. SQL Server 2022) staat op de tegel | `192.168.40.37` (poort 1433) |
-| **Kafka** | antwoordt de broker op ApiVersions? | `192.168.40.38` (poort 9092) |
-| **Gameserver** | antwoordt een Steam/Source-server op A2S_INFO (UDP)? Spelers en map staan op de tegel | `192.168.40.39` (poort 27015) |
-| **SNMP** | antwoordt het toestel op een SNMP v2c GET? Standaard sysUpTime (de uptime staat op de tegel), of een eigen OID met een verwachte waarde | `192.168.40.2` (poort 161) |
-| **MQTT** | aanvaardt de broker (Mosquitto) een verbinding? | `192.168.40.33` (poort 1883, met TLS 8883) |
-| **Minecraft-server** | antwoordt de server, en hoeveel spelers zijn er? | `192.168.40.34` (poort 25565) |
-| **websocket** | zet de server een verbinding om naar een websocket (Home Assistant, een chat)? | `wss://ha.example.com/api/websocket` |
+| **HTTP(S)** | a website or web app | `https://plex.example.com` |
+| **TCP** | a port that must be open (SSH, a database) | `192.0.2.10:22` |
+| **TCP with TLS** | LDAPS, SMTPS, IMAPS (636, 465, 993), or mail with STARTTLS (587, 143, 110) | `192.0.2.12:636` |
+| **ping** | a device without a service (switch, printer) | `192.0.2.2` |
+| **DNS** | does your DNS server (AdGuard) give the right answer? A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, PTR or SOA | `nas.example.com` |
+| **push** | a script or backup reports in by itself | (a push address) |
+| **Docker container** | is a container running, and not *unhealthy*? | (via your Portainer tile) |
+| **Tile API** | an app behind a login, with the keys of the integration | a path and a JSON field |
+| **Redis** | does Redis answer `PING`? | `192.0.2.30` (port 6379) |
+| **PostgreSQL** | does the database answer? | `192.0.2.31` (port 5432) |
+| **MySQL / MariaDB** | does the database send its greeting? | `192.0.2.32` (port 3306) |
+| **MongoDB** | does the database answer `hello`? For a replica set the tile shows primary or secondary | `192.0.2.35` (port 27017) |
+| **RabbitMQ** | does the broker answer the AMQP header with Connection.Start? Product and version show on the tile | `192.0.2.36` (port 5672) |
+| **SQL Server** | does the server answer PRELOGIN? The version (e.g. SQL Server 2022) shows on the tile | `192.0.2.37` (port 1433) |
+| **Kafka** | does the broker answer ApiVersions? | `192.0.2.38` (port 9092) |
+| **Game server** | does a Steam/Source server answer A2S_INFO (UDP)? Players and map show on the tile | `192.0.2.39` (port 27015) |
+| **SNMP** | does the device answer an SNMP v2c GET? sysUpTime by default (the uptime shows on the tile), or your own OID with an expected value | `192.0.2.2` (port 161) |
+| **MQTT** | does the broker (Mosquitto) accept a connection? | `192.0.2.33` (port 1883, with TLS 8883) |
+| **Minecraft server** | does the server answer, and how many players are there? | `192.0.2.34` (port 25565) |
+| **websocket** | does the server upgrade a connection to a websocket (Home Assistant, a chat)? | `wss://ha.example.com/api/websocket` |
 
-Twijfel je: HTTP voor alles met een webpagina, TCP voor de rest.
+In doubt: HTTP for everything with a web page, TCP for the rest.
 
 ---
 
 ## HTTP
 
-- **Goede statuscodes**: standaard alles onder 400; bv. `200-299,401` als een 401 normaal is.
-- **Woord op de pagina**: down als het woord ontbreekt, of met *mag er juist niet staan* als het er staat.
-- **JSON-veld**: bv. `status.health` = `ok`. Ook zoals Uptime Kuma en Gatus het schrijven: `$.status.health`, `items[0].naam`
-  of `$["een naam"]`.
-- **Header**: een header in het antwoord die een waarde moet bevatten, bv. `server` bevat `nginx` (hoofdletters tellen
-  niet). Zonder waarde moet de header er gewoon zijn.
-- **Doorverwijzing naar een andere host** (meestal de loginpagina van Authentik) is **down**: de check ziet dan de
-  login, niet de app. Vink *doorverwijzing naar een andere host is gezond* aan als dat zo hoort, of gebruik de check
-  *API van de tegel*.
-- **Zelfondertekend**: een https-adres op een privé-IP (Proxmox op `:8006`) met een eigen certificaat is gezond, met
-  het label *zelfondertekend*. Op een naam blijft een fout certificaat down; *certificaatfouten negeren* zet dat uit.
-- **Methode**: GET (standaard), HEAD, POST, PUT, PATCH, DELETE of OPTIONS, zoals in Uptime Kuma. Een body (JSON,
-  formulier of tekst) gaat mee bij POST, PUT, PATCH en DELETE.
-- **Cache omzeilen**: een willekeurige `?_cb=` achter het adres bij elke check, zodat Cloudflare of een proxy geen
-  bewaarde pagina geeft terwijl de app zelf plat ligt (Kuma 2.0: *cache buster*).
-- Geen wachtwoorden in de headers: daarvoor is de check *API van de tegel*, met versleutelde sleutels.
+- **Good status codes**: everything below 400 by default; e.g. `200-299,401` if a 401 is normal.
+- **Word on the page**: down when the word is missing, or with *must not be there* when it is there.
+- **JSON field**: e.g. `status.health` = `ok`. Also the way Uptime Kuma and Gatus write it: `$.status.health`,
+  `items[0].name` or `$["a name"]`.
+- **Header**: a header in the response that must contain a value, e.g. `server` contains `nginx` (case does not
+  matter). Without a value the header just has to be there.
+- **A redirect to another host** (usually the Authentik login page) is **down**: the check then sees the login, not
+  the app. Tick *redirect to another host is healthy* if that is expected, or use the *Tile API* check.
+- **Self-signed**: an https address on a private IP (Proxmox on `:8006`) with its own certificate is healthy, with
+  the label *self-signed*. On a name a bad certificate stays down; *ignore certificate errors* switches that off.
+- **Method**: GET (default), HEAD, POST, PUT, PATCH, DELETE or OPTIONS, as in Uptime Kuma. A body (JSON, form or
+  text) is sent with POST, PUT, PATCH and DELETE.
+- **Bypass the cache**: a random `?_cb=` after the address on every check, so Cloudflare or a proxy does not serve a
+  stored page while the app itself is down (Kuma 2.0: *cache buster*).
+- No passwords in the headers: that is what the *Tile API* check is for, with encrypted keys.
 
 ---
 
 ## DNS
 
-Kies het **record** en eventueel het **verwachte antwoord**: een IP bij A en AAAA, een naam bij CNAME en NS, de
-mailserver bij MX (met of zonder voorrang: `mail.example.com` of `10 mail.example.com`), en bij TXT een stuk tekst dat
-erin moet staan (bv. `v=spf1`). Bestaat de naam wel maar zonder zo'n record, dan is de check down.
+Choose the **record** and, if you like, the **expected answer**: an IP for A and AAAA, a name for CNAME and NS, the
+mail server for MX (with or without priority: `mail.example.com` or `10 mail.example.com`), and for TXT a piece of
+text that must be in it (e.g. `v=spf1`). If the name exists but has no such record, the check is down.
 
-Ook zoals Uptime Kuma: **SRV** (doel `_sip._tcp.example.com`; verwacht de naam, `5060 pbx.example.com` of de hele regel
-`10 5 5060 pbx.example.com`), **CAA** (verwacht wat erin moet staan, bv. `letsencrypt.org`), **PTR** (het doel mag
-een IP zijn, bv. `192.168.40.245`; verwacht de naam) en **SOA** (verwacht de naamserver of het serienummer).
-
----
-
-## TCP met TLS
-
-Vink bij een TCP-check **TLS** aan. Dan kijkt hij ook:
-
-- of de TLS-handshake lukt ("spreekt deze poort wel TLS?" als het geen TLS is);
-- of het certificaat klopt, tenzij je *certificaatfouten negeren* aanvinkt;
-- hoe lang het certificaat nog geldt.
-
-Check je op IP, vul dan de **naam op het certificaat** in (bv. `ldap.example.com`). Voor mail die TLS pas na de
-begroeting start, kies **Eerst STARTTLS**: SMTP (587, 25), IMAP (143) of POP3 (110).
+Also as in Uptime Kuma: **SRV** (target `_sip._tcp.example.com`; expect the name, `5060 pbx.example.com` or the whole
+line `10 5 5060 pbx.example.com`), **CAA** (expect what must be in it, e.g. `letsencrypt.org`), **PTR** (the target
+may be an IP, e.g. `192.0.2.245`; expect the name) and **SOA** (expect the name server or the serial number).
 
 ---
 
-## Protocollen (zoals Uptime Kuma)
+## TCP with TLS
 
-Redis, PostgreSQL, MySQL/MariaDB, MongoDB, RabbitMQ, SQL Server, Kafka, MQTT, Minecraft, een gameserver en SNMP openen een verbinding en zeggen het minimum om een antwoord te
-krijgen. Er gaat **geen wachtwoord** mee: vraagt de server een login (Redis met `requirepass`, Mosquitto zonder
-anonieme toegang), of weigert MySQL het IP van het dashboard, dan draait hij wel. De tegel is dan gezond met een
-kanttekening (*vraagt een login (draait wel)*). Het doel is een host, of host:poort als het niet de standaardpoort is.
+Tick **TLS** on a TCP check. It then also checks:
 
-- **Redis** en **MQTT** kunnen ook met **TLS** (MQTTS op 8883), met dezelfde certificaatcontrole als TCP.
-- **Minecraft** (Java-editie): op de tegel staan het aantal spelers en de versie, bv. *3/20 spelers, 1.21.1*.
-- **websocket**: gezond bij `101 Switching Protocols` met het juiste antwoord van de server. Leeg doel = de URL van de
-  tegel als `ws://` of `wss://`.
+- whether the TLS handshake succeeds ("does this port speak TLS?" if it is not TLS);
+- whether the certificate is valid, unless you tick *ignore certificate errors*;
+- how long the certificate is still valid.
+
+If you check by IP, fill in the **name on the certificate** (e.g. `ldap.example.com`). For mail that only starts TLS
+after the greeting, choose **STARTTLS first**: SMTP (587, 25), IMAP (143) or POP3 (110).
+
+---
+
+## Protocols (as in Uptime Kuma)
+
+Redis, PostgreSQL, MySQL/MariaDB, MongoDB, RabbitMQ, SQL Server, Kafka, MQTT, Minecraft, a game server and SNMP open
+a connection and say the minimum needed to get an answer. **No password** is sent: if the server asks for a login
+(Redis with `requirepass`, Mosquitto without anonymous access), or MySQL refuses the dashboard's IP, it is running.
+The tile is then healthy with a note (*asks for a login (is running)*). The target is a host, or host:port if it is
+not the default port.
+
+- **Redis** and **MQTT** can also use **TLS** (MQTTS on 8883), with the same certificate check as TCP.
+- **Minecraft** (Java edition): the tile shows the number of players and the version, e.g. *3/20 players, 1.21.1*.
+- **websocket**: healthy on `101 Switching Protocols` with the right answer from the server. Empty target = the tile's
+  URL as `ws://` or `wss://`.
 
 ### Per protocol
 
-Wat het dashboard vraagt, en wanneer de tegel gezond is. Geen enkel protocol stuurt een wachtwoord (behalve de
-community bij SNMP, die je zelf invult).
+What the dashboard asks, and when the tile is healthy. No protocol sends a password (except the community for SNMP,
+which you fill in yourself).
 
-| Soort | Poort | Wat het vraagt | Gezond als | Op de tegel |
+| Kind | Port | What it asks | Healthy when | On the tile |
 |---|---|---|---|---|
-| `redis` | 6379 (TCP) | `PING` | `+PONG`, of een login-vraag | *vraagt een login* |
-| `postgres` | 5432 (TCP) | SSLRequest | `S` of `N` (TLS ja of nee) | |
-| `mysql` | 3306 (TCP) | niets: de server begint | de begroeting, of *host mag niet aanmelden* | *weigert dit dashboard (1130)* |
-| `mongodb` | 27017 (TCP) | `hello` (OP_MSG) | `ok: 1`, of een login-vraag | *rs0: primary* of *secondary* |
-| `rabbitmq` | 5672 (TCP) | de AMQP 0-9-1-kop | Connection.Start | *RabbitMQ 3.13.1* |
-| `sqlserver` | 1433 (TCP) | PRELOGIN (TDS) | het PRELOGIN-antwoord | *SQL Server 2022 (16.0.4135)* |
-| `kafka` | 9092 (TCP) | ApiVersions v0 | een antwoord zonder fout (ook *versie niet ondersteund*) | |
-| `mqtt` | 1883, met TLS 8883 (TCP) | CONNECT zonder gebruiker | CONNACK, ook met *niet toegelaten* | *vraagt een login* |
-| `minecraft` | 25565 (TCP) | Server List Ping | een status in JSON | *3/20 spelers, 1.21.1* |
-| `steam` | 27015 (UDP) | A2S_INFO (met de challenge) | een info-antwoord | *3/16 spelers, de_dust2* |
-| `snmp` | 161 (UDP) | v2c (of v1) GET van sysUpTime of je OID | een antwoord zonder fout, met de verwachte waarde | *uptime 3 d 5 u* |
-| `websocket` | die van de URL (TCP) | een HTTP-upgrade | `101` met de juiste Sec-WebSocket-Accept | |
+| `redis` | 6379 (TCP) | `PING` | `+PONG`, or a login request | *asks for a login* |
+| `postgres` | 5432 (TCP) | SSLRequest | `S` or `N` (TLS yes or no) | |
+| `mysql` | 3306 (TCP) | nothing: the server starts | the greeting, or *host is not allowed to connect* | *refuses this dashboard (1130)* |
+| `mongodb` | 27017 (TCP) | `hello` (OP_MSG) | `ok: 1`, or a login request | *rs0: primary* or *secondary* |
+| `rabbitmq` | 5672 (TCP) | the AMQP 0-9-1 header | Connection.Start | *RabbitMQ 3.13.1* |
+| `sqlserver` | 1433 (TCP) | PRELOGIN (TDS) | the PRELOGIN response | *SQL Server 2022 (16.0.4135)* |
+| `kafka` | 9092 (TCP) | ApiVersions v0 | an answer without an error (also *unsupported version*) | |
+| `mqtt` | 1883, with TLS 8883 (TCP) | CONNECT without a user | CONNACK, also with *not authorised* | *asks for a login* |
+| `minecraft` | 25565 (TCP) | Server List Ping | a status in JSON | *3/20 players, 1.21.1* |
+| `steam` | 27015 (UDP) | A2S_INFO (with the challenge) | an info response | *3/16 players, de_dust2* |
+| `snmp` | 161 (UDP) | v2c (or v1) GET of sysUpTime or your OID | an answer without an error, with the expected value | *uptime 3 d 5 h* |
+| `websocket` | that of the URL (TCP) | an HTTP upgrade | `101` with the right Sec-WebSocket-Accept | |
 
-Over UDP (gameserver, SNMP) is er geen verbinding: een server die niet antwoordt, is een time-out. Bij SNMP is dat
-meestal een verkeerde community: een agent zwijgt dan.
+Over UDP (game server, SNMP) there is no connection: a server that does not answer is a time-out. For SNMP that is
+usually a wrong community: an agent then stays silent.
 
-## Omgekeerd
+## Inverted
 
-Met *omgekeerd* is de check gezond als hij **niet** lukt: een poort die dicht moet blijven (telnet, een oude
-beheerpoort), of een server die uit moet staan. Lukt hij wel, dan gaat de tegel down met *Bereikbaar, maar deze check
-is omgekeerd*. Kan bij HTTP, TCP, ping, DNS en de protocollen. Een instelfout (geen doel, een fout doel) blijft rood, ook omgekeerd.
-
----
-
-## Certificaten
-
-Bij HTTPS, TCP met TLS, wss:// en Redis of MQTT met TLS onthoudt het dashboard hoe lang het certificaat nog geldt. Je krijgt een melding 14 dagen
-en nog eens 3 dagen voor het verloopt. Uitzetten per tegel: *melding als het certificaat bijna verloopt*; daar kies je ook
-hoeveel dagen vooraf (4 tot 90, standaard 14), zoals een wildcard die je zelf vernieuwt en vroeger wil zien.
+With *inverted* the check is healthy when it does **not** succeed: a port that must stay closed (telnet, an old
+management port), or a server that must be off. If it does succeed, the tile goes down with *Reachable, but this
+check is inverted*. Works for HTTP, TCP, ping, DNS and the protocols. A configuration error (no target, a wrong
+target) stays red, also inverted.
 
 ---
 
-## Wanneer down, en wat meldt het
+## Certificates
 
-- **Traag**: met *traag boven (ms)* krijgt een gezonde tegel het oranje label *traag: 812 ms* als de check trager is
-  dan de drempel (HTTP, TCP, ping, DNS en de protocollen). De tegel gaat er niet down van en er komt geen melding.
-- **Pakketverlies** (ping): een ping-check stuurt 3 pakketten (*pakketten per ping*, 1 tot 10) en de responstijd is het
-  gemiddelde. Vanaf *verlies vanaf (%)* (standaard 50) krijgt de tegel het oranje label *verlies: 67 %*; down is hij pas
-  als er geen enkel antwoord terugkomt.
-
-- **Down** na 1 tot 10 mislukte checks op rij (standaard 3, bij push 1). Daartussen staat de tegel oranje op
-  *twijfel (1/3)*; met *bij twijfel opnieuw na* kijkt hij dan sneller.
-- **Melden**: hier en op je gsm, alleen hier (🔔), of niet (alleen de tijdlijn). (*Ook meteen via ntfy* stuurt sinds
-  het centrale meldingsysteem van 8/12/2026 niets meer naar ntfy: up/down meldt ClusterForge.) Zolang hij down is: geen herinnering, of elk uur,
-  elke 4 uur of elke dag. Zie [Meldingen](meldingen.md).
-- **Webhook**: elke melding over de tegel (down, nog down, weer bereikbaar, het certificaat) gaat ook als JSON naar
-  een eigen adres: Discord leest `content`, Slack en Mattermost `text`, en Home Assistant of n8n kiezen uit `status`
-  (`down` of `up`), `title`, `body`, `level`, `time` en `service`. Met **test** gaat er meteen een testbericht. Het
-  adres gaat niet mee in een export (Discord zet de sleutel in het adres). Lukt de webhook niet, dan staat dat in de
-  details van de tegel; na een uur ook in **! Aandacht**. De tegels gaan tegelijk, een trage webhook houdt de andere
-  niet op. Een adres naar het dashboard zelf (localhost) of link-local (169.254.x.x) wordt geweigerd.
-- **Responstijd**: in de details van de tegel staat naast elk uptime-percentage (24 uur, 7 en 30 dagen, een jaar) de
-  gemiddelde responstijd, buiten onderhoud.
-- **Afhankelijkheden**: hangt een CT af van zijn node, dan krijg je bij een node die down is één melding.
-- **Pauzeren** en **onderhoud** zetten de meldingen uit. Ze vragen een recente 2FA en geven zelf een melding: dat is
-  het eerste wat iemand met een gestolen sessie zou doen.
+For HTTPS, TCP with TLS, wss:// and Redis or MQTT with TLS the dashboard remembers how long the certificate is still
+valid. You get an alert 14 days and again 3 days before it expires. Switch it off per tile: *alert when the
+certificate is about to expire*; there you also choose how many days in advance (4 to 90, 14 by default), e.g. for a
+wildcard you renew yourself and want to see earlier.
 
 ---
 
-## Push-checks
+## When is it down, and what does it report
 
-Een script meldt zich zelf, zoals de push-monitors van Uptime Kuma.
-
-1. Kies *push* als check, opslaan.
-2. Mini dashboard van de tegel → **push-adres maken**.
-3. Laat het script dat adres aanroepen, bv. `curl -fsS -m 10 "https://<dashboard>/api/push/<token>?status=up&msg=OK"`.
-
-Blijft het signaal langer uit dan het interval plus wat speling, of meldt het script `status=down`, dan gaat de tegel
-down. Standaard werkt het adres alleen thuis; voor een VPS vink je *ook van buitenaf* aan en zet je een uitzondering
-voor `/api/push/*` in Authentik of Cloudflare Access. Het adres zelf is het geheim: *nieuw adres* maakt het oude
-meteen ongeldig.
-
----
-
-## Zonder DNS
-
-Een check op `https://jelly.example.com` zou via DNS bij NPM uitkomen. Met een NPM-tegel stuurt het dashboard HTTP-
-checks rechtstreeks naar de server achter NPM (met dezelfde headers), en anders naar het IP van NPM met de naam erbij.
-Klik je op de tegel, dan opent nog altijd de naam. Ping en TCP testen de naam (dus NPM): vul het IP van de server in
-als doel als je de server zelf wil. Meer in de handleiding, [Checks rechtstreeks, zonder DNS](handleiding.md#uptime-kuma-vervangen).
-
----
-
-## Uptime Kuma vervangen
-
-1. **! → instellingen → Checks op je tegels**: elke service uit Kuma heeft een tegel met een check.
-2. Push-monitors: maak ze hier en pas in je scripts host en token aan.
-3. Meldingen op je gsm aanzetten (🔔 → gsm) en een test sturen.
-4. De statuspagina en badges: [docs/statuspagina.md](statuspagina.md).
-5. Dan Kuma stoppen; bewaar zijn data een paar weken.
+- **Slow**: with *slow above (ms)* a healthy tile gets the orange label *slow: 812 ms* when the check is slower than
+  the threshold (HTTP, TCP, ping, DNS and the protocols). The tile does not go down and there is no alert.
+- **Packet loss** (ping): a ping check sends 3 packets (*packets per ping*, 1 to 10) and the response time is the
+  average. From *loss from (%)* (50 by default) the tile gets the orange label *loss: 67 %*; it is only down when not
+  a single answer comes back.
+- **Down** after 1 to 10 failed checks in a row (3 by default, 1 for push). In between the tile is orange with
+  *in doubt (1/3)*; with *when in doubt, again after* it checks faster.
+- **Alert**: here and on your phone, only here (🔔), or no (only the timeline). While it is down: no reminder, or
+  every hour, every 4 hours or every day. See [Notifications](meldingen.md).
+- **Webhook**: every alert about the tile (down, still down, reachable again, the certificate) also goes as JSON to
+  your own address: Discord reads `content`, Slack and Mattermost `text`, and Home Assistant or n8n pick from
+  `status` (`down` or `up`), `title`, `body`, `level`, `time` and `service`. **test** sends a test message right away.
+  The address is not included in an export (Discord puts the key in the address). If the webhook fails, the tile's
+  details say so; after an hour also **! Attention**. Tiles are sent in parallel, so a slow webhook does not hold up
+  the others. An address to the dashboard itself (localhost) or link-local (169.254.x.x) is refused.
+- **Response time**: the tile's details show the average response time next to each uptime percentage (24 hours, 7
+  and 30 days, a year), outside maintenance.
+- **Dependencies**: if a CT depends on its node, a node that is down gives one alert.
+- **Pause** and **maintenance** switch the alerts off. They need a recent 2FA and send an alert themselves: it is the
+  first thing someone with a stolen session would do.
 
 ---
 
-## Geschiedenis als CSV
+## Push checks
 
-In de details van een tegel staat bij de grafiek een link **CSV**: tijd, status, ms en fout van de gekozen periode,
-om in een rekenblad te openen. Een kijker ziet die link niet.
+A script reports in by itself, like Uptime Kuma's push monitors.
+
+1. Choose *push* as the check, save.
+2. The tile's mini dashboard → **create push address**.
+3. Let the script call that address, e.g. `curl -fsS -m 10 "https://<dashboard>/api/push/<token>?status=up&msg=OK"`.
+
+If the signal stays away longer than the interval plus some slack, or the script reports `status=down`, the tile goes
+down. By default the address only works at home; for a VPS tick *also from outside* and add an exception for
+`/api/push/*` in Authentik or Cloudflare Access. The address itself is the secret: *new address* makes the old one
+invalid right away.
 
 ---
 
-## Alle velden
+## Without DNS
 
-Zo heet elke instelling in een export (`check:` bij een tegel) en in de API. Leeg of weg = de standaard.
+A check on `https://jelly.example.com` would end up at your reverse proxy via DNS. With an NPM (Nginx Proxy Manager)
+tile the dashboard sends HTTP checks straight to the server behind NPM (with the same headers), and otherwise to the
+IP of NPM with the name attached. Clicking the tile still opens the name. Ping and TCP test the name (so NPM): fill in
+the IP of the server as the target if you want the server itself.
 
-| Veld | Bij | Betekenis |
+---
+
+## Replacing Uptime Kuma
+
+1. **! → settings → Checks on your tiles**: every service from Kuma has a tile with a check.
+2. Push monitors: create them here and change host and token in your scripts.
+3. Turn on notifications on your phone (🔔 → phone) and send a test.
+4. The status page and badges: [Status page](statuspagina.md).
+5. Then stop Kuma; keep its data for a few weeks.
+
+---
+
+## History as CSV
+
+In a tile's details the chart has a **CSV** link: time, status, ms and error for the chosen period, to open in a
+spreadsheet. A viewer does not see that link.
+
+---
+
+## All fields
+
+This is what each setting is called in an export (`check:` on a tile) and in the API. Empty or missing = the default.
+
+| Field | For | Meaning |
 |---|---|---|
-| `type` | alle | `http`, `tcp`, `ping`, `dns`, `push`, `container`, `api`, `redis`, `postgres`, `mysql`, `mqtt`, `minecraft`, `websocket`, `mongodb`, `rabbitmq`, `sqlserver`, `kafka`, `steam` of `snmp` |
-| `target` | alle | het doel; leeg = uit de URL van de tegel |
-| `interval` | alle | seconden tussen twee checks (15 tot 86400, standaard 60) |
-| `down_after` | alle | down na zoveel mislukte checks op rij (1 tot 10) |
-| `retry_interval` | alle | bij twijfel sneller opnieuw, na zoveel seconden |
-| `remind_hours` | alle | zolang down: elke zoveel uur een herinnering (0 = nooit) |
-| `slow_ms` | http, tcp, ping, dns, redis, postgres, mysql, mqtt, minecraft, websocket, mongodb, rabbitmq, sqlserver, kafka, steam, snmp | het label *traag* boven zoveel ms |
-| `ping_count` | ping | pakketten per ping (1 tot 10, standaard 3) |
-| `loss_pct` | ping | het label *verlies* vanaf zoveel % (standaard 50) |
-| `ping_size` | ping | bytes data per pakket, zoals `ping -s` (1 tot 65500, standaard 56): groter om een MTU-probleem te zien |
-| `notify` | alle | `push` (hier en gsm), `ntfy` (ook meteen via ntfy), `centrum` (alleen hier) of `uit` |
-| `webhook` | alle | een adres dat elke melding als JSON krijgt (niet in een export) |
-| `invert` | http, tcp, ping, dns, redis, postgres, mysql, mqtt, minecraft, websocket, mongodb, rabbitmq, sqlserver, kafka, steam, snmp | `true` = gezond als de check niet lukt |
-| `cert_notify` | http, tcp met TLS, redis, mqtt, websocket | `false` = geen melding als het certificaat bijna verloopt |
-| `cert_days` | http, tcp met TLS, redis, mqtt, websocket | vanaf zoveel dagen voor het verloopt een melding en *Aandacht* (4–90, standaard 14) |
-| `paused` | alle | `true` = gepauzeerd |
-| `direct` | http, tcp, ping | `false` = via de naam (DNS en NPM) checken, niet rechtstreeks |
-| `insecure` | http, tcp met TLS, redis, mqtt, websocket | certificaatfouten negeren |
-| `keyword` | http | een woord dat op de pagina moet staan |
-| `keyword_absent` | http | `true` = het woord mag er juist niet staan |
-| `keyword_case` | http | `true` = hoofdletters tellen bij het woord (standaard niet; zoals Kuma) |
-| `json_path` | http, api | een JSON-veld, bv. `status.health` of `$.items[0].naam` |
-| `json_value` | http, api | de waarde die dat veld moet hebben |
-| `accept` | http | goede statuscodes, bv. `200-299,401` |
-| `follow_redirects` | http | doorverwijzingen volgen |
-| `cache_bust` | http | `true`: een willekeurige `?_cb=` achter het adres, zodat een cache (Cloudflare, een proxy) geen oude pagina geeft |
-| `same_host` | http | oud, niet meer nodig: een doorverwijzing naar een andere host is altijd down |
-| `redirect_ok` | http | `true` = een doorverwijzing naar een andere host is gezond |
-| `timeout` | alle | seconden voor de check opgeeft (1 tot 60) |
-| `method` | http | `GET` (standaard), `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` of `OPTIONS` |
-| `body` | http | wat er met POST, PUT, PATCH of DELETE meegaat |
-| `body_type` | http | `json`, `form` of `text` |
-| `headers` | http | extra headers, zonder wachtwoorden |
-| `header_name` | http | een header in het antwoord die er moet zijn |
-| `header_value` | http | wat die header moet bevatten |
-| `dns_server` | dns | het IP van de DNS-server (bv. AdGuard) |
-| `dns_port` | dns | de poort van die server (standaard 53) |
-| `community` | snmp | de community (v2c), standaard `public`; gaat niet mee in een export |
-| `oid` | snmp | een eigen OID, bv. `1.3.6.1.2.1.1.1.0`; standaard sysUpTime |
-| `snmp_version` | snmp | `1` voor SNMP v1 (oude printers en UPS'en); standaard v2c |
-| `record` | dns | `A`, `AAAA`, `CNAME`, `MX`, `TXT`, `NS`, `SRV`, `CAA`, `PTR` of `SOA` |
-| `expect` | dns, snmp | het verwachte antwoord, bv. een IP bij A; bij snmp een stuk tekst dat in de waarde moet staan |
-| `tls` | tcp, redis, mqtt | ook een TLS-handshake |
-| `tls_name` | tcp met TLS, redis, mqtt | de naam op het certificaat als het doel een IP is |
-| `starttls` | tcp met TLS | eerst STARTTLS: `smtp`, `imap` of `pop3` |
-| `portainer_id` | container | de Portainer-tegel |
-| `env` | container | de omgeving in Portainer |
-| `container` | container | de naam van de container |
-| `path` | api | het pad bij de API van de tegel |
+| `type` | all | `http`, `tcp`, `ping`, `dns`, `push`, `container`, `api`, `redis`, `postgres`, `mysql`, `mqtt`, `minecraft`, `websocket`, `mongodb`, `rabbitmq`, `sqlserver`, `kafka`, `steam` or `snmp` |
+| `target` | all | the target; empty = from the tile's URL |
+| `interval` | all | seconds between two checks (15 to 86400, 60 by default) |
+| `down_after` | all | down after this many failed checks in a row (1 to 10) |
+| `retry_interval` | all | when in doubt, check again faster, after this many seconds |
+| `remind_hours` | all | while down: a reminder every this many hours (0 = never) |
+| `slow_ms` | http, tcp, ping, dns, redis, postgres, mysql, mqtt, minecraft, websocket, mongodb, rabbitmq, sqlserver, kafka, steam, snmp | the *slow* label above this many ms |
+| `ping_count` | ping | packets per ping (1 to 10, 3 by default) |
+| `loss_pct` | ping | the *loss* label from this many % (50 by default) |
+| `ping_size` | ping | bytes of data per packet, like `ping -s` (1 to 65500, 56 by default): larger to spot an MTU problem |
+| `notify` | all | `push` (here and phone), `ntfy` (old: now the same as `push`), `centrum` (only here) or `uit` (off) |
+| `webhook` | all | an address that receives every alert as JSON (not in an export) |
+| `invert` | http, tcp, ping, dns, redis, postgres, mysql, mqtt, minecraft, websocket, mongodb, rabbitmq, sqlserver, kafka, steam, snmp | `true` = healthy when the check fails |
+| `cert_notify` | http, tcp with TLS, redis, mqtt, websocket | `false` = no alert when the certificate is about to expire |
+| `cert_days` | http, tcp with TLS, redis, mqtt, websocket | an alert and *Attention* from this many days before it expires (4–90, 14 by default) |
+| `paused` | all | `true` = paused |
+| `direct` | http, tcp, ping | `false` = check via the name (DNS and NPM), not directly |
+| `insecure` | http, tcp with TLS, redis, mqtt, websocket | ignore certificate errors |
+| `keyword` | http | a word that must be on the page |
+| `keyword_absent` | http | `true` = the word must not be there |
+| `keyword_case` | http | `true` = case matters for the word (not by default; as in Kuma) |
+| `json_path` | http, api | a JSON field, e.g. `status.health` or `$.items[0].name` |
+| `json_value` | http, api | the value that field must have |
+| `accept` | http | good status codes, e.g. `200-299,401` |
+| `follow_redirects` | http | follow redirects |
+| `cache_bust` | http | `true`: a random `?_cb=` after the address, so a cache (Cloudflare, a proxy) does not serve an old page |
+| `same_host` | http | old, no longer needed: a redirect to another host is always down |
+| `redirect_ok` | http | `true` = a redirect to another host is healthy |
+| `timeout` | all | seconds before the check gives up (1 to 60) |
+| `method` | http | `GET` (default), `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS` |
+| `body` | http | what is sent with POST, PUT, PATCH or DELETE |
+| `body_type` | http | `json`, `form` or `text` |
+| `headers` | http | extra headers, without passwords |
+| `header_name` | http | a header that must be in the response |
+| `header_value` | http | what that header must contain |
+| `dns_server` | dns | the IP of the DNS server (e.g. AdGuard) |
+| `dns_port` | dns | the port of that server (53 by default) |
+| `community` | snmp | the community (v2c), `public` by default; not included in an export |
+| `oid` | snmp | your own OID, e.g. `1.3.6.1.2.1.1.1.0`; sysUpTime by default |
+| `snmp_version` | snmp | `1` for SNMP v1 (old printers and UPSes); v2c by default |
+| `record` | dns | `A`, `AAAA`, `CNAME`, `MX`, `TXT`, `NS`, `SRV`, `CAA`, `PTR` or `SOA` |
+| `expect` | dns, snmp | the expected answer, e.g. an IP for A; for snmp a piece of text that must be in the value |
+| `tls` | tcp, redis, mqtt | also a TLS handshake |
+| `tls_name` | tcp with TLS, redis, mqtt | the name on the certificate if the target is an IP |
+| `starttls` | tcp with TLS | STARTTLS first: `smtp`, `imap` or `pop3` |
+| `portainer_id` | container | the Portainer tile |
+| `env` | container | the environment in Portainer |
+| `container` | container | the name of the container |
+| `path` | api | the path on the tile's API |
 
 ---
 
-## Problemen
+## Problems
 
-- **Alle tegels down tegelijk**: de container bereikt zijn DNS of het netwerk niet. Eén melding in plaats van honderd,
-  en bovenaan **!**. Kijk de DNS-server van de container na.
-- **"Doorverwezen naar ... (loginpagina?)"**: Authentik staat voor de app. Zie HTTP hierboven.
-- **"ConnectError"**: de container bereikt het doel niet, meestal de firewall tussen de VLAN's. **net → firewall** geeft
-  de regel voor OPNsense.
-- **"Certificaat niet vertrouwd"** bij TCP met TLS op een IP: vul de naam op het certificaat in.
-- **Een tegel staat grijs**: de check geeft geen resultaat meer (de worker loopt niet). Kijk in **!**.
+- **All tiles down at once**: the container cannot reach its DNS or the network. One alert instead of a hundred,
+  and **!** at the top. Check the container's DNS server.
+- **"Redirected to ... (login page?)"**: Authentik sits in front of the app. See HTTP above.
+- **"ConnectError"**: the container cannot reach the target, usually the firewall between the VLANs. **Network →
+  firewall** gives the rule for OPNsense.
+- **"Certificate not trusted"** for TCP with TLS on an IP: fill in the name on the certificate.
+- **A tile is grey**: the check no longer gives a result (the worker is not running). Look under **!**.

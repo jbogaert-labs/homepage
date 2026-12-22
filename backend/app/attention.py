@@ -1232,7 +1232,7 @@ async def node_schijf(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
 
 
 async def cloud_quota(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
-    """Plugin Cloud-apps (Jonas, 2026-12-07): een veld van een cloud-API boven zijn drempel (bijna op, veel bounces of
+    """Plugin Cloud-apps (2026-12-07): een veld van een cloud-API boven zijn drempel (bijna op, veel bounces of
     bedreigingen). Alleen rood: oranje staat al op het kaartje Cloud."""
     from . import plugins
     from .routers import widgets

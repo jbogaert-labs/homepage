@@ -46,7 +46,7 @@ def test_latest_nr_gelijk():
 
 
 def test_elk_item_ook_in_het_engels():
-    """Testronde 20/12 (Jonas: de app perfect tweetalig): changelog.en.js heeft voor elk nr de Engelse tekst."""
+    """Testronde 20/12 (de app perfect tweetalig): changelog.en.js heeft voor elk nr de Engelse tekst."""
     en = (SRC.parent / "changelog.en.js").read_text(encoding="utf-8")
     nrs_en = {int(n) for n in re.findall(r"^  (\d+): \{$", en, re.M)}
     assert nrs_en == {nr for nr, _, _ in _entries()}

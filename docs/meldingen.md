@@ -1,174 +1,174 @@
-# Meldingen
+# Notifications
 
-Het dashboard meldt dingen langs drie wegen. Je kan ze los of samen gebruiken.
+The dashboard reports things in three ways. You can use them separately or together.
 
-| | Waar | Wanneer | Instellen |
+| | Where | When | Setup |
 |---|---|---|---|
-| 🔔 | **Meldingencentrum**, de bel in de titelbalk | alles, altijd | niets: staat altijd aan |
-| 📱 | **Web push** op je gsm of browser | meteen, vanaf het niveau dat je per toestel kiest | Instellingen → Meldingen op je gsm |
-| ✉ | **ntfy** (de centrale ntfy van het homelab, plugin) | alleen de eigen meldingen van LabBeacon, als problemen met een ID | Instellingen → Meldingen (ntfy) |
+| 🔔 | **Notification centre**, the bell in the title bar | everything, always | nothing: always on |
+| 📱 | **Web push** on your phone or browser | right away, from the level you choose per device | Settings → Notifications on your phone |
+| ✉ | **ntfy** (your own ntfy server or ntfy.sh, plugin) | only LabBeacon's own alerts, as problems with an ID | Settings → Notifications (ntfy) |
 
-Wat er **nu** mis is, staat niet in de meldingen maar onder **! Aandacht**. De meldingen zijn wat er gebeurde. De
-**tijdlijn** is het archief.
+What is wrong **now** is not in the notifications but under **! Attention**. The notifications are what happened.
+The **timeline** is the archive.
 
 ---
 
-## Het meldingencentrum
+## The notification centre
 
-- Dezelfde storing of dezelfde melding staat er één keer, met ×3 als ze drie keer kwam.
-- Een klik opent wat erbij hoort: de tegel, Webhooks, Tegels opruimen, ... Daarmee staat de hele groep op gelezen.
-- *wis gelezen* wist niet wat nog naar je gsm moet. Zo kan iemand met een gestolen sessie "Login vanaf nieuw IP" niet
-  wissen voor jij het ziet.
+- The same outage or the same alert is listed once, with ×3 if it came three times.
+- A click opens what belongs to it: the tile, Webhooks, Clean up tiles, ... That marks the whole group as read.
+- *clear read* does not clear what still has to go to your phone. That way someone with a stolen session cannot clear
+  "Login from new IP" before you see it.
 
 ---
 
 ## Per check
 
-Bij elke check (**✎ bewerken → Monitoring**) kies je hoe hij meldt, zoals bij Uptime Kuma per monitor:
+For every check (**✎ edit → Monitoring**) you choose how it reports, like per monitor in Uptime Kuma:
 
-- **Melden**: hier en op je gsm, ook meteen via ntfy, alleen hier (🔔), of niet (alleen de tijdlijn).
-- **Webhook**: een eigen adres dat elke melding over de tegel als JSON krijgt (Discord, Slack, Home Assistant, n8n),
-  met een knop **test**. Meer in [Checks](checks.md#wanneer-down-en-wat-meldt-het).
+- **Alert**: here and on your phone, only here (🔔), or no (only the timeline).
+- **Webhook**: your own address that receives every alert about the tile as JSON (Discord, Slack, Home Assistant,
+  n8n), with a **test** button. More in [Checks](checks.md#when-is-it-down-and-what-does-it-report).
 
 ---
 
-## Web push (gsm of browser)
+## Web push (phone or browser)
 
-Zonder Telegram, mail of een dienst van buiten: het dashboard versleutelt zelf (Web Push met VAPID).
+Without Telegram, mail or an outside service: the dashboard encrypts the messages itself (Web Push with VAPID).
 
-1. Open het dashboard op je gsm (als app geïnstalleerd: Delen → Zet op beginscherm).
-2. **Instellingen → Meldingen op je gsm → Dit toestel meldingen laten krijgen**.
-3. Kies per toestel vanaf welk niveau: alleen storingen (*err*), ook waarschuwingen (*warn*), of alles (*info*).
+1. Open the dashboard on your phone (installed as an app: Share → Add to Home Screen).
+2. **Settings → Notifications on your phone → Let this device receive notifications**.
+3. Choose per device from which level: only outages (*err*), also warnings (*warn*), or everything (*info*).
 
-De **nachtrust** uit de ntfy-instellingen geldt ook hier: dan komt alleen rood (en het herstel ervan) en het
-weekrapport. De rest blijft in het meldingencentrum.
+The **quiet hours** from the ntfy settings apply here too: then only red (and its recovery) and the weekly report
+come through. The rest stays in the notification centre.
 
-Wat altijd komt, ongeacht het niveau:
+What always comes, whatever the level:
 
-- **Aanmeldingen en beveiliging** (bv. een login vanaf een nieuw IP, iets dat meldingen stillegt), vanaf *warn*.
-- **Het weekrapport**.
-- **Herstel** ("NAS weer bereikbaar") komt op een toestel dat ook de storing kreeg. Op de gsm vervangt het nieuwste
-  bericht over dezelfde storing het vorige.
+- **Sign-ins and security** (e.g. a login from a new IP, something that silences alerts), from *warn*.
+- **The weekly report**.
+- **Recovery** ("NAS reachable again") comes to a device that also got the outage. On a phone the newest message
+  about the same outage replaces the previous one.
 
 ---
 
 ## ntfy
 
-Plugin **Meldingen (ntfy)** (aan/uit onder Instellingen → Huisstijl). Sinds 8/12/2026 draait ntfy centraal via
-ClusterForge (cluster Mailrelay, VIP `192.168.40.11`, topic `homepage`); de oude server `192.168.40.172:8093`
-(topic `alerts`) wordt uitgefaseerd en het venster waarschuwt als die nog ingesteld staat.
+Plugin **Notifications (ntfy)** (on/off under Settings → Branding). You fill in your own ntfy server or ntfy.sh in
+the window; with ClusterForge, ClusterForge sets server, topic and token itself.
 
-**Via ClusterForge (normaal).** ClusterForge zet in de omgeving van `cf-homepage-api` en `cf-homepage-worker`:
+**Via ClusterForge.** ClusterForge sets these in the environment of `cf-homepage-api` and `cf-homepage-worker`:
 
-| Variabele | Standaard | |
+| Variable | Default | |
 |---|---|---|
-| `NTFY_URL` | `http://192.168.40.11` | het interne VIP-adres, zodat melden werkt als NPM of Cloudflare plat ligt |
-| `NTFY_TOKEN` | leeg | het token van gebruiker `app-homepage` (alleen schrijven op `homepage` en `homepage-*`); leeg = melden uit |
+| `NTFY_URL` | empty | the address of your ntfy server; preferably an internal address, so alerts still work when the proxy is down |
+| `NTFY_TOKEN` | empty | the token of user `app-homepage` (write-only on `homepage` and `homepage-*`); empty = alerts off |
 | `NTFY_TOPIC` | `homepage` | |
 
-Staat `NTFY_TOKEN` er, dan gaan die voor op wat in het venster staat; server, topic en token zijn daar dan niet te
-wijzigen, en het token komt nooit in de database, de browser of de logs. Uitzetten kan wel in het venster.
+When `NTFY_TOKEN` is set, these take precedence over the window; server, topic and token cannot be changed there,
+and the token never ends up in the database, the browser or the logs. Turning alerts off in the window still works.
 
-### Centraal meldingsysteem (8/12/2026)
+### What goes to ntfy and what does not
 
-Eén meldingsysteem voor heel het homelab, met ntfy als transport en één topic per applicatie. Afspraken:
+One notification system for all your apps, with ntfy as transport and one topic per application. The rules:
 
-1. **Niets dubbel.** ClusterForge meldt alle infra: een dienst up/down, schijf, back-ups, certificaten van diensten,
-   updates, DB-replica's, en stuurt dat naar het kanaal van de betreffende app. LabBeacon stuurt daarom **geen**
-   meldingen meer over tegels die plat liggen of traag zijn (ook niet voor "kritieke" tegels) en niets over haar eigen
-   gezondheid (schijf, PostgreSQL, worker). Die blijven wel in het meldingencentrum en via web push.
-2. **Problemen, geen berichtenstroom.** Elke melding heeft een vaste **probleem-ID** (bv. `wan:poort:8080`,
-   `certdomein:example.com:123`, `sleutels:quotum:abuseipdb`). Die gaat als `sequence_id` mee (de ntfy-app werkt dan
-   hetzelfde bericht bij) en staat onderaan als *Probleem-ID: ...*. Een bericht **Opgelost: ...** met dezelfde ID
-   sluit het. Komt een open probleem terug, dan wordt dat gebundeld: niets nieuws, tenzij het erger wordt; na 24 uur
-   één herinnering "(nog open)" met hoe vaak het gezien werd.
-3. **Prioriteitentabel** (voor alle apps): 5 = dienst plat/dataverlies, 4 = degraded/back-up mislukt, 3 =
-   waarschuwing, 2 = info, 1 = gelukt/ruis. LabBeacon gebruikt geen 5: rood = 4, oranje = 3, info en Opgelost = 2,
-   de rustige dag = 1.
+1. **Nothing twice.** Tiles that are down or slow (also "critical" tiles) and LabBeacon's own health (disk,
+   PostgreSQL, worker) do **not** go to ntfy: they are in the notification centre and come via web push. With
+   ClusterForge, ClusterForge reports the infrastructure (services up/down, disks, backups, updates) to the channel of
+   each app.
+2. **Problems, not a stream of messages.** Every alert has a fixed **problem ID** (e.g. `wan:poort:8080`,
+   `certdomein:example.com:123`, `sleutels:quotum:abuseipdb`). It is sent as `sequence_id` (the ntfy app then updates
+   the same message) and shown at the bottom as *Problem ID: ...*. A message **Resolved: ...** with the same ID closes
+   it. If an open problem comes back it is bundled: nothing new unless it gets worse; after 24 hours one reminder
+   "(still open)" with how often it was seen.
+3. **Priorities**: 5 = service down/data loss, 4 = degraded/backup failed, 3 = warning, 2 = info, 1 = success/noise.
+   LabBeacon does not use 5: red = 4, orange = 3, info and Resolved = 2, the quiet day = 1.
 
-Wat LabBeacon wel naar ntfy stuurt:
+What LabBeacon does send to ntfy:
 
-| Bron | Probleem-ID | Prio | Opgelost als |
+| Source | Problem ID | Prio | Resolved when |
 |---|---|---|---|
-| Blootstelling WAN: nieuwe open poort / CVE | `wan:poort:<poort>`, `wan:cve:<CVE>` | 3 | Shodan hem niet meer ziet |
-| Dreigingsfeeds: je IP op een lijst | `dreiging:<feed>` | 4 | je IP van de lijst is |
-| Certificaten: onbekende uitgever | `certdomein:<domein>:<crt.sh-id>` | 4 | de uitgever bij de bekende staat of het certificaat verlopen is |
-| API-sleutels: sleutel geweigerd | `sleutels:geweigerd:<dienst>` | 4 | de sleutel weer werkt |
-| API-sleutels: quotum ≥ 80 % | `sleutels:quotum:<dienst>` | 3 | het quotum weer vrij is (nieuwe dag of maand) |
-| Tokens in API-beheer: verloopt / verlopen | `token:<api>:<token>` | 3 / 4 | er een nieuw token is |
-| CVE-radar: nieuw actief misbruikt lek | `cveradar:<CVE>` | 3 | (een gebeurtenis, geen Opgelost) |
-| Netwerk › publiek: naam open van buitenaf | `pub:<naam>` | 4 | de naam dicht is |
-| Aanmeldingen, iets stilgelegd (met vink) | `auth:<hash van de titel>` | 3 | (een gebeurtenis) |
+| WAN exposure: new open port / CVE | `wan:poort:<port>`, `wan:cve:<CVE>` | 3 | Shodan no longer sees it |
+| Threat feeds: your IP on a list | `dreiging:<feed>` | 4 | your IP is off the list |
+| Certificates: unknown issuer | `certdomein:<domain>:<crt.sh id>` | 4 | the issuer is among the known ones or the certificate has expired |
+| API keys: key refused | `sleutels:geweigerd:<service>` | 4 | the key works again |
+| API keys: quota ≥ 80 % | `sleutels:quotum:<service>` | 3 | the quota is free again (new day or month) |
+| Tokens in API management: expiring / expired | `token:<api>:<token>` | 3 / 4 | there is a new token |
+| CVE radar: new actively exploited vulnerability | `cveradar:<CVE>` | 3 | (an event, no Resolved) |
+| Network › public: name open from outside | `pub:<name>` | 4 | the name is closed |
+| Sign-ins, something shut down (with tick box) | `auth:<hash of the title>` | 3 | (an event) |
 
-Instellen:
+Setup:
 
-1. **Instellingen → Meldingen (ntfy)**: zonder ClusterForge vul je hier server, topic en token zelf in. Het token wordt
-   versleuteld bewaard en komt nooit terug naar de browser. **Testmelding sturen** toont meteen of het aankomt.
-2. **Naar ntfy (prioriteit)**: vanaf 3 (standaard), vanaf 2 (ook info), of alleen 4. Het Opgelost komt altijd als het
-   probleem zelf verstuurd werd.
-3. **Nachtrust** (bv. 23:00 tot 7:00, Brusselse tijd): dan komt alleen prioriteit 4 meteen; de rest komt na de nacht.
-4. **Dagoverzicht**: standaard **uit**. Open problemen staan al in ntfy tot hun Opgelost komt, dus een dagelijkse
-   samenvatting voegt weinig toe. Zet je het aan, dan komt op het gekozen uur één bericht (prioriteit 2) met alleen de
-   eigen problemen van de voorbije dag ("IP op lijst 14:02, opgelost 14:20").
+1. **Settings → Notifications (ntfy)**: without ClusterForge you fill in server, topic and token here. The token is
+   stored encrypted and never goes back to the browser. **Send test alert** shows right away whether it arrives.
+2. **To ntfy (priority)**: from 3 (default), from 2 (also info), or only 4. The Resolved always comes if the problem
+   itself was sent.
+3. **Quiet hours** (e.g. 23:00 to 7:00, local time): then only priority 4 comes right away; the rest comes after the
+   night.
+4. **Daily summary**: **off** by default. Open problems are already in ntfy until their Resolved comes, so a daily
+   summary adds little. Turn it on and one message (priority 2) comes at the chosen hour with only the dashboard's
+   own problems of the past day ("IP on list 14:02, resolved 14:20").
 
-Verder:
+Further:
 
-- Het venster toont de **open problemen** (gemeld via ntfy, nog zonder Opgelost).
-- Elke melding heeft een **link** naar het dashboard (de melding zelf of het meldingencentrum): je eigen link, of het
-  adres waarop je het dashboard opende toen je Bewaren of Testmelding sturen koos. Titels beginnen met "Homepage:".
-- ntfy plat of geen token: LabBeacon werkt gewoon verder. De worker wacht hoogstens 5 seconden en probeert later
-  opnieuw (30 s, 2 min, 10 min, 30 min); niets gaat verloren. Een melding die 12 uur niet weg raakte, komt niet meer
-  apart (een Opgelost wel).
-- Een oudere ntfy die `sequence_id` niet kent: LabBeacon stuurt dan zonder; de ID staat nog in de tekst.
-- "Kritiek" op een tegel en *Melden: ook meteen via ntfy* bestaan nog (ClusterForge-beheer, Kuma-import), maar sturen
-  niets meer naar ntfy: up/down is van ClusterForge.
-- Firewall: elk privé-VLAN mag al naar `192.168.40.11` TCP 80 (ClusterForge declareert *uitgaand TCP 80 naar
-  192.168.40.11 (ntfy)*). Abonneer je in de ntfy-app op topic `homepage` (server `https://ntfy.example.com`).
-
----
-
-## Minder meldingen
-
-Per tegel, bij **bewerken → check → Melden**:
-
-- *hier en op je gsm* (standaard);
-- *alleen hier (🔔)*: wel in het meldingencentrum, niet als push;
-- *niet (alleen de tijdlijn)*: geen melding, wel op de tijdlijn.
-
-Daarnaast:
-
-- **Onderhoud** op een tegel of een groep zet de meldingen ervan uit, en ook die van alles wat ervan afhangt. Van een
-  node in ClusterForge neemt het dashboard het onderhoud over (zie [ClusterForge](clusterforge.md)).
-- **Gepland onderhoud** (Beheer → Gepland onderhoud): vensters vooraf, op gekozen weekdagen (bv. zondag
-  03:00-04:00 voor updates).
-- **Afhankelijkheden**: hangt een CT of VM af van zijn node (op de tegel ingesteld), dan krijg je bij een node die
-  down is één melding over de node, en niet nog eens één per CT of VM erop.
-- **Zolang down, herinneren** (per tegel): standaard geen herinnering. Je kan om de zoveel uur een herinnering vragen
-  zolang de storing duurt.
-
-Onderhoud aanzetten, een check pauzeren, een cronjob dempen of een webhook uitzetten vraagt een recente 2FA. Je krijgt
-er zelf een melding van, ook op je gsm: dat is het eerste wat iemand met een gestolen sessie zou doen.
+- The window shows the **open problems** (sent via ntfy, no Resolved yet).
+- Every alert has a **link** to the dashboard (the alert itself or the notification centre): your own link, or the
+  address on which you opened the dashboard when you chose Save or Send test alert. Titles start with "LabBeacon:".
+- ntfy down or no token: LabBeacon keeps working. The worker waits at most 5 seconds and tries again later (30 s,
+  2 min, 10 min, 30 min); nothing is lost. An alert that could not be delivered for 12 hours is no longer sent on its
+  own (a Resolved still is).
+- An older ntfy that does not know `sequence_id`: LabBeacon then sends without it; the ID is still in the text.
+- "Critical" on a tile and *Alert: also right away via ntfy* still exist (ClusterForge management, Kuma import), but
+  no longer send anything to ntfy: up/down goes via web push.
+- Firewall: LabBeacon must be able to reach your ntfy server. Subscribe to the topic in the ntfy app (`homepage` by
+  default).
 
 ---
 
-## Waar komt wat terecht
+## Fewer notifications
 
-| Wat | 🔔 | 📱 | ✉ ntfy |
+Per tile, under **edit → check → Alert**:
+
+- *here and on your phone* (default);
+- *only here (🔔)*: in the notification centre, not as a push;
+- *no (only the timeline)*: no alert, but on the timeline.
+
+Also:
+
+- **Maintenance** on a tile or a group switches its alerts off, and also those of everything that depends on it. The
+  dashboard takes over maintenance of a node from ClusterForge.
+- **Planned maintenance** (Manage → Planned maintenance): windows in advance, on chosen weekdays (e.g. Sunday
+  03:00-04:00 for updates).
+- **Dependencies**: if a CT or VM depends on its node (set on the tile), a node that is down gives one alert about
+  the node, not one more per CT or VM on it.
+- **Remind while down** (per tile): no reminder by default. You can ask for a reminder every so many hours while the
+  outage lasts.
+
+Turning on maintenance, pausing a check, muting a cron job or switching off a webhook needs a recent 2FA. You get an
+alert about it yourself, also on your phone: it is the first thing someone with a stolen session would do.
+
+---
+
+## What goes where
+
+| What | 🔔 | 📱 | ✉ ntfy |
 |---|---|---|---|
-| Tegel down of weer bereikbaar | ja (behalve *niet*) | volgens het niveau van het toestel (niet bij *alleen hier*) | in de samenvatting; meteen als de dienst kritiek is |
-| Login vanaf nieuw IP, iets stilgelegd | ja | ja, altijd | meteen (als *beveiliging* aan staat) |
-| Eerste login via een Authentik-groep | ja | ja, altijd | meteen (als *beveiliging* aan staat) |
-| Webhooks (Proxmox, PBS, Home Assistant, ...) | ja | volgens het niveau | in de samenvatting |
-| Logregels (meldingsregels) | ja | volgens het niveau | in de samenvatting |
-| Weekrapport | ja | ja, altijd | nee |
+| Tile down or reachable again | yes (except *no*) | by the level of the device (not with *only here*) | no |
+| Login from a new IP, something shut down | yes | yes, always | with the tick box *also sign-ins and something that was shut down* |
+| First login via an Authentik group | yes | yes, always | with the tick box *also sign-ins and something that was shut down* |
+| Webhooks (Proxmox, PBS, Home Assistant, ...) | yes | by the level | no |
+| Log lines (alert rules) | yes | by the level | no |
+| Weekly report | yes | yes, always | no |
+| Security, API keys and tokens (table above) | yes | by the level | yes, as a problem with an ID |
 
 ---
 
-## Problemen
+## Problems
 
-- **Geen push op de gsm**: Instellingen → Meldingen op je gsm toont per toestel de laatste fout, en *test* stuurt een
-  proefbericht. Kent de pushdienst het toestel niet meer (afgemeld, app verwijderd), zet het dan opnieuw aan op dat
-  toestel.
-- **ntfy stuurt niets**: *Testbericht* in het venster toont de fout. "ConnectError": de container bereikt de
-  ntfy-server niet (OPNsense).
-- **Te veel meldingen van één tegel**: zet die tegel op *alleen hier*, of geef hem een afhankelijkheid naar zijn node.
+- **No push on the phone**: Settings → Notifications on your phone shows the last error per device, and *test* sends
+  a test message. If the push service no longer knows the device (unsubscribed, app removed), turn it on again on
+  that device.
+- **ntfy sends nothing**: *Send test alert* in the window shows the error. "ConnectError": the container cannot reach
+  the ntfy server (firewall).
+- **Too many alerts from one tile**: set that tile to *only here*, or give it a dependency on its node.

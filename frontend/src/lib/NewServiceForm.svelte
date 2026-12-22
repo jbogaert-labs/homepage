@@ -153,7 +153,7 @@
       <p class="hint small full">{t('nsf.geen_domein')}</p>
     {/if}
     <div class="full backend">
-      <label>{t('nsf.ip')}<input id="ns-ip" bind:value={f.ip} placeholder="192.168.40.27" inputmode="decimal" autocomplete="off" /></label>
+      <label>{t('nsf.ip')}<input id="ns-ip" bind:value={f.ip} placeholder="192.168.1.27" inputmode="decimal" autocomplete="off" /></label>
       <label>{t('nsf.poort')}<input id="ns-port" bind:value={f.port} placeholder="8096" inputmode="numeric" autocomplete="off" /></label>
       <label>Protocol<select id="ns-scheme" bind:value={f.scheme}><option value="http">http</option><option value="https">https</option></select></label>
     </div>

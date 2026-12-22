@@ -212,8 +212,8 @@ async def _api_tile(authed, auth: dict, secrets: dict) -> tuple[int, int]:
 
 
 async def test_api_check_with_basic_auth(authed):
-    tile, _ = await _api_tile(authed, {"type": "basic"}, {"username": "jonas", "password": PASSWORD})
-    fake = FakeApi({"authorization": "Basic " + base64.b64encode(f"jonas:{PASSWORD}".encode()).decode()})
+    tile, _ = await _api_tile(authed, {"type": "basic"}, {"username": "alex", "password": PASSWORD})
+    fake = FakeApi({"authorization": "Basic " + base64.b64encode(f"alex:{PASSWORD}".encode()).decode()})
     http = HttpClients(httpx.MockTransport(fake))
     agen, db = await _db()
     svc = await db.get(Service, tile)
@@ -226,7 +226,7 @@ async def test_api_check_with_basic_auth(authed):
     for path, code in (("/fout401", 401), ("/fout500", 500)):
         out = await ic.check_api(db, svc, {"type": "api", "path": path}, http)
         assert not out.ok and out.status_code == code and f"HTTP {code}" in out.error
-        assert PASSWORD not in out.error and base64.b64encode(f"jonas:{PASSWORD}".encode()).decode() not in out.error
+        assert PASSWORD not in out.error and base64.b64encode(f"alex:{PASSWORD}".encode()).decode() not in out.error
     await db.close()
 
 

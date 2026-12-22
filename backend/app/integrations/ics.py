@@ -6,7 +6,7 @@ COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH), uitzonderingen (EXDATE), verplaatste 
 geannuleerde afspraken (STATUS:CANCELLED) worden meegenomen; tijdzones via TZID.
 
 config: {"url": "https://agenda.example.com/ics", "days": 14, "refresh": 15, "tz": "Europe/Brussels", "insecure": false,
-         "name": "Jonas", "feeds": "Sonarr = https://sonarr.example.com/feed/calendar/Sonarr.ics?apikey=..."}
+         "name": "Alex", "feeds": "Sonarr = https://sonarr.example.com/feed/calendar/Sonarr.ics?apikey=..."}
 secrets (optioneel): {"token": "..."} als Bearer, of {"username": "...", "password": "..."} als basic auth.
 Een sleutel in de url zelf (?token=...) blijft gewoon staan.
 

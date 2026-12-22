@@ -172,7 +172,7 @@ async def chosen_tags(db: AsyncSession) -> dict[str, list[str]]:
 
 
 async def tag_filter(db: AsyncSession, user) -> set[str] | None:
-    """Plugin Tegels per groep (Jonas, 2026-12-07): de tags die deze kijker ziet (kleine letters), of None = geen
+    """Plugin Tegels per groep (2026-12-07): de tags die deze kijker ziet (kleine letters), of None = geen
     beperking (een beheerder, de plugin uit, of geen tags gekozen). Een kijker komt van een Authentik-groep (⚿ →
     authentik: groep → account), dus zo ziet elke groep zijn eigen tegels."""
     if not is_viewer(user):

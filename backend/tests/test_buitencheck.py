@@ -25,7 +25,7 @@ from .test_capacity import _db
 from .test_integrations import _group
 
 NAME = "homepage-buitencheck-ab12cd34"
-WORKER = f"https://{NAME}.jonas.workers.dev"
+WORKER = f"https://{NAME}.alex.workers.dev"
 SECRET_A = "A" * 43
 SECRET_B = "B" * 43
 T0 = datetime(2026, 10, 12, 9, 0, tzinfo=timezone.utc)
@@ -73,7 +73,7 @@ class World:
         self.hosts.append(req.url.host)
         if self.hook:
             await self.hook(req)
-        if req.url.host.endswith(".jonas.workers.dev"):
+        if req.url.host.endswith(".alex.workers.dev"):
             assert req.method == "POST" and req.url.path == "/check"
             bearer = req.headers.get("authorization", "")
             body = json.loads(req.content)
@@ -98,7 +98,7 @@ class World:
         if p.endswith("/workers/scripts") and req.method == "GET":
             return httpx.Response(200, json={"success": True, "result": self.scripts})
         if p.endswith("/workers/subdomain"):
-            return httpx.Response(200, json={"success": True, "result": {"subdomain": "jonas"}})
+            return httpx.Response(200, json={"success": True, "result": {"subdomain": "alex"}})
         if re.search(r"/workers/scripts/[a-z0-9-]+$", p) and req.method == "PUT":
             self.uploads.append(req.content)
             if self.fail_upload:
@@ -864,7 +864,7 @@ async def test_geheim_wisselen_plakken(authed, world):
     # Nog niet geplakt: de rondes werken gewoon met A.
     await _rounds(world, 0, 2)
     assert [b for b, _ in world.checks] == [f"Bearer {SECRET_A}"] * 2
-    # Jonas plakte B in Cloudflare: 404 met A, opnieuw met B, en B is in gebruik.
+    # De beheerder plakte B in Cloudflare: 404 met A, opnieuw met B, en B is in gebruik.
     world.secret = SECRET_B
     await _rounds(world, 2, 1)
     assert [b for b, _ in world.checks[2:]] == [f"Bearer {SECRET_A}", f"Bearer {SECRET_B}"]
@@ -902,7 +902,7 @@ async def test_proef_zet_niets_en_toont_het_script(authed, world):
     plan = r.json()["plan"]
     assert world.cf and {q.method for q in world.cf} == {"GET"}
     assert [c["ok"] for c in plan["checks"]] == [True] * 6
-    assert plan["checks"][4] == {"what": "workers.dev-naam", "ok": True, "detail": "jonas.workers.dev"}
+    assert plan["checks"][4] == {"what": "workers.dev-naam", "ok": True, "detail": "alex.workers.dev"}
     assert plan["checks"][5]["detail"] == "7 tegels, elke ronde de 2 met het oudste resultaat"
     assert [s["machine"] for s in plan["steps"]][0] == "dashboard" and len(plan["steps"]) == 4
     up = plan["steps"][1]
@@ -910,7 +910,7 @@ async def test_proef_zet_niets_en_toont_het_script(authed, world):
     assert up["who"] == "API-token tok123" and up["via"] == "cloudflare-api"
     assert up["script"] == bc.SCRIPT and masking.mask(bc.SCRIPT) == bc.SCRIPT
     assert up["data"]["bindings"][0]["text"] == "(geheim, wordt niet getoond)"
-    assert plan["steps"][3]["call"].endswith(f"(https://{NAME}.jonas.workers.dev), aanzetten, één testcheck")
+    assert plan["steps"][3]["call"].endswith(f"(https://{NAME}.alex.workers.dev), aanzetten, één testcheck")
     text = json.dumps(plan)
     for secret in ("cf-workers", "cf-tunnel", SECRET_A, ACCOUNT):
         assert secret not in text
@@ -959,7 +959,7 @@ async def test_deploy(authed, world):
     assert json.loads(sub.content) == {"enabled": True, "previews_enabled": False}
     v = await _value(bc.CONFIG_KEY)
     assert (v["worker_url"], v["how"], v["enabled"], v["name"], v["api_id"]) == (
-        f"https://{name}.jonas.workers.dev", "api", True, name, aid)
+        f"https://{name}.alex.workers.dev", "api", True, name, aid)
     assert v["deployed"]["etag"] == "e2" and v["deployed"]["token_id"] == "tok123" and v["deployed"]["version"] == 1
     out = r.json()
     assert out["ok"] and out["test"]["ok"] and out["test"]["service"] == "t0" and out["workers_token_stored"]
@@ -980,7 +980,7 @@ async def test_deploy(authed, world):
     r = await authed.post("/api/buitencheck/deploy", json={})
     assert r.status_code == 200, r.text
     assert world.secret not in (secret, SECRET_A) and world.secret == bc._decrypt((await _value(bc.CONFIG_KEY))["token"])
-    assert (await _value(bc.CONFIG_KEY))["worker_url"] == f"https://{name}.jonas.workers.dev"
+    assert (await _value(bc.CONFIG_KEY))["worker_url"] == f"https://{name}.alex.workers.dev"
     n = [n for n in await _notes() if n.source == "auth"][-1]
     assert n.title == "Check van buitenaf: Worker-adres gewijzigd" and n.level == "warn"
     a = next(a for a in await _audits() if a.action == "buitencheck_url")
@@ -995,8 +995,8 @@ async def test_worker_url_en_domeinen(authed, world):
     r = await put({"worker_url": WORKER + "/"})
     assert r.status_code == 200, r.text
     assert (r.json()["worker_url"], r.json()["how"]) == (WORKER, "plakken")
-    for bad in ("https://check.example.com", "https://x.workers.dev", WORKER + "/check", f"http://{NAME}.jonas.workers.dev",
-                f"https://{NAME}.jonas.workers.dev.evil.be"):
+    for bad in ("https://check.example.com", "https://x.workers.dev", WORKER + "/check", f"http://{NAME}.alex.workers.dev",
+                f"https://{NAME}.alex.workers.dev.evil.be"):
         r = await put({"worker_url": bad})
         assert r.status_code == 422 and "workers.dev" in r.json()["detail"], bad
     r = await put({"suffixes": ["be"]})
@@ -1006,10 +1006,10 @@ async def test_worker_url_en_domeinen(authed, world):
     assert (await put({"suffixes": ["Example.com", "example.com"]})).json()["suffixes"] == ["example.com"]
     # Een ander adres (of uitzetten) legt de bewaking stil: 2FA, een regel in de auditlog en een melding.
     await _auth(hours=1)
-    r = await put({"worker_url": "https://homepage-buitencheck-ffff0000.jonas.workers.dev"})
+    r = await put({"worker_url": "https://homepage-buitencheck-ffff0000.alex.workers.dev"})
     assert r.status_code == 403 and r.json()["detail"] == "reauth_required"
     await _auth()
-    r = await put({"worker_url": "https://homepage-buitencheck-ffff0000.jonas.workers.dev"})
+    r = await put({"worker_url": "https://homepage-buitencheck-ffff0000.alex.workers.dev"})
     assert r.status_code == 200
     actions = [a.action for a in await _audits()]
     assert "buitencheck_url" in actions and "buitencheck_settings" in actions

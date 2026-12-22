@@ -1,6 +1,6 @@
 # Beveiliging (plugins)
 
-Security-integraties met gratis API's (Jonas, 8/12/2026). Elke integratie is een aparte plugin (aan/uit onder
+Security-integraties met gratis API's (8/12/2026). Elke integratie is een aparte plugin (aan/uit onder
 Instellingen → Huisstijl). Ze hebben dezelfde regels:
 
 - **Alleen lezen**: enkel GET-verzoeken, nooit iets wijzigen bij de dienst.

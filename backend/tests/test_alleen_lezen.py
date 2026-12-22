@@ -67,13 +67,13 @@ async def test_kijker_ziet_alleen_de_tegels(authed):
         assert (await c.get("/api/layout")).status_code == 401  # afgemeld
         assert (await authed.delete(f"/api/users/{users[0]['id']}")).status_code == 409  # de beheerder niet
         assert (await authed.delete(f"/api/users/{info['id']}")).status_code == 200
-        assert [u["username"] for u in (await authed.get("/api/users")).json()["users"]] == ["jonas"]
+        assert [u["username"] for u in (await authed.get("/api/users")).json()["users"]] == ["alex"]
     finally:
         await c.aclose()
 
 
 async def test_dubbele_naam_en_2fa_check(authed):
-    assert (await authed.post("/api/users", json={"username": "JONAS"})).status_code == 409
+    assert (await authed.post("/api/users", json={"username": "ALEX"})).status_code == 409
     assert (await authed.post("/api/users", json={"username": "a b"})).status_code == 422
     assert (await authed.post("/api/users", json={"username": "gast"})).status_code == 201
     # Een uitnodiging die nog open staat, telt niet als account zonder 2FA.
@@ -93,7 +93,7 @@ async def test_zonder_login_altijd_de_beheerder(authed):
     await authed.post("/api/users", json={"username": "gast"})
     agen, db = await _db()
     u = await zonderlogin.home_user(db)
-    assert u.username == "jonas"
+    assert u.username == "alex"
     await agen.aclose()
 
 

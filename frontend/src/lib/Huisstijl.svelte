@@ -9,7 +9,7 @@
   import { hexToRgb, rgbToHex, PALET } from './huisstijl.js'
   import { shrink } from './wall.js'
 
-  // Instellingen → Huisstijl (plugins, Jonas 2026-12-07): eigen logo, naam en accentkleur, met een live voorbeeld.
+  // Instellingen → Huisstijl (plugins, 2026-12-07): eigen logo, naam en accentkleur, met een live voorbeeld.
   // De achtergrond zelf staat in Weergave. Je eigen login en de knop van Authentik zijn geen plugin: die werken altijd.
   let { onclose } = $props()
 

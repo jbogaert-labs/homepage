@@ -69,7 +69,7 @@ async def test_ronde_meldt_en_toont(authed, monkeypatch):
         _api("cf", "cloudflare", "https://api.cloudflare.com/client/v4",
              {"token": "gebruiker", "workers_token": "account"}, {"account": "a" * 32}),
         _api("ha", "homeassistant", "http://192.168.40.70:8123", {"token": _jwt({"exp": int((NOW - timedelta(days=1)).timestamp())})}),
-        _api("gh", "projectstatus", "https://api.github.com", {"token": "ghp_x"}, {"owner": "jonas"}),
+        _api("gh", "projectstatus", "https://api.github.com", {"token": "ghp_x"}, {"owner": "alex"}),
         _api("npm", "npm", "https://npm", {"email": "a", "password": "b"}),
     ])
     await db.commit()

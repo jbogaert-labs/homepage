@@ -579,7 +579,7 @@ async def _keep_attrs(sftp: asyncssh.SFTPClient, path: str, old: asyncssh.SFTPAt
         return
     if old.uid is not None and old.gid is not None:
         # Alleen root mag een andere eigenaar zetten; lukt het niet, dan blijft het de gebruiker van de login, maar
-        # de groep mag elke eigenaar zetten naar een groep waar hij in zit (app:app 0660, bewerkt door jonas uit de
+        # de groep mag elke eigenaar zetten naar een groep waar hij in zit (app:app 0660, bewerkt door een gebruiker uit de
         # groep app: de dienst app kan zijn bestand nog lezen). Eerst de eigenaar: chown wist setuid en setgid, die
         # chmod daarna terugzet.
         try:

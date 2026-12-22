@@ -15,7 +15,7 @@ from .test_integrations import _group, _svc, fake  # noqa: F401  (fixture)
 async def _second_login(authed) -> AsyncClient:
     other = AsyncClient(transport=ASGITransport(app=app), base_url="http://test",
                         headers={**H, "User-Agent": "Firefox op gsm", "X-Country": "nl"})
-    r = await other.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+    r = await other.post("/api/auth/login", json={"username": "alex", "password": PASSWORD,
                                                   "code": pyotp.TOTP(authed.totp_secret).now()})
     assert r.status_code == 200, r.text
     return other
@@ -35,7 +35,7 @@ async def test_sessions_list_and_revoke(authed):
     assert (await other.get("/api/layout")).status_code == 401
     assert len((await authed.get("/api/auth/sessions")).json()) == 1
     audit = (await authed.get("/api/auth/audit")).json()["items"]
-    assert audit[0]["action"] == "session_revoked" and audit[0]["user"] == "jonas"
+    assert audit[0]["action"] == "session_revoked" and audit[0]["user"] == "alex"
     await other.aclose()
 
 
@@ -68,7 +68,7 @@ async def test_audit_paging_and_filter(authed):
 async def test_country_header_is_validated(authed):
     other = AsyncClient(transport=ASGITransport(app=app), base_url="http://test",
                         headers={**H, "X-Country": "<script>"})
-    await other.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+    await other.post("/api/auth/login", json={"username": "alex", "password": PASSWORD,
                                               "code": pyotp.TOTP(authed.totp_secret).now()})
     sessions = (await authed.get("/api/auth/sessions")).json()
     assert all(s["country"] is None for s in sessions)

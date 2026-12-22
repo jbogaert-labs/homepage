@@ -20,7 +20,7 @@ async def _log(*rows) -> None:
 
 async def test_audit_filter_ip_en_wie(authed):
     await authed.post("/api/users", json={"username": "lezer"})
-    await _log(("x_test", "10.9.8.7", "jonas"), ("x_test", "10.9.8.70", "lezer"), ("x_test", "192.168.5.5", "lezer"))
+    await _log(("x_test", "10.9.8.7", "alex"), ("x_test", "10.9.8.70", "lezer"), ("x_test", "192.168.5.5", "lezer"))
     r = (await authed.get("/api/auth/audit?action=x_test&ip=10.9.8.")).json()["items"]
     assert sorted(a["ip"] for a in r) == ["10.9.8.7", "10.9.8.70"]
     r = (await authed.get("/api/auth/audit?action=x_test&wie=LEZER")).json()["items"]
@@ -36,13 +36,13 @@ async def test_audit_filter_ip_en_wie(authed):
 # --- nr. 2: auditlog als CSV ---------------------------------------------------------------------------------------
 
 async def test_audit_csv(authed):
-    await _log(("x_csv", "10.1.1.1", "jonas"), ("x_csv", "10.2.2.2", "jonas"))
+    await _log(("x_csv", "10.1.1.1", "alex"), ("x_csv", "10.2.2.2", "alex"))
     r = await authed.get("/api/auth/audit.csv?action=x_csv&ip=10.1.")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
     assert 'filename="auditlog-' in r.headers["content-disposition"]
     lines = r.text.strip().split("\r\n")
     assert lines[0] == "tijd,wie,wat,ip,details,node"
-    assert len(lines) == 2 and ",jonas,x_csv,10.1.1.1," in lines[1]
+    assert len(lines) == 2 and ",alex,x_csv,10.1.1.1," in lines[1]
     # Het downloaden zelf staat in het log.
     items = (await authed.get("/api/auth/audit?action=export_auditlog")).json()["items"]
     assert items and items[0]["detail"]["regels"] == 1 and items[0]["detail"]["ip"] == "10.1."
@@ -75,7 +75,7 @@ async def test_cf_sync_stil(authed):
 # --- nr. 8: security ------------------------------------------------------------------------------------------------
 
 async def test_audit_csv_zonder_formules(authed):
-    await _log(("=HYPERLINK(\"http://x\")", "+31", "jonas"), ("@SUM(1)", "-1", None))
+    await _log(("=HYPERLINK(\"http://x\")", "+31", "alex"), ("@SUM(1)", "-1", None))
     text = (await authed.get("/api/auth/audit.csv?action=")).text
     for line in text.split("\r\n")[1:]:
         for cel in line.split(","):

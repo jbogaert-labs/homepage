@@ -3,7 +3,7 @@
 Van buitenaf = het verzoek kwam via Cloudflare (nginx zet X-Homepage-Via-Cf als NPM een CF-Connecting-IP doorgaf dat
 het van Cloudflare of een tunnel kreeg), met een vervalste header van Cloudflare, of vanaf een publiek IP. Thuis (LAN,
 VPN, Tailscale) en het eigen publieke IP (wie thuis via Cloudflare surft) tellen als thuis. Van buitenaf staan de
-gevaarlijke functies standaard uit; kijken kan altijd. Per functie kan Jonas ze aanzetten: één uur (ook onderweg, met
+gevaarlijke functies standaard uit; kijken kan altijd. Per functie kan de beheerder ze aanzetten: één uur (ook onderweg, met
 een verse 2FA-code) of altijd (alleen thuis).
 
 nginx overschrijft X-Homepage-Via-Cf, X-Homepage-Access en X-Homepage-Cf-Forged bij elk verzoek, en uvicorn luistert

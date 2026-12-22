@@ -1,4 +1,4 @@
-"""SSO-punten van Jonas (1/12, uit de SSO-migratie): de testknop gaat het client secret echt na, de redirect-URI is
+"""SSO-punten (1/12, uit de SSO-migratie): de testknop gaat het client secret echt na, de redirect-URI is
 https achter NPM, en elke node van het cluster kan het client secret lezen."""
 
 from datetime import datetime, timedelta, timezone

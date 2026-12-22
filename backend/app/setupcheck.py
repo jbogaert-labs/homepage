@@ -1,6 +1,6 @@
 """Instellingen-checklist (aandacht → instellingen): per functie of ze werkt, half ingesteld is of nog niet.
 
-Veel functies werken pas als Jonas iets invult: een token, een webhook, een MAC-adres. Per rij: state ok, half of
+Veel functies werken pas als de beheerder iets invult: een token, een webhook, een MAC-adres. Per rij: state ok, half of
 none, wat er ontbreekt (todo) en welk venster het oplost (fix). optional: "nog niet" is dan geen probleem.
 """
 
@@ -40,6 +40,13 @@ ACT_PRIVS = (
     ("een snapshot voor updates en snapshots verwijderen", ("VM.Snapshot", "VM.Snapshot.Rollback")),
 )
 RESTORE_PRIVS = ("VM.Allocate", "VM.Config.Disk", "VM.Config.Network", "VM.Config.Options", "Datastore.AllocateSpace")
+
+
+# Wat iedereen nodig heeft (testronde 22/12, G6): meldingen op je gsm, een kopie van secret.key, een back-up buiten
+# de container, en het slot en 2FA. Al de rest is optioneel: rood alleen voor deze, de rest "optioneel" met een knop
+# "heb ik niet" (AppState NIET_KEY).
+ESSENTIEEL = frozenset({"webpush", "secret", "offsite", "access", "2fa"})
+NIET_KEY = "setup_niet"
 
 
 def row(key: str, group: str, title: str, state: str, text: str, todo: list[str] | None = None,
@@ -600,6 +607,14 @@ def lan_row() -> dict:
                    "ingesteld.", [f"Werk het dashboard bij of voer {run} uit."])
     st = {k.strip(): v.strip() for k, _, v in (line.partition("=") for line in text.splitlines())}
     npm = st.get("npm") or "?"
+    from .proxy import parse_proxies
+    bad = parse_proxies(get_settings().npm_ip)[1]
+    if bad:
+        return row("lan", "beveiliging", title, "half", f"HOMEPAGE_NPM_IP bevat iets dat geen geldig adres of netwerk "
+                   f"is (of ruimer dan /16): {', '.join(bad)}. Dat deel wordt overgeslagen, dus een proxy op dat adres "
+                   "kan het adres van de bezoeker niet doorgeven.",
+                   [f"Verbeter HOMEPAGE_NPM_IP in {env}: adressen en netwerken gescheiden door komma's, bv. "
+                    f"192.168.1.5,192.168.1.6. Voer daarna {run} uit."])
     if st.get("lan") == "dicht":
         return row("lan", "beveiliging", title, "ok", f"nginx laat alleen NPM ({npm}) en de container zelf binnen; van "
                    "het LAN alleen push-monitors, webhooks en /api/healthz.")
@@ -705,7 +720,7 @@ async def nieuweservice_row(db: AsyncSession) -> dict:
     last = next(iter(ns.runs_of(await _state(db, ns.STATE_KEY))), None)
     if last and ns.effective(last)["status"] in ("gestopt", "onderbroken") and not last.get("undone_by"):
         todo.append("De laatste run stopte halverwege: Beheer → Nieuwe service → geschiedenis")
-    # Zoals "alleen proef" bij de nachtelijke updates: half tot Jonas het zelf aanzet.
+    # Zoals "alleen proef" bij de nachtelijke updates: half tot de beheerder het zelf aanzet.
     proef_only = [] if (await ns.real(db))["on"] else [
         "Echt uitvoeren staat uit: alleen de proef werkt. Klopt een proef op je echte systemen, zet dan 'echt "
         "uitvoeren' aan in Beheer → Nieuwe service (vraagt je 2FA-code)."]
@@ -807,9 +822,15 @@ async def run(db: AsyncSession, clients, results: dict[int, dict]) -> dict:
         *await safety(db, cfg),
         await exposure_row(db),
     ]
+    niet = set((await _state(db, NIET_KEY)).get("keys") or [])
+    for r in rows:
+        r["optional"] = r["optional"] or r["key"] not in ESSENTIEEL
+        # "Heb ik niet": alleen voor iets dat nog niet ingesteld is; zodra het werkt, telt het gewoon weer mee.
+        r["niet"] = r["optional"] and r["state"] == "none" and r["key"] in niet
     groups = [{"key": k, "title": tr(t), "rows": [r for r in rows if r["group"] == k]} for k, t in GROUPS]
     counts = {"ok": sum(1 for r in rows if r["state"] == "ok"),
               "half": sum(1 for r in rows if r["state"] == "half"),
               "none": sum(1 for r in rows if r["state"] == "none" and not r["optional"]),
-              "optional": sum(1 for r in rows if r["state"] == "none" and r["optional"])}
+              "optional": sum(1 for r in rows if r["state"] == "none" and r["optional"] and not r["niet"]),
+              "niet": sum(1 for r in rows if r["niet"])}
     return {"groups": groups, "counts": counts, "checked_at": datetime.now(timezone.utc).isoformat()}

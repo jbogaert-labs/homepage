@@ -1,9 +1,9 @@
-"""Zonder login: het dashboard zonder aanmelden en zonder 2FA-code gebruiken (Jonas, 2026-10-17: "haal er nu login en
+"""Zonder login: het dashboard zonder aanmelden en zonder 2FA-code gebruiken (2026-10-17: "haal er nu login en
 mfa van, ga alles achter Authentik steken later").
 
 De stand staat in AppState "aanmelden" (⚿ → van buitenaf): "uit" = altijd aanmelden met 2FA; "thuis" = thuis geen
 login en geen 2FA-code, van buitenaf wel: via Authentik als dat aan staat (het loginscherm stuurt je er meteen heen), met
-je eigen wachtwoord en 2FA als noodweg (Jonas, 2026-11-29: "Inloggen via Authentik standaard aan van buitenaf, met de
+je eigen wachtwoord en 2FA als noodweg (2026-11-29: "Inloggen via Authentik standaard aan van buitenaf, met de
 lokale login als noodweg"); "overal" = ook van buitenaf niet. Zonder login ben je de eerste
 gebruiker (die 2FA al ingesteld heeft). Er wordt geen sessie bewaard en er is geen cookie om te stelen: elk verzoek
 wordt opnieuw beoordeeld.

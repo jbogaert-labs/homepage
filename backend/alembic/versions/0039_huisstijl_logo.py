@@ -1,4 +1,4 @@
-"""huisstijl_logo: het logo van de plugin Huisstijl (Jonas, 2026-12-07)
+"""huisstijl_logo: het logo van de plugin Huisstijl (2026-12-07)
 
 Revision ID: 0039
 Revises: 0038

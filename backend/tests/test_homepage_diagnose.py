@@ -35,7 +35,7 @@ JOURNAL = f"""2026-10-17T12:00:00+0200 ct uvicorn[123]: Started homepage worker
 2026-10-17T12:00:02+0200 ct python[123]: setup-code {SETUP}
 2026-10-17T12:00:03+0200 ct python[123]: header Authorization: Bearer abcdefghijklmnopqrstuvwxyz
 2026-10-17T12:00:04+0200 ct python[123]: GET /api/push/AbCdEfGhIjKlMnOpQrSt?status=up 200
-2026-10-17T12:00:05+0200 ct python[123]: fout bij https://jonas:pw-in-url@example.com/x
+2026-10-17T12:00:05+0200 ct python[123]: fout bij https://alex:pw-in-url@example.com/x
 2026-10-17T12:00:06+0200 ct python[123]: login met password=hunter2hunter2 mislukt
 2026-10-17T12:00:07+0200 ct python[123]: PVEAPIToken=homepage@pve!dash=11111111-2222-3333-4444-555555555555
 2026-10-17T12:00:08+0200 ct python[123]: sleutel -----BEGIN OPENSSH PRIVATE KEY-----
@@ -135,7 +135,7 @@ def test_diagnose_zonder_geheimen(tmp_path):
     assert "Setup-code voor het eerste account: ***" in text
     # Wat van de geheimen overblijft: de namen en wat errond staat.
     assert "-----BEGIN PRIVATE KEY----- ***" in text and "-----END PRIVATE KEY----- en verder" in text
-    assert "PVEAPIToken=" in text and "/api/push/***" in text and "https://jonas:***@example.com" in text
+    assert "PVEAPIToken=" in text and "/api/push/***" in text and "https://alex:***@example.com" in text
     # PostgreSQL is er niet: dat staat erin, en de rest is er toch.
     assert "SHOW max_connections" in text and "(code " in text
 

@@ -5,7 +5,7 @@ from app.integrations.authentik import Authentik, device_owner, without_mfa
 
 USERS = [
     {"pk": 1, "username": "akadmin", "is_superuser": True, "is_active": True, "type": "internal"},
-    {"pk": 2, "username": "jonas", "is_superuser": True, "is_active": True, "type": "internal"},
+    {"pk": 2, "username": "alex", "is_superuser": True, "is_active": True, "type": "internal"},
     {"pk": 3, "username": "gast", "is_superuser": False, "is_active": True, "type": "external"},
     {"pk": 4, "username": "homepage", "is_superuser": False, "is_active": True, "type": "service_account"},
     {"pk": 5, "username": "bob", "is_superuser": False, "is_active": True, "type": "internal"},

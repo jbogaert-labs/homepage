@@ -45,7 +45,7 @@ def test_entrypoints():
 
 
 def test_installer_een_regel():
-    """Vaste regel (Jonas 14/12): docs/install.sh en docs/install.ps1, op docs.jbogaert.be/<repo>/."""
+    """Vaste regel (14/12): docs/install.sh en docs/install.ps1, op docs.jbogaert.be/<repo>/."""
     sh = (ROOT / "docs" / "install.sh").read_text()
     assert sh.startswith("#!/usr/bin/env bash") and "set -euo pipefail" in sh
     for need in ("get.docker.com", "/dev/tty", "NONINTERACTIVE", "compose version", "compose.yaml",

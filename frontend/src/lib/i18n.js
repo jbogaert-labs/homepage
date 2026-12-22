@@ -1,4 +1,4 @@
-// Meertaligheid (Jonas, 2026-12-13): alle teksten staan in src/lib/i18n/<taal>.json, één bestand per taal. Een taal
+// Meertaligheid (2026-12-13): alle teksten staan in src/lib/i18n/<taal>.json, één bestand per taal. Een taal
 // toevoegen = alleen een bestand toevoegen (met "_naam": de naam van de taal in die taal zelf); de backend
 // (routers/taal.py) leest dezelfde map voor de lijst van talen.
 //
@@ -10,6 +10,8 @@
 
 export const FALLBACK = 'en'
 const STORE = 'hp-taal'
+// Een taal die iemand op dit toestel uitdrukkelijk koos vóór er een account is (eerste-accountpagina): gaat voor.
+const GEKOZEN = 'hp-taal-gekozen'
 
 const state = { lang: FALLBACK, dict: {}, fallback: {} }
 
@@ -69,5 +71,13 @@ export async function initI18n() {
     clearTimeout(timer)
     if (r.ok) server = (await r.json()).taal
   } catch { /* offline of oude backend: wat het toestel nog weet */ }
-  await setLang(server || saved || navigator.language?.slice(0, 2) || FALLBACK)
+  let gekozen = null
+  try { gekozen = localStorage.getItem(GEKOZEN) } catch { /* */ }
+  await setLang(gekozen || server || saved || navigator.language?.slice(0, 2) || FALLBACK)
+}
+
+/** De taal kiezen op een pagina zonder account (eerste account): onthouden op dit toestel en de pagina herladen. */
+export function chooseLang(code) {
+  try { localStorage.setItem(GEKOZEN, code) } catch { /* privévenster */ }
+  location.reload()
 }

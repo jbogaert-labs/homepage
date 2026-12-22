@@ -4,7 +4,7 @@
   import Modal from './Modal.svelte'
   import { dateLocale, t } from './i18n.js'
 
-  // Plugin Dreigingsfeeds (Jonas, 2026-12-08): tellers uit abuse.ch, Spamhaus DROP en de Tor-exitlijst, en of je
+  // Plugin Dreigingsfeeds (2026-12-08): tellers uit abuse.ch, Spamhaus DROP en de Tor-exitlijst, en of je
   // publieke IP erop staat. Backend: backend/app/routers/dreiging.py.
   let { onclose } = $props()
 

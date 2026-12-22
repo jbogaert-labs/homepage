@@ -47,6 +47,9 @@ latest_release() { git ls-remote --tags --refs "$REPO" 'v*' 2>/dev/null | sed 's
 RELEASE=$(latest_release || true)
 # Een eerder gekozen branch (BRANCH=...) blijft bij een update gekozen.
 [ -n "${BRANCH:-}" ] || BRANCH=$(cat "$CONF_DIR/branch" 2>/dev/null || true)
+# CHANNEL=stable|latest is de Engelse naam voor KANAAL=stabiel|nieuwste; beide werken.
+KANAAL="${KANAAL:-${CHANNEL:-}}"
+case "$KANAAL" in stable) KANAAL=stabiel ;; latest) KANAAL=nieuwste ;; esac
 KANAAL="${KANAAL:-$(cat "$CONF_DIR/kanaal" 2>/dev/null || true)}"
 if [ -n "${BRANCH:-}" ]; then
   KANAAL=branch
@@ -54,7 +57,7 @@ elif [ -z "$KANAAL" ] && [ -n "$RELEASE" ]; then
   if [ -t 0 ]; then
     printf '\nWelke versie wil je?\n  1) stabiel   %s (aanbevolen)\n  2) nieuwste  om nieuwe functies te testen\n' "$RELEASE"
     read -r -p "Keuze [1]: " k || k=""
-    case "${k:-1}" in 2|nieuwste) KANAAL=nieuwste ;; *) KANAAL=stabiel ;; esac
+    case "${k:-1}" in 2|nieuwste|latest) KANAAL=nieuwste ;; *) KANAAL=stabiel ;; esac
   else
     KANAAL=stabiel
   fi

@@ -1,4 +1,4 @@
-"""Plugin Certificaten en domein (Jonas, 2026-12-08): welke certificaten er voor je domein uitgegeven zijn, volgens de
+"""Plugin Certificaten en domein (2026-12-08): welke certificaten er voor je domein uitgegeven zijn, volgens de
 openbare Certificate Transparency-logs (crt.sh, zonder sleutel), en wanneer het domein verloopt (RDAP).
 
 - crt.sh: GET https://crt.sh/?q=%.<domein>&output=json&exclude=expired. Traag (soms tientallen seconden): de worker

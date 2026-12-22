@@ -1,4 +1,4 @@
-"""Meertaligheid van de backend (Jonas, 2026-12-16).
+"""Meertaligheid van de backend (2026-12-16).
 
 De teksten in de code blijven Nederlands (de brontaal). Per andere taal staat in app/vertalingen/<code>.json een catalogus
 "Nederlandse tekst → vertaling"; teksten uit f-strings staan erin als sjabloon met {0}, {1}, ... (in de volgorde van

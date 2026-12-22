@@ -218,6 +218,9 @@ async def fabrieksreset(ja: bool) -> int:
     return 0
 
 
+ALIASES = {"users": "gebruikers", "recover": "herstel", "password": "wachtwoord", "factory-reset": "fabrieksreset"}
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["demo"]:
@@ -226,20 +229,22 @@ def main(argv: list[str] | None = None) -> int:
         return demo.main(argv[1:])
     p = argparse.ArgumentParser(prog="homepage-beheer", description=tr("Beheer van het dashboard in de container."))
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("gebruikers", help=tr("de accounts en of 2FA aan staat"))
-    s = sub.add_parser("herstel", help=tr("kan niet inloggen: 2FA uit en een tijdelijk wachtwoord"))
+    # E6: Engelse namen ernaast; de Nederlandse blijven werken.
+    sub.add_parser("gebruikers", aliases=["users"], help=tr("de accounts en of 2FA aan staat"))
+    s = sub.add_parser("herstel", aliases=["recover"], help=tr("kan niet inloggen: 2FA uit en een tijdelijk wachtwoord"))
     s.add_argument("code", nargs="?", metavar="code|naam",
                    help=tr("de code van de inlogpagina (HR-...), of een gebruikersnaam"))
-    s.add_argument("--uren", type=int, default=1,
+    s.add_argument("--uren", "--hours", dest="uren", type=int, default=1,
                    help=tr("hoe lang het tijdelijke wachtwoord geldt, in uren (standaard 1)"))
     s = sub.add_parser("2fa-reset", help=tr("2FA uit en alle sessies weg (2FA-app kwijt)"))
     s.add_argument("naam", nargs="?")
-    s = sub.add_parser("wachtwoord", help=tr("een nieuw wachtwoord instellen"))
+    s = sub.add_parser("wachtwoord", aliases=["password"], help=tr("een nieuw wachtwoord instellen"))
     s.add_argument("naam", nargs="?")
-    s = sub.add_parser("fabrieksreset", help=tr("alles wissen, terug naar de eerste start"))
-    s.add_argument("--ja", action="store_true", help=tr("niet om WIS ALLES vragen"))
+    s = sub.add_parser("fabrieksreset", aliases=["factory-reset"], help=tr("alles wissen, terug naar de eerste start"))
+    s.add_argument("--ja", "--yes", dest="ja", action="store_true", help=tr("niet om WIS ALLES vragen"))
     sub.add_parser("demo", help=tr("demodata op een leeg dashboard (--help voor de opties)"))
     a = p.parse_args(argv)
+    a.cmd = ALIASES.get(a.cmd, a.cmd)
     if a.cmd == "gebruikers":
         return asyncio.run(gebruikers())
     if a.cmd == "herstel":

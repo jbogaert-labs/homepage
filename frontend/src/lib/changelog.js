@@ -5,6 +5,21 @@
 // (test_changelog.py en changelog.test.js controleren het).
 export const CHANGELOG = [
   {
+    nr: 300,
+    datum: '2026-12-22',
+    titel: 'Een rustiger start en beter op de gsm',
+    items: [
+      'Het welkomstscherm begint met Tegel toevoegen (een pagina en groep komen er vanzelf bij) en een import, en toont het commando voor de demogegevens. ClusterForge staat alleen bovenaan als ClusterForge deze installatie beheert of er al een ClusterForge-API is.',
+      'Zonder ClusterForge zie je geen schermen meer die ervan uitgaan: API-sleutels en verbruik opent op Details, en ntfy en Weergave verwijzen niet meer naar andere apps.',
+      'Instellingen-checklist: alleen meldingen op je gsm, een kopie van secret.key, een back-up buiten de machine, het slot en 2FA staan nog rood. De rest is optioneel en heeft een knop Heb ik niet.',
+      'Capaciteit en Hersteltest staan pas in het menu als er een Proxmox- of PBS-tegel is (via Ctrl+K altijd).',
+      'Een verse installatie toont geen valse waarschuwingen meer over het noodplan of een ontbrekende back-up. Een API die weigert (HTTP 403) zegt nu zelf waarom.',
+      'Eerste account: kies je taal, en zie waar de setup-code staat. Bij 2FA staat hoe je zonder gsm weer binnen raakt.',
+      'Gsm: brede tabellen schuiven zijwaarts, het auditlog breekt niet meer per letter, de uren van het cronschema lopen niet meer door elkaar en grote vensters tonen hun naam.',
+      'De gidsen Checks, Integraties, Meldingen en Statuspagina staan nu ook in het Engels op de docs-site. ntfy-meldingen beginnen met "LabBeacon:".',
+    ],
+  },
+  {
     nr: 299,
     datum: '2026-12-22',
     titel: 'Nieuwe naam: LabBeacon',

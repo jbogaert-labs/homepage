@@ -73,7 +73,7 @@ def test_waarde_tussen_aanhalingstekens_helemaal_gemaskeerd():
         '{"password": "correct horse battery staple"}': '{"password": "***"}',
         "{'password': 'p,ss'}": "{'password': '***'}",
         'password: "abc': 'password: "***',  # geen sluitend aanhalingsteken: tot de volgende spatie
-        '{"db_password": "a\\"b c", "user": "jonas"}': '{"db_password": "***", "user": "jonas"}',
+        '{"db_password": "a\\"b c", "user": "alex"}': '{"db_password": "***", "user": "alex"}',
     }
     for raw, want in cases.items():
         assert mask(raw) == want, raw

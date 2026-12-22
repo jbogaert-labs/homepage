@@ -57,7 +57,7 @@ pre{white-space:pre-wrap;word-break:break-all;border:1px solid #bbb;padding:6px;
 .bad{color:#000;text-decoration:underline}}"""
 
 
-# --- tijden (lokale tijd, zoals op de klok bij Jonas) ---------------------------------------------------------------
+# --- tijden (lokale tijd, zoals op de klok van de server) ---------------------------------------------------------------
 
 def slot(now: datetime) -> datetime:
     """Het moment van het noodplan van deze week: maandag 6 uur, of die van vorige week als het nog niet zover is."""

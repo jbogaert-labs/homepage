@@ -62,4 +62,4 @@ errors of the API and the worker.
 
 The dashboard does not back up your VMs and containers itself; it checks that Proxmox and Proxmox Backup Server do:
 which guest is in which job, on how many PBS servers, how old the newest backup is, and once a month a real restore
-test of a container. See *Infrastructure → Hardware → Backups*.
+test of a container. See *Infrastructure → Health → backups*.

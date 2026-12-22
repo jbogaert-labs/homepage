@@ -3,7 +3,7 @@
 import asyncio
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -93,3 +93,21 @@ async def setup(user: User = Depends(current_user), db: AsyncSession = Depends(g
     await db.close()  # geen verbinding vasthouden terwijl de API's antwoorden
     results = await _widgets(svcs)
     return await setupcheck.run(db, integ.clients, results)
+
+
+class NietIn(BaseModel):
+    key: str = Field(max_length=80)
+    niet: bool  # True: "heb ik niet", False: weer meetellen
+
+
+@router.put("/setup/niet")
+async def setup_niet(body: NietIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Een optionele rij van de instellingenlijst die je niet hebt (geen Proxmox, geen OPNsense): telt niet meer mee."""
+    if viewer.is_viewer(user):
+        raise HTTPException(403, viewer.DENIED)
+    st = await ensure_state(db, setupcheck.NIET_KEY, {})
+    keys = set(st.value.get("keys") or [])
+    (keys.add if body.niet else keys.discard)(body.key)
+    st.value = {"keys": sorted(keys)}
+    await db.commit()
+    return {"keys": sorted(keys)}
