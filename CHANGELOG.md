@@ -14,6 +14,10 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+### Changed
+- A new tile with an http(s) address is monitored by default: an HTTP(S) check on its URL every 60 seconds, with a
+  *Monitor this address* box right under the URL to switch it off. Existing tiles are not changed.
+
 ### Fixed
 - Demo data: `python -m app.demo` no longer crashes on a fresh installation once the worker has run its first
   minute. On the Debian install, `homepage-beheer demo` now runs it with the service's settings (the FAQ used `sudo`,

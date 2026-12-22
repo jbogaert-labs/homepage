@@ -2675,6 +2675,7 @@
  "sf.icoon_hint": "Namen uit <a href=\"https://dashboardicons.com\" target=\"_blank\" rel=\"noopener\">dashboardicons.com</a>, <code>sh-</code> voor selfh.st, <code>mdi-</code> of <code>si-</code> voor Material en Simple Icons.",
  "sf.push_interval": "Verwacht een signaal elke (seconden, min. 60)",
  "sf.interval": "Interval (seconden)",
+ "sf.bewaak": "Bewaak dit adres (HTTP(S)-check elke 60 seconden)",
  "sf.doel": "Doel",
  "sf.nu_testen": "nu testen",
  "sf.direct": "zonder DNS: naar de server achter NPM, of naar het IP van NPM (de link blijft de naam)",

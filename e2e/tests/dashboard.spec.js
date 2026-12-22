@@ -114,9 +114,16 @@ test('bewerkmodus: pagina, groep en tegel', async () => {
   await page.getByRole('button', { name: 'Service toevoegen aan Infra' }).click()
   await page.fill('#sf-name', 'Router')
   await page.fill('#sf-url', 'http://127.0.0.1:9/')
+  // Nakijkronde 22/12 (G2): een nieuwe tegel met een http(s)-adres wordt standaard bewaakt.
+  await expect(page.getByLabel('Bewaak dit adres')).toBeChecked()
+  await expect(page.locator('#sf-ct')).toHaveValue('http')
   await page.getByRole('button', { name: 'Opslaan' }).click()
   const tile = page.locator('.tile', { hasText: 'Router' })
   await expect(tile).toBeVisible()
+  const H0 = { 'X-Requested-With': 'homepage' }
+  const router = (await (await page.request.get('/api/layout', { headers: H0 })).json()).pages
+    .flatMap((p) => p.groups.flatMap((g) => g.services)).find((x) => x.name === 'Router')
+  expect(router.check.type).toBe('http')
 
   await tile.click()
   await page.fill('#sf-name', 'OPNsense')
@@ -531,6 +538,8 @@ test('tags: in het formulier zetten en met #tag vinden', async () => {
   await page.getByRole('button', { name: 'Service toevoegen aan Infra' }).click()
   await page.fill('#sf-name', 'Getagd')
   await page.fill('#sf-url', 'http://192.0.2.90/')
+  await page.getByLabel('Bewaak dit adres').uncheck()
+  await expect(page.locator('#sf-ct')).toHaveValue('')
   await page.fill('#sf-tags', 'e2emedia, #kelder')
   await page.getByRole('button', { name: 'Opslaan' }).click()
   await expect(page.locator('#sf-name')).toHaveCount(0)
