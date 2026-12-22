@@ -1,5 +1,12 @@
 # FAQ
 
+## Is dit de homepage van homepage.dev?
+
+Nee. [gethomepage/homepage](https://github.com/gethomepage/homepage) (homepage.dev) is een ander, ouder project
+met een gelijkaardige naam. Dit dashboard is van nul geschreven en geen fork: het voegt checks met geschiedenis,
+meldingen, gezondheid, capaciteit, updates en een webterminal toe. Je tegels kan je meenemen: *Beheer → Dashboard
+bewerken → importeren* leest een `services.yaml` en `bookmarks.yaml` van homepage.dev.
+
 ## Stuurt het iets naar de ontwikkelaar?
 
 Nee. Geen telemetrie, geen analytics, geen crashrapporten. Zie
