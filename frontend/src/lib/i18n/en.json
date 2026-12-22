@@ -306,6 +306,7 @@
  "auth.naar_login": "Back to sign in",
  "auth.2fa_titel": "Two-step verification",
  "auth.2fa_uitleg": "Scan the QR code with your authenticator app (Aegis, 2FAS, Google Authenticator, Vaultwarden...) and enter the 6-digit code. Two-factor login protects every account, also when the dashboard is only reachable at home.",
+ "auth.2fa_terug": "Lost your phone? As root on the server, this turns 2FA off for an account:",
  "auth.sleutel": "Or type this key",
  "auth.code": "Code",
  "auth.activeren": "Activate",

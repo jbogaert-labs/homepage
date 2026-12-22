@@ -6,6 +6,7 @@ Een integratie levert drie dingen:
 - action():  een actie zoals een VM herstarten; de API vraagt daarvoor eerst een recente 2FA-bevestiging
 """
 
+import contextlib
 import logging
 import re
 import time
@@ -32,6 +33,24 @@ def log_unexpected(where: str, e: BaseException) -> None:
 
 
 TIMEOUT = 8.0
+
+
+def _reden_403(r: httpx.Response) -> str:
+    """Een 403 is niet altijd een token met te weinig rechten (testronde 22/12): zegt de API zelf waarom, dan dat.
+    proxy_required: de app neemt alleen verzoeken via haar eigen reverse proxy aan (LookForge en andere apps van
+    dezelfde maker), dus het adres van dit dashboard hoort in haar TRUSTED_PROXIES, of je gebruikt het proxy-adres."""
+    code = ""
+    with contextlib.suppress(ValueError, AttributeError, TypeError):
+        body = r.json()
+        if isinstance(body, dict):
+            v = body.get("error") or body.get("code") or body.get("detail") or body.get("message") or ""
+            code = str(v)[:120] if isinstance(v, (str, int)) else ""
+    if code == "proxy_required":
+        return ("Geweigerd (HTTP 403, proxy_required): die app neemt alleen verzoeken via haar reverse proxy aan. Zet "
+                "het IP van LabBeacon in TRUSTED_PROXIES van die app, of gebruik het adres via de proxy")
+    if code:
+        return f"Geweigerd (HTTP 403): {code}"
+    return "Geweigerd (HTTP 403): het token heeft te weinig rechten"
 
 
 class IntegrationError(Exception):
@@ -204,7 +223,7 @@ class Integration:
                 raise IntegrationError(why, status=401)
             raise IntegrationError("Geweigerd (HTTP 401): API-token ontbreekt of is fout", status=401)
         if r.status_code == 403:
-            raise Forbidden("Geweigerd (HTTP 403): het token heeft te weinig rechten", status=403)
+            raise Forbidden(_reden_403(r), status=403)
         if 300 <= r.status_code < 400:
             to = r.headers.get("location", "")
             raise IntegrationError(f"Doorgestuurd (HTTP {r.status_code}) naar {to[:120] or '?'}: zet die url in de instellingen, "

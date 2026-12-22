@@ -471,7 +471,12 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
         if ok is False:
             notify(db, "Back-up van LabBeacon is onleesbaar", f"{latest['name']}: {why}", level="err",
                    source="homepage")
-    stale = latest is None or now - datetime.fromisoformat(latest["at"]) > BACKUP_STALE
+    # Een verse installatie heeft nog geen dump tot de eerste nacht: pas melden als er na BACKUP_STALE sinds de eerste
+    # zelfcontrole nog geen is (testronde 22/12: "Geen recente back-up" op een installatie van tien minuten).
+    # Een bestaande installatie (al een eerdere zelfcontrole, maar van voor dit veld) telt als oud genoeg.
+    first = (datetime.fromisoformat(prev["first_seen"]) if prev.get("first_seen")
+             else now - BACKUP_STALE - timedelta(seconds=1) if prev else now)
+    stale = (now - first > BACKUP_STALE) if latest is None else now - datetime.fromisoformat(latest["at"]) > BACKUP_STALE
     alerts = dict(prev.get("alerts") or {})
     if stale and not alerts.get("stale"):
         notify(db, "Geen recente back-up van LabBeacon",
@@ -538,7 +543,8 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
 
     value = {"checked_at": now.isoformat(), "backups": dumps[:14], "backup_dir": str(s.backup_dir),
              "verified": verified, "stale": stale, "restore": restore, "db": await db_size(db), "disks": disks,
-             "offsite": offsite, "rollup": hourly, "connections": conns, "alerts": alerts}
+             "offsite": offsite, "rollup": hourly, "connections": conns, "alerts": alerts,
+             "first_seen": first.isoformat()}
     if state:
         state.value = value
     else:

@@ -306,6 +306,7 @@
  "auth.naar_login": "Naar inloggen",
  "auth.2fa_titel": "Twee-staps-verificatie",
  "auth.2fa_uitleg": "Scan de QR-code met je authenticator-app (Aegis, 2FAS, Google Authenticator, Vaultwarden...) en vul de code van 6 cijfers in. Tweestapsaanmelding beschermt elk account, ook als het dashboard alleen thuis bereikbaar is.",
+ "auth.2fa_terug": "Gsm kwijt? Als root op de server zet dit 2FA uit voor een account:",
  "auth.sleutel": "Of typ deze sleutel over",
  "auth.code": "Code",
  "auth.activeren": "Activeren",

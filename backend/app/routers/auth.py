@@ -272,6 +272,8 @@ async def state(request: Request, response: Response, db: AsyncSession = Depends
         "sessie": bool(sess) and not vluchtig,
         # Voor "Kan niet inloggen?" op de inlogpagina: welk commando de beheerder uitvoert (zegt niets over accounts).
         "herstel_commando": herstel_commando(),
+        # Waar de setup-code staat (Debian: /etc/homepage, ClusterForge: een eigen map), voor de eerste-accountpagina.
+        "setup_token_pad": str(get_settings().setup_token_file) if await _user_count(db) == 0 else None,
     }
 
 

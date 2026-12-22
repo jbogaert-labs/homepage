@@ -290,11 +290,19 @@ async def test_selfcheck_backup_offsite_and_worker(authed, tmp_path, monkeypatch
     monkeypatch.setattr(sc, "disk", lambda p: {"path": str(p), "total": 100, "used": 10, "free": 90, "pct": 10.0})
     agen, db = await _db()
 
-    # Geen dump, geen worker: allebei gemeld.
+    # Een verse installatie zonder dump: nog geen melding tot de eerste nacht voorbij is (testronde 22/12).
+    v = await sc.run_selfcheck(db, offsite_on=True)
+    await db.commit()
+    assert not v["stale"] and v["first_seen"]
+    assert await _titles(db) == ["Kopie van de back-up buiten de container mislukt"]
+    st = await db.get(AppState, sc.STATE_KEY)
+    st.value = {**st.value, "first_seen": (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()}
+    await db.commit()
+    # Geen dump na twee dagen: gemeld.
     v = await sc.run_selfcheck(db, offsite_on=True)
     await db.commit()
     assert v["stale"] and "bestaat niet" in v["offsite"]["error"]
-    assert await _titles(db) == ["Geen recente back-up van LabBeacon", "Kopie van de back-up buiten de container mislukt"]
+    assert await _titles(db) == ["Kopie van de back-up buiten de container mislukt", "Geen recente back-up van LabBeacon"]
 
     (src / "homepage-2026-10-03.dump").write_bytes(b"PGDMP-oud")
     old = time.time() - 3 * 86400

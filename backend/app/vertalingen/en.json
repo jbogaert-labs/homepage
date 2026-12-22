@@ -1,4 +1,6 @@
 {
+ "Geweigerd (HTTP 403): {0}": "Refused (HTTP 403): {0}",
+ "Geweigerd (HTTP 403, proxy_required): die app neemt alleen verzoeken via haar reverse proxy aan. Zet het IP van LabBeacon in TRUSTED_PROXIES van die app, of gebruik het adres via de proxy": "Refused (HTTP 403, proxy_required): that app only accepts requests through its reverse proxy. Put the IP of LabBeacon in that app's TRUSTED_PROXIES, or use the address through the proxy",
  "nog geen oproepen": "no calls yet",
  "quotum gedeeld met {0}": "quota shared with {0}",
  "per maand": "per month",

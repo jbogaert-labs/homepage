@@ -52,7 +52,6 @@ request; `docker.yml` pushes the `:main` images after a merge, and `release.yml`
 when a release is published.
 
 Test data uses made-up addresses: `192.168.40.x` and the other test networks listed in `.github/leakscan.py`.
-`BACKLOG.md` is the maintainer's working list.
 
 ## Language
 
@@ -66,7 +65,8 @@ Test data uses made-up addresses: `192.168.40.x` and the other test networks lis
   refuses `{@html t('key', { ... })}`.
 - Docs come in pairs: `page.md` (English) and `page.nl.md` (Dutch).
 
-Comments in the code sometimes refer to "ronde N nr. M": those are items of the old backlog, linked from `BACKLOG.md`.
+Comments in the code sometimes refer to "ronde N nr. M": those are items of the old backlog, kept in the history
+of the repository ([BACKLOG.md at f32fcbe](https://github.com/jbogaert-labs/homepage/blob/f32fcbe/BACKLOG.md)).
 
 ## Security
 

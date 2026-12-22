@@ -203,8 +203,10 @@ async def known_secrets(db: AsyncSession, counts: Counter | None = None) -> list
     nt = await _value(db, "ntfy")
     out.append(dec(nt.get("token")) or "")
     out.append(os.environ.get("NTFY_TOKEN") or "")
-    # Op een openbare server (ntfy.sh) is het topic zelf het geheim: wie het kent, leest mee.
-    out.append(str(nt.get("topic") or ""))
+    # Op een openbare server (ntfy.sh) is het topic zelf het geheim: wie het kent, leest mee. Op een eigen server is
+    # het een gewone naam (standaard "homepage"): die maskeren maakte van elk noodplan een vals alarm (testronde 22/12).
+    if "ntfy.sh" in str(nt.get("url") or os.environ.get("NTFY_URL") or ""):
+        out.append(str(nt.get("topic") or ""))
     bc = await _value(db, "buitencheck")
     out.append(dec(bc.get("token")) or "")
     out.append(dec(bc.get("token_next")) or "")
@@ -218,7 +220,10 @@ async def known_secrets(db: AsyncSession, counts: Counter | None = None) -> list
             pass
     try:
         url = make_url(s.database_url)
-        pair(url.username, url.password)
+        # Een wachtwoord dat gelijk is aan de gebruikersnaam of een standaardnaam is geen geheim om te maskeren: het
+        # staat overal in de tekst (commando's, paden) en zou alles als geheim laten tellen.
+        if url.password and url.password not in {url.username, "homepage", "postgres"}:
+            pair(url.username, url.password)
     except Exception:  # noqa: BLE001 - een vreemde url: dan niets om te maskeren
         pass
     if counts is not None and bad:

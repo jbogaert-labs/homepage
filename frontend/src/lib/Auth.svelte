@@ -1,5 +1,5 @@
 <script>
-  import { t } from './i18n.js'
+  import { chooseLang, codes, lang, t } from './i18n.js'
   import { stijl, loadLoginstijl } from './huisstijl.svelte.js'
   import { api } from './api.js'
   import Card from './Card.svelte'
@@ -168,9 +168,12 @@
           </p>
         {:else}
           <p class="hint">
-            {t('auth.setup_uitleg')} <code>/etc/homepage/setup-token</code>).
+            {t('auth.setup_uitleg')} <code>{auth.setup_token_pad || '/etc/homepage/setup-token'}</code>).
           </p>
         {/if}
+        <p class="hint taalkeuze">
+          {#each codes() as c (c)}<button type="button" class="mini" class:on={lang() === c} aria-pressed={lang() === c} onclick={() => chooseLang(c)}>{c === 'nl' ? 'Nederlands' : c === 'en' ? 'English' : c}</button>{' '}{/each}
+        </p>
         <form onsubmit={(e) => { e.preventDefault(); setup() }}>
           <label class="lbl" for="t">{t('auth.setup_code')}</label>
           <input id="t" bind:value={token} autocomplete="off" required />
@@ -234,6 +237,7 @@
         <p class="hint">
           {t('auth.2fa_uitleg')}
         </p>
+        {#if auth.herstel_commando}<p class="hint">{t('auth.2fa_terug')} <code>{auth.herstel_commando} 2fa-reset</code></p>{/if}
         {#if enroll}
           <div class="qr">{@html enroll.qr_svg}</div>
           <label class="lbl" for="s">{t('auth.sleutel')}</label>
