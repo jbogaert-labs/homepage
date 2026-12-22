@@ -2,7 +2,8 @@
 
 A self-hosted dashboard for your homelab: tiles for all your services with live status and latency charts, per-service
 API widgets, a browser SSH terminal, central syslog, backups, alerts and much more. Everything is edited in the
-browser; there is no YAML to maintain.
+browser; there is no YAML to maintain. Not to be confused with homepage.dev: see the
+[FAQ](faq.md#is-this-the-homepage-from-homepagedev).
 
 ![Dashboard with demo data](assets/screenshots/dashboard.png)
 

@@ -2,7 +2,8 @@
 
 Een self-hosted dashboard voor je homelab: tegels voor al je diensten met live status en grafieken, API-widgets per
 dienst, een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel meer. Alles stel je in vanuit de
-browser; er is geen YAML om bij te houden.
+browser; er is geen YAML om bij te houden. Niet te verwarren met homepage.dev: zie de
+[FAQ](faq.md#is-dit-de-homepage-van-homepagedev).
 
 ![Dashboard met voorbeeldgegevens](assets/screenshots/dashboard.png)
 

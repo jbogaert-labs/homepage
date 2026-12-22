@@ -1,5 +1,12 @@
 # FAQ
 
+## Is this the homepage from homepage.dev?
+
+No. [gethomepage/homepage](https://github.com/gethomepage/homepage) (homepage.dev) is a different, older project
+with a similar name. This dashboard was written from scratch and is not a fork: it adds status checks with history,
+alerts, health, capacity, updates and a web terminal. You can bring your tiles along: *Manage → Edit dashboard →
+import* reads a homepage.dev `services.yaml` and `bookmarks.yaml`.
+
 ## Does it send anything to the developer?
 
 No. There is no telemetry, no analytics and no crash reporting. See
