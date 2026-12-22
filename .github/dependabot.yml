@@ -23,6 +23,14 @@ updates:
     ignore:
       - dependency-name: node
         update-types: ["version-update:semver-major"]
+  # The database image in compose.yaml. Only a new digest of the same version: another TimescaleDB or PostgreSQL version
+  # needs steps by hand for existing installations.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: {interval: weekly}
+    ignore:
+      - dependency-name: timescale/timescaledb
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}

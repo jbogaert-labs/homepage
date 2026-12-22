@@ -3,7 +3,14 @@
 # then docker compose up -d. Open http://<host>:8080; the setup code is in: docker compose logs api | grep -i setup
 # Update: run the installer again, or docker compose pull && docker compose up -d
 
+# Every container starts with a read-only file system, without extra privileges and with only the capabilities it needs.
+x-strict: &strict
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 x-app: &app
+  <<: *strict
   image: ${HOMEPAGE_IMAGE:-ghcr.io/jbogaert-labs/homepage}:${HOMEPAGE_VERSION:-latest}
   restart: unless-stopped
   environment: &env
@@ -13,18 +20,24 @@ x-app: &app
     HOMEPAGE_COOKIE_SECURE: ${HOMEPAGE_COOKIE_SECURE:-auto}
     # Ook voor de API: verzoeken die als bezoeker het adres van de proxy dragen (geen X-Forwarded-For) tellen als buiten.
     HOMEPAGE_NPM_IP: ${HOMEPAGE_NPM_IP:-}
-    # From whom the API accepts X-Forwarded-For/-Proto. Empty = its own compose network (the web container).
+    # From whom the API accepts X-Forwarded-For/-Proto. Empty = only the web container.
     HOMEPAGE_FORWARDED_ALLOW_IPS: ${HOMEPAGE_FORWARDED_ALLOW_IPS:-}
   volumes:
     - config:/etc/homepage
     - backups:/var/backups/homepage
+    # On disk, not in memory: an uploaded backup passes through here.
+    - /tmp
   depends_on:
     db:
       condition: service_healthy
 
 services:
   db:
-    image: timescale/timescaledb:2.32.1-pg17
+    <<: *strict
+    image: timescale/timescaledb:2.32.1-pg17@sha256:2f5e6969faa5cd7f4b075d65f124e30dc50d456b7b807e5c1acd9d51ba7df51c
+    # The image starts as root, takes ownership of the data directory and continues as postgres.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    tmpfs: [/tmp, /run/postgresql]
     restart: unless-stopped
     environment:
       POSTGRES_USER: homepage
@@ -66,6 +79,11 @@ services:
   syslog:
     <<: *app
     command: syslog
+    volumes:
+      - config:/etc/homepage
+      - backups:/var/backups/homepage
+      - /tmp
+      - /var/lib/homepage-syslog
     healthcheck:
       disable: true
     environment:
@@ -79,6 +97,11 @@ services:
         condition: service_healthy
 
   web:
+    <<: *strict
+    # nginx: port 80, its workers under their own user, and a certificate of yours that root does not own.
+    cap_add: [CHOWN, DAC_OVERRIDE, NET_BIND_SERVICE, SETGID, SETUID]
+    # Filled in at every start by the container itself.
+    tmpfs: [/etc/nginx/conf.d, /etc/nginx/snippets, /var/cache/nginx, /run, /tmp]
     image: ${HOMEPAGE_WEB_IMAGE:-ghcr.io/jbogaert-labs/homepage-web}:${HOMEPAGE_VERSION:-latest}
     restart: unless-stopped
     environment:

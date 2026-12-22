@@ -16,6 +16,8 @@ PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
 ReadOnlyPaths=/opt/homepage /etc/homepage
+# Een gebruikte setup-code vervangen: alleen dit ene bestand in /etc/homepage.
+ReadWritePaths=-/etc/homepage/setup-token
 # De knop "nu controleren" onder hw → homepage zelf maakt ook de kopie buiten de container.
 ReadWritePaths=-/mnt/homepage-backup
 # Beheer → Over & updates legt hier alleen een aanvraag neer; homepage-zelfupdate (root) voert ze uit.

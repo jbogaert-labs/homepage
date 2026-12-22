@@ -1,15 +1,16 @@
 # Images voor Docker Compose (compose.yaml): "app" (API, worker en syslog-ontvanger, Python) en "web" (nginx met
 # de gebouwde frontend, dezelfde nginx-configuratie als install.sh). De GitHub Action bouwt ze naar GHCR.
+# De basisimages staan vast op hun digest; Dependabot stelt elke week de nieuwe voor.
 #   docker build --target app -t homepage .      docker build --target web -t homepage-web .
 
-FROM node:22-alpine AS frontend
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS frontend
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund --loglevel=error
 COPY frontend/ ./
 RUN npm run build --silent
 
-FROM python:3.13-slim-trixie AS app
+FROM python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS app
 ARG VERSION=dev
 ARG COMMIT=""
 ARG BUILD_DATE=""
@@ -19,9 +20,11 @@ ARG REPO=""
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     HOMEPAGE_VERSION_FILE=/app/versie HOMEPAGE_BEHEERD_DOOR=docker HOMEPAGE_API_URL=http://api:8000 \
     HOMEPAGE_RELEASE_REPO=$REPO
-# ping-checks en pg_dump voor de back-up van het dashboard.
+# ping-checks en pg_dump voor de back-up van het dashboard. ping zonder setuid of capability (een kopie heeft die niet):
+# compose.yaml geeft die niet, en Docker laat ICMP-sockets toe voor gewone gebruikers.
 RUN apt-get update -q && apt-get install -y -q --no-install-recommends iputils-ping postgresql-client \
     && rm -rf /var/lib/apt/lists/* \
+    && cp /usr/bin/ping /usr/bin/ping.new && mv /usr/bin/ping.new /usr/bin/ping \
     && useradd --uid 1000 --create-home --shell /usr/sbin/nologin homepage \
     && install -d -o homepage -g homepage -m 750 /etc/homepage /var/backups/homepage /var/lib/homepage-syslog
 WORKDIR /app/backend
@@ -46,7 +49,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
 ENTRYPOINT ["homepage-entrypoint"]
 CMD ["api"]
 
-FROM nginx:1.31-alpine AS web
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS web
 # Security fixes from Alpine that are newer than the nginx base image (busybox, openssl, ...).
 RUN apk upgrade --no-cache
 COPY --from=frontend /src/frontend/dist /opt/homepage/frontend/dist

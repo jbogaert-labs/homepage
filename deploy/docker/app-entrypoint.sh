@@ -15,10 +15,15 @@ case "${1:-api}" in
     alembic upgrade head
     # Alleen zolang er nog geen account is (security review 20/12): daarna hoort de code niet meer in de log.
     python -m app.dockerstart setupcode || true
-    # X-Forwarded-For en -Proto alleen van het eigen compose-netwerk (de web-container zet ze zelf), niet van eender
-    # welke afzender: HOMEPAGE_FORWARDED_ALLOW_IPS overschrijft dat (komma-gescheiden adressen of netwerken).
-    FWD="${HOMEPAGE_FORWARDED_ALLOW_IPS:-$(python -m app.dockerstart netten)}"
-    exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips "$FWD" \
+    # X-Forwarded-For en -Proto alleen van de web-container (app/viaweb.py zoekt zijn adres op), niet van de andere
+    # containers op het netwerk of van de host zelf. HOMEPAGE_FORWARDED_ALLOW_IPS overschrijft dat (komma-gescheiden
+    # adressen of netwerken).
+    if [ -n "${HOMEPAGE_FORWARDED_ALLOW_IPS:-}" ]; then
+      set -- app.main:app --proxy-headers --forwarded-allow-ips "$HOMEPAGE_FORWARDED_ALLOW_IPS"
+    else
+      set -- app.viaweb:app --no-proxy-headers
+    fi
+    exec uvicorn "$@" --host 0.0.0.0 --port 8000 \
       --no-access-log --no-server-header --timeout-graceful-shutdown 10 ;;
   worker) exec python -m app.monitoring.worker ;;
   syslog) exec python -m app.syslog.server ;;

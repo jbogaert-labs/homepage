@@ -112,6 +112,14 @@ def rotate_setup_token() -> str | None:
     except OSError:
         with contextlib.suppress(OSError):
             tmp.unlink()
+    else:
+        return code
+    # Debian: de map /etc/homepage is niet van ons, alleen het bestand zelf (homepage-api.service).
+    try:
+        with open(path, "r+") as f:
+            f.write(code + "\n")
+            f.truncate()
+    except OSError:
         return None
     return code
 
