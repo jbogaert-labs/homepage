@@ -1,0 +1,4 @@
+# Placeholder badge inside an HTML comment: the OpenSSF Best Practices project id does not exist yet.
+^README(\.nl)?\.md:18:https://www\.bestpractices\.dev/projects/PROJECT_ID(/badge)? \(HTTP 404\)$
+# GitHub Discussions for the organization are not enabled yet; the link goes live when they are.
+^README(\.nl)?\.md:24:https://github\.com/orgs/jbogaert-labs/discussions \(HTTP 404\)$
