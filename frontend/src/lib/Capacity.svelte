@@ -65,14 +65,14 @@
     <p class="hint">{@html t('cap.geen')}</p>
   {:else if data}
     {#if data.storage.length}
-    <span class="lbl">Opslag</span>
+    <span class="lbl">{t('cap.opslag')}</span>
     {#each data.storage as s (s.service_id + s.name)}
       {@const p = pct(s.used, s.total)}
       <div class="st">
         <div class="sn"><b>{s.name}</b><small>{s.type || ''}{s.nodes?.length ? ` · gedeeld door ${s.nodes.join(', ')}` : data.storage.some((x) => x.service !== s.service) ? ` · ${s.service}` : ''}</small></div>
         <div class="sm">
           <div class="meter"><i class={lvl(p)} style="width:{Math.min(100, p || 0)}%"></i></div>
-          <small>{bytes(s.used)} van {bytes(s.total)} · {fmtPct(p)}</small>
+          <small>{t('cap.van', { used: bytes(s.used), total: bytes(s.total) })} · {fmtPct(p)}</small>
         </div>
         <svg viewBox="0 0 120 24" class="sp" aria-hidden="true"><polyline points={spark(s.series)} /></svg>
         <div class="fc {leftLvl(s.days_left)}"><b>{left(s.days_left)}</b><small>{rate(s.rate_per_day)}</small></div>
@@ -112,7 +112,7 @@
     {#if data.nodes.length || data.guests.length}
     <span class="lbl">Nodes</span>
     <table class="tbl">
-      <thead><tr><th>node</th><th>cpu</th><th>cpu piek 24u</th><th>ram</th><th>ram piek 24u</th><th>rootfs</th></tr></thead>
+      <thead><tr><th>node</th><th>cpu</th><th>{t('cap.cpu_piek')}</th><th>ram</th><th>{t('cap.ram_piek')}</th><th>rootfs</th></tr></thead>
       <tbody>
         {#each data.nodes as n (n.service_id + n.name)}
           {@const m = pct(n.mem, n.mem_total)}

@@ -21,7 +21,7 @@
     try { lines = (await api(`/revisions/${r.id}/diff?tegen=nu`)).changes } catch { /* dan zonder lijst */ }
     const text = t('rev.vraag', { naam: r.summary, tijd: fmt(r.created_at) }) + ' ' +
       (lines.length ? t('rev.verandert') : t('rev.niets'))
-    if (!(await ask(text, { ok: 'Terugzetten', danger: true, lines }))) return
+    if (!(await ask(text, { ok: t('rev.terugzetten'), danger: true, lines }))) return
     try {
       // Zet de oude versie checks stil (gepauzeerd, verwijderd, meldingen uit), dan vraagt dat een recente 2FA.
       await withReauth(() => api(`/revisions/${r.id}/restore`, { method: 'POST' }))

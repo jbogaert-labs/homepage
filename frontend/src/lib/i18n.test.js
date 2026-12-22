@@ -86,3 +86,26 @@ test('geen {@html t(...)} met variabelen: altijd tHtml (CONTRIBUTING.md)', async
   }
   assert.deepEqual(bad, [])
 })
+
+// Bug audit 22/12: vaste Nederlandse tekst in de opmaak, in knoppen van een bevestiging of in een melding bleef
+// Nederlands in de Engelse versie. Alles wat de gebruiker leest, gaat door t().
+const NL_WOORD = new RegExp('\\b(van|het|een|niet|geen|niets|voor|naar|met|bij|nog|wordt|zijn|ook|opslaan|bewaard|leeg|' +
+  'terug|afmelden|opruimen|uitvoeren|onderhoud|piek|veld|kolom|tegel|formulier|methode|hoeveel|tekst|wachtwoord|' +
+  'gebruiker|alle|andere|nieuwe?|kies|toevoegen|wissen|verwijderen|bewerken|sluiten|klaar|bezig|fout|opnieuw|' +
+  'instellingen|beveiliging|meldingen?|opslag|bewaren|terugzetten|onderbroken|vernieuwen|zoeken)\\b', 'i')
+
+test('geen vaste Nederlandse tekst buiten t() in de vensters', () => {
+  const src = new URL('./', import.meta.url)
+  const hits = []
+  for (const f of readdirSync(src).filter((x) => x.endsWith('.svelte'))) {
+    const s = readFileSync(new URL(f, src), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/<style[\s\S]*?<\/style>/g, '')
+    const markup = s.replace(/<script[\s\S]*?<\/script>/g, '')
+    for (const m of markup.matchAll(/>([^<>{}]+)</g)) if (NL_WOORD.test(m[1].trim())) hits.push(`${f}: ${m[1].trim()}`)
+    const literal = /\b(?:ok|cancel|title|placeholder|label|msg|err|error|status|note|hint)\s*[:=]\s*'([^'$]+)'/g
+    for (const m of s.matchAll(literal)) if (NL_WOORD.test(m[1])) hits.push(`${f}: '${m[1]}'`)
+    for (const m of s.matchAll(/\b(?:ask|askText|toast)\(\s*['`]([^'`$]+)['`]/g)) {
+      if (NL_WOORD.test(m[1])) hits.push(`${f}: '${m[1]}'`)
+    }
+  }
+  assert.deepEqual(hits, [])
+})

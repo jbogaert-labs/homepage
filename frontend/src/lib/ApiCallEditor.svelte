@@ -202,7 +202,7 @@
         {:else}
           <p class="hint">{t('ace.geen_velden')}{show === 'tile' ? ` ${t('ace.zonder_velden')}` : ''}</p>
         {/each}
-        <button class="mini" onclick={() => fields.push({ label: '', path: '', format: 'auto', suffix: '', warn: null, err: null, equals: '' })}>+ veld</button>
+        <button class="mini" onclick={() => fields.push({ label: '', path: '', format: 'auto', suffix: '', warn: null, err: null, equals: '' })}>{t('ace.plus_veld')}</button>
 
         <div class="rh tbl"><b>{t('ace.tabel')}</b><small>{t('ace.in_mini')}</small></div>
         {#if table}
@@ -217,7 +217,7 @@
             </div>
           {/each}
           {#if !table.columns.length}<p class="hint">{t('ace.klik_kolom')}</p>{/if}
-          <button class="mini" onclick={() => table.columns.push({ label: '', path: '', format: 'auto' })}>+ kolom</button>
+          <button class="mini" onclick={() => table.columns.push({ label: '', path: '', format: 'auto' })}>{t('ace.plus_kolom')}</button>
           {#if tableRows.length && table.columns.length}
             <table class="tp">
               <thead><tr>{#each table.columns as col}<th>{col.label || col.path}</th>{/each}</tr></thead>

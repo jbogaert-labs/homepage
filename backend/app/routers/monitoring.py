@@ -18,6 +18,7 @@ from ..deps import audit, confirm_silence, current_session, current_user, event,
 from ..layout import record_revision
 from ..models import AppState, CheckResult, Group, Service, ServiceState, Session, User
 from ..monitoring import buitencheck, checks, coverage, rollup, routes
+from ..monitoring.checks import is_slow_note
 from ..monitoring.engine import active, down_after, reset_state
 from ..monitoring.rollup import NOT_MAINT
 from ..schemas import TAG, CheckIn, clean_check, clean_tags
@@ -156,6 +157,7 @@ async def _all_status(db: AsyncSession) -> dict:
             "down_after": down_after(checks.get(s.service_id)),
             "redirected_to": s.redirected_to,
             "note": s.note,
+            "note_slow": is_slow_note(s.note),
             "stale": s.stale,
         }
         for s in states if active(checks.get(s.service_id))

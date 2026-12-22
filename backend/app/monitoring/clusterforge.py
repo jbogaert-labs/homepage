@@ -98,7 +98,7 @@ ALIASES: dict[str, tuple[str, ...]] = {
     "Media": ("media", "multimedia", "entertainment"),
     "Downloads": ("downloads", "tools", "hulpmiddelen"),
     "Domotica": ("domotica", "smart home", "smarthome", "home automation", "huis"),
-    "AI": ("ai", "kunstmatige intelligentie"),
+    "AI": ("ai", "kunstmatige intelligentie", "artificial intelligence"),
     "Productiviteit": ("productiviteit", "productivity", "kantoor", "apps"),
     "Beveiliging": ("beveiliging", "security", "infrastructuur"),
     "Monitoring": ("monitoring", "infrastructuur"),

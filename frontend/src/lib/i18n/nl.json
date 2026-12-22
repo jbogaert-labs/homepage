@@ -3152,5 +3152,21 @@
  "welkom.cf_later": "<b>Gebruik je ClusterForge?</b> Dan wordt elke dienst die ClusterForge kent een tegel, en blijft die vanzelf bijgewerkt. Eén sleutel: in ClusterForge Instellingen → Dashboard-API (homepage) → Token maken.",
  "sf.geheimen_onleesbaar": "De bewaarde geheimen zijn op deze node niet te lezen (andere secret.key). Zet de juiste secret.key terug, of vul de geheimen opnieuw in: bewaren vervangt ze.",
  "tile.geheim_onleesbaar": "⚠ geheim onleesbaar",
- "hl.rt_docker": "Docker heeft geen maandelijkse test van de back-up. Zet zelf af en toe een dump terug op een test, zie Back-up en terugzetten."
+ "hl.rt_docker": "Docker heeft geen maandelijkse test van de back-up. Zet zelf af en toe een dump terug op een test, zie Back-up en terugzetten.",
+ "ace.plus_veld": "+ veld",
+ "ace.plus_kolom": "+ kolom",
+ "am.per_categorie": "API's per categorie",
+ "cap.opslag": "Opslag",
+ "cap.van": "{used} van {total}",
+ "cap.cpu_piek": "cpu piek 24u",
+ "cap.ram_piek": "ram piek 24u",
+ "pv.onderhoud_vraag": "Hoeveel minuten onderhoud voor alle services in '{name}'? (0 = stoppen)",
+ "pv.onderhoud": "Onderhoud",
+ "pv.leeg": "Leeg",
+ "sf.body_form": "formulier",
+ "sf.portainer_tegel": "Portainer-tegel",
+ "sec.alle_afmelden_vraag": "Alle andere apparaten afmelden?",
+ "sec.afmelden_knop": "Afmelden",
+ "hs.terug_gewoon": "Terug naar de gewone kleur.",
+ "cl.opruimen": "Opruimen"
 }

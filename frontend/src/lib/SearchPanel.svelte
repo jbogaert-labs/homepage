@@ -236,7 +236,7 @@
       return
     }
     const what = `${a.label} ${a.target || ''}`.trim()
-    if (a.confirm && !(await ask(`${a.service}: ${what}?`, { ok: 'Uitvoeren', danger: !!a.danger }))) return
+    if (a.confirm && !(await ask(`${a.service}: ${what}?`, { ok: t('integ.uitvoeren'), danger: !!a.danger }))) return
     quickBusy = true
     try {
       const r = await withReauth(() => (a.endpoint

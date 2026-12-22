@@ -3152,5 +3152,21 @@
  "welkom.cf_later": "<b>Do you use ClusterForge?</b> Then every service ClusterForge knows becomes a tile and stays up to date. One key: in ClusterForge Settings → Dashboard API (homepage) → Create token.",
  "sf.geheimen_onleesbaar": "The stored secrets cannot be read on this node (it has a different secret.key). Restore the right secret.key, or enter the secrets again: saving replaces them.",
  "tile.geheim_onleesbaar": "⚠ secret unreadable",
- "hl.rt_docker": "Docker has no monthly restore test of the backup. Test a dump yourself now and then, see Backup and restore."
+ "hl.rt_docker": "Docker has no monthly restore test of the backup. Test a dump yourself now and then, see Backup and restore.",
+ "ace.plus_veld": "+ field",
+ "ace.plus_kolom": "+ column",
+ "am.per_categorie": "APIs by category",
+ "cap.opslag": "Storage",
+ "cap.van": "{used} of {total}",
+ "cap.cpu_piek": "cpu peak 24h",
+ "cap.ram_piek": "ram peak 24h",
+ "pv.onderhoud_vraag": "How many minutes of maintenance for all services in '{name}'? (0 = stop)",
+ "pv.onderhoud": "Maintenance",
+ "pv.leeg": "Empty",
+ "sf.body_form": "form",
+ "sf.portainer_tegel": "Portainer tile",
+ "sec.alle_afmelden_vraag": "Sign out all other devices?",
+ "sec.afmelden_knop": "Sign out",
+ "hs.terug_gewoon": "Back to the default colour.",
+ "cl.opruimen": "Clean up"
 }

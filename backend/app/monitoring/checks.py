@@ -670,7 +670,7 @@ def ping_result(text: str, returncode: int, check: dict | None = None) -> Outcom
     except (TypeError, ValueError):
         limit = 50
     if loss and loss >= limit:
-        out.note = f"{LOSS}: {loss} %"
+        out.note = f"verlies: {loss} %"  # = LOSS; letterlijk, zodat de vertaling (vertalingen/en.json) past
     return out
 
 
@@ -766,8 +766,9 @@ def slow_note(check: dict, out: Outcome) -> Outcome:
     except (TypeError, ValueError):
         limit = 0
     if limit and out.ok and out.latency_ms is not None and out.latency_ms > limit:
-        text = f"{SLOW}: {round(out.latency_ms)} ms"
-        out.note = f"{out.note}, {text}" if out.note else text
+        text = f"traag: {round(out.latency_ms)} ms"  # = SLOW; letterlijk, zodat de vertaling past
+        # " · " tussen twee kanttekeningen: zo vertaalt i18n ze elk apart.
+        out.note = f"{out.note} · {text}" if out.note else text
     return out
 
 
@@ -918,3 +919,9 @@ def _short(e: Exception) -> str:
         if needle in text:
             return f"{label} ({text})"[:300]
     return text[:300]
+
+
+def is_slow_note(note: str | None) -> bool:
+    """Bugaudit 22/12 (vertalingen): is de kanttekening "traag" of "verlies"? De frontend kleurt ze dan, zonder op de
+    (vertaalde) tekst te vergelijken."""
+    return bool(note) and (f"{SLOW}: " in note or f"{LOSS}: " in note)

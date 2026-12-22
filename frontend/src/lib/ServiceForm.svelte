@@ -536,13 +536,13 @@
           <summary>{t('sf.verzoek')}</summary>
           <div class="grid">
             <div>
-              <label class="lbl" for="sf-m">Methode</label>
+              <label class="lbl" for="sf-m">{t('ace.methode')}</label>
               <select id="sf-m" bind:value={method}>{#each METHODS as m}<option>{m}</option>{/each}</select>
             </div>
             {#if BODY_METHODS.includes(method)}
               <div>
                 <label class="lbl" for="sf-bt">{t('sf.body_als')}</label>
-                <select id="sf-bt" bind:value={bodyType}><option value="json">JSON</option><option value="form">formulier</option><option value="text">tekst</option></select>
+                <select id="sf-bt" bind:value={bodyType}><option value="json">JSON</option><option value="form">{t('sf.body_form')}</option><option value="text">{t('fmt.text')}</option></select>
               </div>
               <div class="full">
                 <label class="lbl" for="sf-body">Body</label>
@@ -580,7 +580,7 @@
       {:else if checkType === 'container'}
         <div class="grid">
           <div>
-            <label class="lbl" for="sf-pt">Portainer-tegel</label>
+            <label class="lbl" for="sf-pt">{t('sf.portainer_tegel')}</label>
             <select id="sf-pt" bind:value={portainerId} onchange={pickPortainer}>
               <option value={null}>{t('sf.kies')}</option>
               {#each portainers as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
