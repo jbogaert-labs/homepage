@@ -482,6 +482,8 @@ def _restore(r: dict, now: datetime, fix: dict) -> list[dict]:
                      (f"Wat pg_restore schreef, staat in {sc.RESTORE_LOG} bij de back-ups. " if r.get("log") else "") +
                      f"Opnieuw proberen: {sc.RESTORE_RUN}.", fix,
                      sig=r.get("at"), since=r.get("at"))]
+    if r.get("docker") and not r.get("status"):
+        return []  # bugaudit M4: geen maandelijkse test in Docker
     since = r.get("last_ok") or r.get("missing_since")
     days = (now - _aware(datetime.fromisoformat(since))).days if since else 0
     if days > sc.RESTORE_STALE.days:

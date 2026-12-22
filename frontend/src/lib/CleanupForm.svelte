@@ -58,7 +58,7 @@
 
   async function go() {
     if (!(await ask(t('cleanup.vraag', { naam: plan.fqdn, n: plan.steps.length }),
-                    { ok: 'Opruimen', danger: true }))) return
+                    { ok: t('cl.opruimen'), danger: true }))) return
     busy = true
     error = ''
     try {

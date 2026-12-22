@@ -201,7 +201,7 @@
   async function testCheck() {
     proef = { busy: true }
     try {
-      proef = await api('/checks/proef', { method: 'POST', body: { check: buildCheck(), url: url.trim() || null } })
+      proef = await api('/checks/proef', { method: 'POST', body: { check: buildCheck(), url: url.trim() || null, service_id: s.id ?? null } })
     } catch (e) { proef = { ok: false, error: e.message } }
   }
   const proefText = (p) => p.ok
@@ -212,7 +212,7 @@
   async function testWebhook() {
     hookTest = { busy: true }
     try {
-      hookTest = await api('/checks/webhook-proef', { method: 'POST', body: { webhook: webhook.trim(), name: name.trim() || null } })
+      hookTest = await api('/checks/webhook-proef', { method: 'POST', body: { webhook: webhook.trim(), name: name.trim() || null, service_id: s.id ?? null } })
     } catch (e) { hookTest = { ok: false, error: e.message } }
   }
 
@@ -536,13 +536,13 @@
           <summary>{t('sf.verzoek')}</summary>
           <div class="grid">
             <div>
-              <label class="lbl" for="sf-m">Methode</label>
+              <label class="lbl" for="sf-m">{t('ace.methode')}</label>
               <select id="sf-m" bind:value={method}>{#each METHODS as m}<option>{m}</option>{/each}</select>
             </div>
             {#if BODY_METHODS.includes(method)}
               <div>
                 <label class="lbl" for="sf-bt">{t('sf.body_als')}</label>
-                <select id="sf-bt" bind:value={bodyType}><option value="json">JSON</option><option value="form">formulier</option><option value="text">tekst</option></select>
+                <select id="sf-bt" bind:value={bodyType}><option value="json">JSON</option><option value="form">{t('sf.body_form')}</option><option value="text">{t('fmt.text')}</option></select>
               </div>
               <div class="full">
                 <label class="lbl" for="sf-body">Body</label>
@@ -580,7 +580,7 @@
       {:else if checkType === 'container'}
         <div class="grid">
           <div>
-            <label class="lbl" for="sf-pt">Portainer-tegel</label>
+            <label class="lbl" for="sf-pt">{t('sf.portainer_tegel')}</label>
             <select id="sf-pt" bind:value={portainerId} onchange={pickPortainer}>
               <option value={null}>{t('sf.kies')}</option>
               {#each portainers as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
@@ -707,7 +707,7 @@
       {/if}
     </details>
 
-    <details class="adv" open={type !== 'link' || secretKeys.length > 0 || !!apiId}>
+    <details class="adv" open={type !== 'link' || secretKeys.length > 0 || !!apiId || !!s.secrets_unreadable}>
       <summary>{t('sf.integratie')}</summary>
       <div class="grid">
         <div class="full">
@@ -751,6 +751,7 @@
       </div>
       {#if !apiId}
       <span class="lbl">{t('sf.geheimen')}</span>
+      {#if s.secrets_unreadable}<p class="onleesbaar" role="alert">{t('sf.geheimen_onleesbaar')}</p>{/if}
       {#each secretKeys as k (k)}
         <div class="row secret">
           <code class:gone={removed.includes(k)}>{k} = ••••••</code>
@@ -815,5 +816,6 @@
   .hook .row input { flex: 1; min-width: 0 }
   .hook .ok { color: var(--ok); font-size: 12.5px }
   .hook .bad { color: var(--err); font-size: 12.5px; overflow-wrap: anywhere }
+  .onleesbaar { color: var(--err); font-size: 12.5px; margin: 2px 0 6px; overflow-wrap: anywhere }
   .certdays { width: 4.5em; display: inline-block; padding: 2px 4px; margin: 0 2px; }
 </style>

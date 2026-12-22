@@ -82,9 +82,10 @@ bouw_venv() {
   fi
   rm -rf "$d"
   python3 -m venv "$d"
-  "$d/bin/pip" install -q --upgrade pip
-  # Precies wat in de lock staat, niets anders; pip check controleert dat er niets ontbreekt.
-  "$d/bin/pip" install -q --no-deps -r "$lock"
+  # Precies wat in de lock staat, niets anders, en elk bestand met de hash uit de lock (HP-15): een ander bestand
+  # onder dezelfde versie wordt geweigerd. pip check controleert dat er niets ontbreekt. Geen pip-upgrade vooraf: die
+  # zou zonder hash binnenkomen; de pip van Debian 12 en 13 kan dit al.
+  "$d/bin/pip" install -q --require-hashes --no-deps -r "$lock"
   "$d/bin/pip" check
   touch "$d/.klaar"
   echo "Bibliotheken: $VENV_NIEUW gebouwd."
@@ -660,7 +661,12 @@ sysctl -q -w net.ipv4.ping_group_range="0 2147483647" 2>/dev/null || warn "ping_
 NPM_BEWAAR="$NPM_IP"
 [ -z "$NPM_GOK" ] || NPM_BEWAAR=""
 if grep -q '^HOMEPAGE_NPM_IP=' "$CONF_DIR/homepage.env"; then
-  sed -i "s/^HOMEPAGE_NPM_IP=.*/HOMEPAGE_NPM_IP=$NPM_BEWAAR/" "$CONF_DIR/homepage.env"
+  # Zonder sed: een netwerk (192.168.1.4/30) bevat het scheidingsteken van sed en stopte zo de hele update.
+  NPM_ENV_TMP=$(mktemp)
+  NPM_BEWAAR="$NPM_BEWAAR" awk '/^HOMEPAGE_NPM_IP=/ { print "HOMEPAGE_NPM_IP=" ENVIRON["NPM_BEWAAR"]; next } { print }' \
+    "$CONF_DIR/homepage.env" > "$NPM_ENV_TMP"
+  cat "$NPM_ENV_TMP" > "$CONF_DIR/homepage.env"
+  rm -f "$NPM_ENV_TMP"
 else
   echo "HOMEPAGE_NPM_IP=$NPM_BEWAAR" >> "$CONF_DIR/homepage.env"
 fi

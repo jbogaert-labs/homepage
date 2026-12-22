@@ -25,7 +25,7 @@ from ..security import LoginLimiter, decrypt_json, encrypt
 
 router = APIRouter(prefix="/api/webpush", tags=["webpush"])
 
-renew_limiter = LoginLimiter()
+renew_limiter = LoginLimiter()  # per proces volstaat: 256 bits toeval (zie sharedlimits.py)
 RENEW_MAX_FAILURES = 10
 _DUMMY = "0" * 64
 
@@ -205,7 +205,7 @@ async def renew_subscription(body: RenewIn, request: Request, db: AsyncSession =
     # Een browser blijft bij zijn eigen pushdienst (Chrome bij Google, Safari bij Apple). Een ander adres bij een
     # andere dienst is dus niet dit toestel.
     try:
-        old = decrypt_json(s.data).get("endpoint") or ""
+        old = decrypt_json(s.data, strict=True).get("endpoint") or ""
     except Exception:  # noqa: BLE001 - onleesbare oude rij: dan het nieuwe adres zonder vergelijking
         old = ""
     if old and webpush.service_of(old) != webpush.service_of(body.subscription.endpoint):

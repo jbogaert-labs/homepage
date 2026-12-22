@@ -400,6 +400,8 @@ class ServiceOut(BaseModel):
     notes: str | None = None
     api_id: int | None = None
     secret_keys: list[str] = []
+    # Bugaudit 22/12 (H1): de bewaarde geheimen zijn met een andere secret.key versleuteld: opnieuw invullen.
+    secrets_unreadable: bool = False
     tags: list[str] = []
 
     @field_validator("tags", mode="before")

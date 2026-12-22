@@ -191,8 +191,10 @@ async def from_opnsense(svc: Service, clients: HttpClients) -> list[dict]:
     return [t]
 
 
-async def from_ssh(h: SshHost, login: Login) -> list[dict]:
+async def from_ssh(h: SshHost, login: Login | Exception) -> list[dict]:
     key = f"ssh:{h.id}"
+    if isinstance(login, Exception):
+        return [target(key, h.name, "host", h.service_id, error=f"De SSH-login is niet te lezen: {login}")]
     if not h.host_key:
         return [target(key, h.name, "host", h.service_id,
                        error="Open eerst één keer een terminal naar deze host om de hostsleutel te bevestigen")]
@@ -244,7 +246,14 @@ async def collect(db: AsyncSession, clients: HttpClients) -> list[dict]:
         Service.type.in_(("proxmox", "proxmoxbackupserver", "portainer", "opnsense"))))).scalars().all()
     hosts = (await db.execute(select(SshHost).where(SshHost.updates.in_(("host", "cts"))))).scalars().all()
     d = await defaults(db)
-    logins = {h.id: await login_for(db, h, d) for h in hosts}
+    # Bugaudit 22/12 (H1): een login die deze node niet kan lezen (andere secret.key) wordt een fout van die host,
+    # niet van de hele ronde.
+    logins: dict[int, Login | Exception] = {}
+    for h in hosts:
+        try:
+            logins[h.id] = await login_for(db, h, d)
+        except ValueError as e:
+            logins[h.id] = e
     # Alles gelezen: geen transactie open tijdens de API-vragen en SSH (tot SSH_TIMEOUT per machine). De verbinding
     # gaat terug naar de pool; tegels en hosts blijven bruikbaar (expire_on_commit=False).
     await db.commit()

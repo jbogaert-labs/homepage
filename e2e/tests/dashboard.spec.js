@@ -464,8 +464,10 @@ test('checks zoals Kuma: Redis, omgekeerd, melden en webhook terugzien', async (
   const H = { 'X-Requested-With': 'homepage' }
   const svc = (await (await page.request.get('/api/layout', { headers: H })).json()).pages
     .flatMap((p) => p.groups.flatMap((g) => g.services)).find((x) => x.name === 'Cache')
+  // Het webhook-adres staat versleuteld bij de geheimen en komt alleen gemaskeerd terug.
   expect(svc.check).toMatchObject({ type: 'redis', target: '127.0.0.1:8000', invert: true, notify: 'centrum',
-    webhook: 'https://hooks.example/abc' })
+    webhook: 'https://hooks.example/***' })
+  expect(JSON.stringify(svc)).not.toContain('/abc')
   // Het webhook-adres gaat niet mee in een export.
   expect(await (await page.request.get('/api/export', { headers: H })).text()).not.toContain('hooks.example')
   await page.getByRole('button', { name: '✓ klaar' }).click()
@@ -476,7 +478,7 @@ test('checks zoals Kuma: Redis, omgekeerd, melden en webhook terugzien', async (
   await expect(page.locator('#sf-ct')).toHaveValue('redis')
   await expect(page.getByRole('checkbox', { name: /^omgekeerd/ })).toBeChecked()
   await expect(page.locator('#sf-nm')).toHaveValue('centrum')
-  await expect(page.locator('#sf-hook')).toHaveValue('https://hooks.example/abc')
+  await expect(page.locator('#sf-hook')).toHaveValue('https://hooks.example/***')
   await page.reload()
   await page.request.delete(`/api/services/${svc.id}`, { headers: H })
   await page.reload()

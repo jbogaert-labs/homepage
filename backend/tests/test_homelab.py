@@ -76,11 +76,25 @@ async def test_cluster_versies_en_qdevice(authed):
     assert set(v["alerts"]) == {"thuis|version:patch"}
     assert [r["state"] for r in await setupcheck.homelab_rows(db, False)] == ["ok"]
     got = [(t, lvl) for t, lvl, _ in await _notes(db, "cluster")]
-    assert ("Alle nodes van cluster thuis draaien weer dezelfde Proxmox-versie", "ok") in got
+    # Bug audit: only the patch level still differs, so not "the same version" yet.
+    assert ("Alle nodes van cluster thuis draaien weer dezelfde Proxmox-release; alleen het patchniveau verschilt "
+            "nog", "ok") in got
     assert ("QDevice van cluster thuis is weer verbonden", "ok") in got
     assert len(got) == 4
     r = (await authed.get("/api/cluster")).json()
     assert r["items"][0]["qdevice"]["state"] == "Connected" and r["qnetd"] == []
+
+    # Bug audit: removing the Proxmox tile is no "back in order".
+    world.versions = {"pve50": "8.2.4", "pve51": "8.3.1", "pve52": "8.3.2", "pi": "8.3.1"}
+    v = await cluster.run_cluster(db, http)
+    await db.commit()
+    assert "thuis|version:mix" in v["alerts"]
+    before = len(await _notes(db, "cluster"))
+    sid = v["items"][0]["service_id"]
+    assert (await authed.delete(f"/api/services/{sid}")).status_code == 200
+    v = await cluster.run_cluster(db, http)
+    await db.commit()
+    assert v["alerts"] == {} and len(await _notes(db, "cluster")) == before
 
 
 class Lab:

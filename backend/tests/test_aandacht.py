@@ -511,3 +511,38 @@ async def test_bronnen_gemeten(authed, monkeypatch, caplog):
     assert set(att.TIMINGS) == {fn.__name__ for fn in att.SOURCES}
     assert all(v >= 0 for v in att.TIMINGS.values())
     assert any("Aandacht: bron services duurde" in r.getMessage() for r in caplog.records)
+
+
+def test_geen_hersteltest_in_docker():
+    """Bug audit (M4): Docker has no monthly restore test, so no warning that it did not run."""
+    from datetime import datetime, timedelta, timezone
+
+    from app import attention
+    from app.health import selfcheck as sc
+
+    now = datetime.now(timezone.utc)
+    old = {"missing_since": (now - timedelta(days=41)).isoformat()}
+    r = sc.restore_state(None, old, now, docker=True)
+    assert r["docker"] and attention._restore(r, now, {}) == []
+    r = sc.restore_state(None, old, now)
+    assert [x["key"] for x in attention._restore(r, now, {})] == ["selfrestore"]
+
+
+def test_kopie_buiten_de_container_houdt_de_volgorde(tmp_path):
+    """Bug audit (L5): the copy keeps the time of each dump, so the newest dump stays the newest."""
+    import os
+    import time
+    from datetime import datetime, timezone
+
+    from app.health import selfcheck as sc
+
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    src.mkdir()
+    dst.mkdir()
+    now = time.time()
+    for i, day in enumerate(("2026-12-20", "2026-12-21", "2026-12-22")):
+        p = src / f"homepage-{day}.dump"
+        p.write_bytes(b"x" * (10 + i))
+        os.utime(p, (now - (2 - i) * 86400, now - (2 - i) * 86400))
+    sc.offsite_copy(src, dst, None, datetime.now(timezone.utc))
+    assert sc.list_dumps(dst)[0]["name"] == "homepage-2026-12-22.dump"

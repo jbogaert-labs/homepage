@@ -13,7 +13,7 @@ def test_drempel():
     assert slow_note({}, Outcome(True, 9999.0)).note is None
     # Down blijft down, zonder label; een bestaande kanttekening blijft staan.
     assert slow_note({"slow_ms": 500}, Outcome(False, 900.0, error="x")).note is None
-    assert slow_note({"slow_ms": 500}, Outcome(True, 900.0, note=SELF_SIGNED)).note == f"{SELF_SIGNED}, traag: 900 ms"
+    assert slow_note({"slow_ms": 500}, Outcome(True, 900.0, note=SELF_SIGNED)).note == f"{SELF_SIGNED} · traag: 900 ms"
     assert slow_note({"slow_ms": "kapot"}, Outcome(True, 900.0)).note is None
 
 
@@ -30,3 +30,14 @@ def test_instelling():
     assert "slow_ms" not in clean_check({"type": "push", "slow_ms": 500})
     with pytest.raises(ValueError, match="slow_ms"):
         clean_check({"type": "http", "slow_ms": 0})
+
+
+def test_traag_vertaald_en_herkend():
+    """Bug audit (translations): the note is translated, the tile recognises it by a flag, not by its text."""
+    from app import i18n
+    from app.monitoring.checks import is_slow_note
+
+    note = f"{SELF_SIGNED} · traag: 900 ms"
+    assert i18n.tr(note, "en") == "self-signed certificate · slow: 900 ms"
+    assert i18n.tr("verlies: 67 %", "en") == "loss: 67 %"
+    assert is_slow_note(note) and is_slow_note("verlies: 67 %") and not is_slow_note(SELF_SIGNED)

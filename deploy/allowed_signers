@@ -1,0 +1,6 @@
+# Public keys that may sign release tags, in git's allowed-signers format (ssh-keygen -Y, "ALLOWED SIGNERS"):
+#   <identity> namespaces="git" ssh-ed25519 AAAA...
+# The self-update (deploy/zelfupdate.sh) checks the tag of a new version against this file from the version that is
+# running now, before it runs anything from the new version as root. While this file holds no key, tags are not
+# checked. Once a release ships a key here, every later self-update requires a tag signed with it (git tag -s with
+# gpg.format=ssh).

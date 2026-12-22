@@ -31,7 +31,7 @@ WORKDIR /app/backend
 COPY backend/requirements.lock ./
 # pip is only needed to install: removing it (and the wheels ensurepip keeps) takes its vendored libraries, such as
 # urllib3 and msgpack, and their CVEs out of the image. Nothing at runtime uses pip.
-RUN pip install --no-cache-dir --no-deps -r requirements.lock \
+RUN pip install --no-cache-dir --require-hashes --no-deps -r requirements.lock \
     && python -m pip uninstall -y -q pip \
     && rm -rf /usr/local/lib/python3.*/ensurepip/_bundled
 COPY backend/ ./

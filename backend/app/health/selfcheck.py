@@ -7,6 +7,7 @@ zelf wordt nergens bewaard. Terugzetten: python -m app.health.selfcheck decrypt 
 """
 
 import asyncio
+import contextlib
 import base64
 import hashlib
 import json
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -92,9 +93,13 @@ Loopt er iets mis: homepage-diagnose zet alles samen in één bestand.
 
 async def heartbeat(db: AsyncSession, started: datetime) -> None:
     now = datetime.now(timezone.utc).replace(microsecond=0)
+    from ..codeversie import CONTENT
     from ..codeversie import STARTED as code
+    from ..models import this_node
 
-    value = {"at": now.isoformat(), "started": started.isoformat(), "pid": os.getpid(), "code": code}
+    # node en inhoud: zo kan een andere node nagaan of de worker dezelfde versie draait (bugaudit M3).
+    value = {"at": now.isoformat(), "started": started.isoformat(), "pid": os.getpid(), "code": code,
+             "node": this_node(), "content": CONTENT}
     st = await db.get(AppState, HEARTBEAT_KEY)
     if st:
         st.value = value
@@ -133,8 +138,12 @@ async def check_worker(db: AsyncSession) -> dict:
     now = datetime.now(timezone.utc)
     hb = await db.get(AppState, HEARTBEAT_KEY)
     status = worker_status(hb.value if hb else None, now)
-    flag = await db.get(AppState, "worker_alert")
-    alerted = bool(flag and flag.value.get("down"))
+    # Bugaudit 22/12 (L8): elke API-node bewaakt de worker. De rij vergrendelen, zodat maar één node de melding maakt
+    # (de andere wacht en ziet dan dat ze er al is).
+    await ensure_state(db, "worker_alert")
+    flag = (await db.execute(select(AppState).where(AppState.key == "worker_alert").with_for_update()
+                             .execution_options(populate_existing=True))).scalar_one_or_none()
+    alerted = bool(flag and (flag.value or {}).get("down"))
     if hb and not status["ok"] and not alerted:
         notify(db, "De worker van LabBeacon draait niet",
                f"{status['why']}. Checks, meldingen en back-up-kopieën staan stil.\n"
@@ -224,12 +233,13 @@ def read_restore(folder: Path) -> dict | None:
             "log": v.get("log") == "1"}
 
 
-def restore_state(found: dict | None, prev: dict, now: datetime) -> dict:
+def restore_state(found: dict | None, prev: dict, now: datetime, docker: bool = False) -> dict:
     """Wat de zelfcontrole van de test bijhoudt: het laatste resultaat, wanneer de test laatst lukte, en sinds wanneer
-    er nog geen is (voor de waarschuwing na RESTORE_STALE)."""
+    er nog geen is (voor de waarschuwing na RESTORE_STALE). Bugaudit 22/12 (M4): in Docker bestaat de maandelijkse
+    test niet (het is een systemd-timer); dan geen waarschuwing dat hij niet liep (docker=True)."""
     if found is None:
         return {"status": None, "last_ok": prev.get("last_ok"),
-                "missing_since": prev.get("missing_since") or now.isoformat()}
+                "missing_since": prev.get("missing_since") or now.isoformat(), "docker": docker}
     return {**found, "last_ok": found["at"] if found["status"] == "ok" else prev.get("last_ok")}
 
 
@@ -374,6 +384,11 @@ def offsite_copy(src: Path, dst: Path, key_blob: dict | None, now: datetime, ver
             continue
         tmp = dst / f".{d['name']}.part"
         shutil.copyfile(src / d["name"], tmp)
+        # Bugaudit 22/12 (L5): de tijd van de dump meenemen. list_dumps sorteert erop; zonder dit toonde de kopie de
+        # oudste dump als nieuwste. Alleen de tijden (geen copystat): een NAS-share laat chmod vaak niet toe.
+        st = (src / d["name"]).stat()
+        with contextlib.suppress(OSError):
+            os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
         os.replace(tmp, target)
         copied.append(d["name"])
     if key_blob:
@@ -492,7 +507,8 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     alerts["connections"] = bool(conn_why)
 
     # De maandelijkse test van de back-up: één melding per mislukte test.
-    restore = restore_state(read_restore(s.backup_dir), prev.get("restore") or {}, now)
+    restore = restore_state(read_restore(s.backup_dir), prev.get("restore") or {}, now,
+                            docker=s.beheerd_door.strip().lower() == "docker")
     if restore["status"] == "fout" and alerts.get("restore") != restore["at"]:
         notify(db, "Back-up van LabBeacon lukt niet terug te zetten",
                f"{restore['dump'] or 'De nieuwste dump'}: {restore['why'] or 'onbekende fout'}\n" +

@@ -42,6 +42,8 @@ def test_tijdzone_uit_de_instelling(monkeypatch):
         assert str(tzinfo()) == "Europe/Brussels"
         monkeypatch.setattr(get_settings(), "timezone", "Mars/Olympus")
         assert apply_timezone() is None and str(tzinfo()) == "Europe/Brussels"
+        # Bug audit (L9): the process uses the same fallback as tzinfo().
+        assert winter.astimezone().strftime("%H:%M") == "03:00" and os.environ["TZ"] == "Europe/Brussels"
     finally:
         if before is None:
             os.environ.pop("TZ", None)

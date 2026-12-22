@@ -37,7 +37,7 @@ MAX_MSG = 300
 MAX_PING = 600_000
 _recent: dict[int, deque] = {}
 # Wie adressen probeert te raden: na 20 missers per IP een 429, zonder nog in de database te kijken.
-_misses = LoginLimiter()
+_misses = LoginLimiter()  # per proces volstaat: een push-adres is 256 bits toeval (zie sharedlimits.py)
 
 
 def _hash(token: str) -> str:

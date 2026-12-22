@@ -234,7 +234,7 @@
     } catch (e) { error = e.message }
   }
   async function revokeOthers() {
-    if (!(await ask('Alle andere apparaten afmelden?', { ok: 'Afmelden', danger: true }))) return
+    if (!(await ask(t('sec.alle_afmelden_vraag'), { ok: t('sec.afmelden_knop'), danger: true }))) return
     try {
       await withReauth(() => api('/auth/sessions/revoke-others', { method: 'POST' }))
       await loadSessions()

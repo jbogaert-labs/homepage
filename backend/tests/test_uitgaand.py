@@ -109,3 +109,50 @@ async def test_webhook_client_controleert_bij_het_verbinden(monkeypatch):
         error = await checkhooks.send(client, "http://hooks.example/x", {"a": 1})
     assert asked == ["hooks.example", "hooks.example"]
     assert error and "link-local" in error
+
+
+@pytest.mark.parametrize("host", ["64:ff9b::7f00:1", "64:ff9b::a9fe:a9fe", "64:ff9b:1::7f00:1", "2002:7f00:1::1",
+                                  "2002:a9fe:a9fe::1", "::127.0.0.1", "0.1.2.3", "2001:0:4136:e378:8000:63bf:80ff:fffe"])
+async def test_ingepakte_ipv4_adressen_en_dit_netwerk(host):
+    """NAT64, 6to4, Teredo and the old IPv4-compatible form carry an IPv4 address that ends up being used; 0.x.x.x
+    reaches the machine itself on Linux. (The Teredo address embeds 127.0.0.1 as its obfuscated client address.)"""
+    with pytest.raises(uitgaand.BlockedAddress):
+        await uitgaand.checked_address(host, 80)
+
+
+def test_gewone_ipv6_en_nat64_naar_het_lan_mogen():
+    assert not uitgaand.forbidden_ip("2001:db8::1")
+    assert not uitgaand.forbidden_ip("64:ff9b::c000:20a")  # 192.0.2.10 via NAT64
+    assert not uitgaand.forbidden_ip("2002:c000:20a::1")
+
+
+async def test_volgend_adres_als_het_eerste_niet_lukt(monkeypatch):
+    """A name with two checked addresses: the first refuses the connection, the second answers."""
+    async def handle(reader, writer):
+        writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+        await writer.drain()
+        writer.close()
+    server = await asyncio.start_server(handle, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    tried = []
+
+    async def addrs(host, p):
+        return ["192.0.2.1", "192.0.2.2"]
+
+    class Inner:
+        async def connect_tcp(self, ip, p, **kw):
+            tried.append(ip)
+            if ip == "192.0.2.1":
+                import httpcore
+                raise httpcore.ConnectError("refused")
+            return await uitgaand.httpcore.AnyIOBackend().connect_tcp("127.0.0.1", port, **kw)
+    monkeypatch.setattr(uitgaand, "checked_addresses", addrs)
+    t = uitgaand.checked_transport()
+    t._pool._network_backend._inner = Inner()
+    try:
+        async with httpx.AsyncClient(transport=t, timeout=5) as c:
+            assert (await c.get(f"http://twee.example:{port}/")).text == "ok"
+    finally:
+        server.close()
+        await server.wait_closed()
+    assert tried == ["192.0.2.1", "192.0.2.2"]

@@ -17,6 +17,7 @@ import httpx
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .. import inlinesecrets
 from ..db import ensure_state
 from ..models import Notification, Service
 from ..schemas import blocked_webhook_host, blocked_webhook_ip
@@ -32,6 +33,17 @@ BATCH = 100
 PARALLEL = 5
 LOCK = zlib.crc32(b"homepage:checkhooks")
 STATUS = {"err": "down", "warn": "down", "ok": "up", "info": "info"}
+
+
+def _hook(service: Service) -> str | None:
+    """Het webhook-adres van de check: versleuteld bewaard (HP-08, inlinesecrets), of nog in de check (oude rij)."""
+    from .. import inlinesecrets
+    from ..security import decrypt_json
+    try:
+        secrets = decrypt_json(service.secrets) if service.secrets else {}
+    except Exception:  # noqa: BLE001 - onleesbaar (andere sleutel): dan geen webhook
+        secrets = {}
+    return inlinesecrets.webhook_of(service.check, secrets)
 
 
 def payload(n: Notification, service: Service) -> dict:
@@ -70,7 +82,9 @@ async def send(client: httpx.AsyncClient, url: str, body: dict) -> str | None:
     try:
         r = await client.post(url, json=body, timeout=TIMEOUT, follow_redirects=False)
     except httpx.HTTPError as e:
-        return (f"{type(e).__name__}: {e}"[:300]) or type(e).__name__
+        # Het adres zelf is een geheim (HP-08): nooit in de fouttekst, die in het venster en de status komt.
+        text = str(e).replace(url, inlinesecrets.masked_webhook(url))
+        return (f"{type(e).__name__}: {text}"[:300]) or type(e).__name__
     if r.status_code >= 300:
         return f"HTTP {r.status_code}"
     return None
@@ -103,7 +117,7 @@ async def run_hooks(db: AsyncSession, client: httpx.AsyncClient, now: datetime |
     per: dict[int, list[Notification]] = {}
     for n in rows:
         service = services.get(n.service_id)
-        if service is not None and (service.check or {}).get("webhook"):
+        if service is not None and _hook(service):
             per.setdefault(service.id, []).append(n)
     errors = dict(value.get("fouten") or {})
     when = (now or datetime.now(timezone.utc)).isoformat()
@@ -111,11 +125,12 @@ async def run_hooks(db: AsyncSession, client: httpx.AsyncClient, now: datetime |
 
     async def one(sid: int) -> int:
         service, ok = services[sid], 0
+        url = _hook(service)
         async with gate:
             for n in per[sid]:
-                error = await send(client, service.check["webhook"], payload(n, service))
+                error = await send(client, url, payload(n, service))
                 if error:
-                    log.warning("webhook van %s mislukt: %s", service.name, error)
+                    log.warning("webhook van %s mislukt (zie de status van de webhook)", service.name)
                     old = errors.get(str(sid)) or {}
                     errors[str(sid)] = {"fout": error, "op": when, "sinds": old.get("sinds") or when}
                 else:

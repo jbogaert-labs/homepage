@@ -467,7 +467,7 @@ async def _send_device(db: AsyncSession, client: httpx.AsyncClient, sub: PushSub
         # blijft in de wachtrij tot dat bericht aankwam.
         drop, fresh = fresh[:len(fresh) - (budget - 1)], fresh[len(fresh) - (budget - 1):]
         dropped = [notes[r.notification_id].level if r.notification_id in notes else "info" for r in drop]
-    info = decrypt_json(sub.data)
+    info = decrypt_json(sub.data, strict=True)
     for r in fresh:
         n = notes.get(r.notification_id)
         if n is None:
@@ -537,7 +537,7 @@ async def send_test(db: AsyncSession, client: httpx.AsyncClient, sub: PushSubscr
     state = await keys(db)
     payload = {"title": "Testmelding van LabBeacon", "body": "Als je dit ziet, werken de meldingen op dit toestel.",
                "level": "info", "tag": "test", "url": "/"}
-    code, error = await deliver(client, decrypt_json(sub.data), payload, state, private_key(state))
+    code, error = await deliver(client, decrypt_json(sub.data, strict=True), payload, state, private_key(state))
     kind = _kind(code)
     if kind == "ok":
         _mark_ok(sub, datetime.now(timezone.utc))
@@ -603,7 +603,7 @@ async def endpoint_hosts(db: AsyncSession) -> list[tuple[str, str]]:
     out = []
     for s in (await db.execute(select(PushSubscription))).scalars():
         try:
-            host = urlsplit(decrypt_json(s.data).get("endpoint") or "").hostname
+            host = urlsplit(decrypt_json(s.data, strict=True).get("endpoint") or "").hostname
         except Exception:  # noqa: S112, BLE001 (sleutel gewisseld of kapotte rij: dan niet in de lijst)
             continue
         if host:

@@ -135,6 +135,7 @@ OK_TEXT = {"quorum": "Cluster {name} heeft weer quorum", "node": "Node {key} is 
            "api": "Clusterstatus van {name} is weer leesbaar",
            "version": "Alle nodes van cluster {name} draaien weer dezelfde Proxmox-versie",
            "qdevice": "QDevice van cluster {name} is weer verbonden"}
+OK_PATCH = "Alle nodes van cluster {name} draaien weer dezelfde Proxmox-release; alleen het patchniveau verschilt nog"
 
 
 async def run_cluster(db: AsyncSession, http: HttpClients) -> dict:
@@ -142,8 +143,9 @@ async def run_cluster(db: AsyncSession, http: HttpClients) -> dict:
     st = await db.get(AppState, STATE_KEY)
     prev = dict(st.value) if st else {}
     alerts: dict = dict(prev.get("alerts") or {})
-    items, seen = [], set()
+    items, seen, tiles = [], set(), set()
     for svc in (await db.execute(select(Service).where(Service.type == "proxmox").order_by(Service.id))).scalars():
+        tiles.add(svc.id)
         try:
             c = await fetch(svc, http)
         except IntegrationError as e:
@@ -176,8 +178,16 @@ async def run_cluster(db: AsyncSession, http: HttpClients) -> dict:
                    key=f"cluster|{k}")
     for k, v in alerts.items():
         if k not in now_bad and v["level"] != "info":
-            kind, _, key = k.split("|", 1)[1].partition(":")
-            notify(db, OK_TEXT[kind].format(name=v["name"], key=key), None, level="ok", source="cluster",
+            # Bugaudit 22/12: de Proxmox-tegel is weg. Dan is er niets opgelost, alleen niets meer om na te kijken.
+            if v.get("service_id") not in tiles:
+                continue
+            scope, _, what = k.partition("|")
+            kind, _, key = what.partition(":")
+            text = OK_TEXT[kind].format(name=v["name"], key=key)
+            if what == "version:mix" and f"{scope}|version:patch" in now_bad:
+                # Van verschillende versies naar alleen een ander patchniveau: nog niet "dezelfde versie".
+                text = OK_PATCH.format(name=v["name"])
+            notify(db, text, None, level="ok", source="cluster",
                    service_id=v.get("service_id"), key=f"cluster|{k}", recovers=v["level"])
     value = {"at": now.isoformat(), "items": items, "alerts": now_bad}
     if st:

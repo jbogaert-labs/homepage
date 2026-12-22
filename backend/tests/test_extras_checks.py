@@ -273,6 +273,19 @@ async def test_certificate_notifications(authed):
     assert (await authed.get("/api/status")).json()[str(node)]["cert_expires_at"]
 
 
+async def test_geen_certificaatmelding_tijdens_onderhoud(authed):
+    """Bug audit (L1): maintenance promises no notifications; the expiry date is still kept."""
+    _, node, _, _ = await _layout(authed)
+    await authed.post(f"/api/services/{node}/maintenance", json={"minutes": 60})
+    db = await _db()
+    s = await db.get(Service, node)
+    now = datetime.now(timezone.utc)
+    await record(db, s, Outcome(True, 3.0, cert_expires=now + timedelta(days=2)))
+    await db.commit()
+    assert await _titles(db) == []
+    assert (await db.get(ServiceState, node)).cert_expires_at is not None
+
+
 async def test_parent_validation_and_restore(authed):
     group, node, ct, app_ = await _layout(authed)
     body = {"group_id": group, "name": "pve50", "url": "https://pve50.be", "parent_id": app_}

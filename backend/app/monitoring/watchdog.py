@@ -126,11 +126,15 @@ NODE_EVERY = 60
 
 
 async def _report_node(maker: async_sessionmaker) -> None:
-    from .. import nodesleutel
+    from .. import nieuweservice, nodesleutel
+    from . import upgrade
 
     try:
         async with maker() as db:
             await nodesleutel.report(db)
+            # Bugaudit 22/12 (H2): manuele runs van een node die weg is, kan niemand meer afmaken.
+            await upgrade.mark_interrupted(db, ("manueel",), own=False)
+            await nieuweservice.mark_interrupted(db, own=False)
             await db.commit()
     except asyncio.CancelledError:
         raise

@@ -141,7 +141,7 @@ def _secrets_ok(secrets: str | None) -> bool:
     if not secrets:
         return True
     try:
-        decrypt_json(secrets)
+        decrypt_json(secrets, strict=True)
         return True
     except Exception:  # noqa: BLE001 - een andere secret.key: niet te lezen, dan zonder sleutels
         return False

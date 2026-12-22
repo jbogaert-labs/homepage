@@ -145,6 +145,13 @@ async def test_beheer_builds_and_keeps_the_dashboard_in_sync(authed, cfn):
     assert len(r["held_names"]) == 5 and r["held_names"] == sorted(r["held_names"], key=str.lower)
     note = (await db.execute(select(Notification).where(Notification.push_key == "clusterforge-rem"))).scalars().first()
     assert r["held_names"][0] in note.body
+    # Bug audit (M2): the next rounds with the same list add no new notification.
+    for _ in range(2):
+        r = await cfs.sync(db, http)
+        await db.commit()
+        assert r["held"] == 5
+    notes = (await db.execute(select(Notification).where(Notification.push_key == "clusterforge-rem"))).scalars().all()
+    assert len(notes) == 1
     await db.close()
     assert (await authed.get("/api/clusterforge/beheer")).json()["last"]["held_names"] == r["held_names"]
     r = (await authed.post("/api/clusterforge/beheer/sync", json={"force": True})).json()
@@ -584,6 +591,26 @@ async def test_soc_melding_bij_wijziging(authed, cfn):
                    ("ClusterForge: beveiliging Kritiek", "err", True, None),
                    ("ClusterForge: beveiliging terug naar Waakzaam", "ok", True, "err")]
     assert all(n.service_id == src for n in await soc_meldingen())
+    await agen.aclose()
+
+
+async def test_soc_even_onbereikbaar_meldt_niet_opnieuw(authed, cfn):
+    """Bug audit (suspicion confirmed): a failed fetch of the SOC overview kept no state, so the same critical level
+    was notified again (on the phone too) at the next successful round."""
+    fake, http = cfn
+    g = await _group(authed)
+    src = await _tile(authed, g, await _api(authed))
+    await authed.put("/api/clusterforge/beheer", json={"service_id": src})
+    agen, db = await _db()
+    fake.soc.update(level="kritiek", level_label="Kritiek", reason="ban-lijst vol")
+    await cfs.sync(db, http)
+    fake.soc_fail = True
+    await cfs.sync(db, http)
+    fake.soc_fail = False
+    await cfs.sync(db, http)
+    await db.commit()
+    q = select(Notification).where(Notification.source == "clusterforge", Notification.title.like("%beveiliging%"))
+    assert [n.title for n in (await db.execute(q)).scalars()] == ["ClusterForge: beveiliging Kritiek"]
     await agen.aclose()
 
 

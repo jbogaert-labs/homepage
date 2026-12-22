@@ -222,6 +222,35 @@ async def test_failure_retries_without_losing(authed):
     assert (await _state())["laatste_fout"] is None
 
 
+class HalfDown(FakeNtfy):
+    """The first message arrives, the second gets a 503 (once)."""
+
+    def __init__(self):
+        super().__init__()
+        self.failed = False
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        if self.sent and not self.failed:
+            self.failed = True
+            return httpx.Response(503)
+        return super().handler(request)
+
+
+async def test_fout_halverwege_stuurt_niets_dubbel(authed):
+    """Bug audit (L6): a failure halfway a round no longer sends the first message again."""
+    await _enable(authed)
+    fake = HalfDown()
+    t = datetime.now(timezone.utc)
+    await _run(fake, t)
+    await _notify(title="WAN: nieuwe CVE", level="warn", source="beveiliging", key="wan:cve:1")
+    await _notify(title="WAN: nieuwe poort", level="warn", source="beveiliging", key="wan:poort:1")
+    await _run(fake, t)
+    assert [m["title"] for m in fake.sent] == ["LabBeacon: WAN: nieuwe CVE"]
+    await _run(fake, t + timedelta(seconds=60))
+    assert [m["title"] for m in fake.sent] == ["LabBeacon: WAN: nieuwe CVE", "LabBeacon: WAN: nieuwe poort"]
+    assert (await _state())["meteen_al"] == []
+
+
 async def test_oude_ntfy_zonder_sequence_id(authed):
     await _enable(authed)
     old = FakeNtfy(seq_ok=False)
@@ -242,6 +271,10 @@ async def test_flood_is_capped(authed):
     assert len(fake.sent) == ntfy.MEETEN_MAX
     assert fake.sent[-1]["title"] == f"LabBeacon: {9 - (ntfy.MEETEN_MAX - 1)} meldingen meer"
     assert "wan:poort:0" in fake.sent[-1]["message"]
+    # Bug audit (L6): what only went out in the bundle gets no "resolved" message of its own later.
+    await _notify(title="WAN: poort 0 dicht", level="ok", source="beveiliging", key="wan:poort:0")
+    await _run(fake)
+    assert not any("poort 0 dicht" in m["title"] for m in fake.sent)
 
 
 async def test_aanmeldingen_alleen_met_vink(authed):

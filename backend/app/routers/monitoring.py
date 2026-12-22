@@ -11,13 +11,14 @@ from sqlalchemy import event as sa_event
 from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import viewer
+from .. import inlinesecrets, viewer
 from ..db import get_db
 from ..i18n import huidige
 from ..deps import audit, confirm_silence, current_session, current_user, event, notify, recent_auth
 from ..layout import record_revision
 from ..models import AppState, CheckResult, Group, Service, ServiceState, Session, User
 from ..monitoring import buitencheck, checks, coverage, rollup, routes
+from ..monitoring.checks import is_slow_note
 from ..monitoring.engine import active, down_after, reset_state
 from ..monitoring.rollup import NOT_MAINT
 from ..schemas import TAG, CheckIn, clean_check, clean_tags
@@ -156,6 +157,7 @@ async def _all_status(db: AsyncSession) -> dict:
             "down_after": down_after(checks.get(s.service_id)),
             "redirected_to": s.redirected_to,
             "note": s.note,
+            "note_slow": is_slow_note(s.note),
             "stale": s.stale,
         }
         for s in states if active(checks.get(s.service_id))
@@ -356,7 +358,8 @@ async def history(service_id: int, range: str = Query("24h", pattern="^(1h|24h|7
 
 async def _webhook_error(db: AsyncSession, svc: Service) -> dict | None:
     from ..monitoring.checkhooks import STATE_KEY
-    if not (svc.check or {}).get("webhook"):
+    from ..monitoring.checkhooks import _hook
+    if not _hook(svc):
         return None
     st = await db.get(AppState, STATE_KEY)
     return (((st.value or {}).get("fouten") or {}) if st else {}).get(str(svc.id))
@@ -542,6 +545,14 @@ async def pause_check(service_id: int, data: PauseIn, request: Request, sess: Se
 class ProefIn(BaseModel):
     check: dict
     url: str | None = Field(default=None, max_length=500)
+    # De tegel die je bewerkt: een gemaskeerde community (***) komt dan uit wat bewaard is (HP-08).
+    service_id: int | None = None
+
+
+async def _stored_secrets(db: AsyncSession, sid: int | None) -> dict:
+    from ..security import decrypt_json
+    svc = await db.get(Service, sid) if sid else None
+    return decrypt_json(svc.secrets) if svc is not None and svc.secrets else {}
 
 
 # Ronde 9 nr. 5: nu testen is geen poortscanner. Hoogstens PROEF_MAX keer per PROEF_WINDOW seconden per gebruiker.
@@ -575,6 +586,11 @@ async def check_proef(data: ProefIn, user: User = Depends(current_user), db: Asy
         raise HTTPException(422, str(e)) from None
     if not check:
         raise HTTPException(422, "Kies eerst een soort check")
+    if check.get("community") == inlinesecrets.MASK:
+        stored = await _stored_secrets(db, data.service_id)
+        if not stored.get(inlinesecrets.COMMUNITY):
+            raise HTTPException(422, "SNMP: typ de community opnieuw in")
+        check["community"] = stored[inlinesecrets.COMMUNITY]
     if check["type"] in checks.NOT_HERE:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Deze check kan je pas na opslaan zien werken")
     try:
@@ -590,14 +606,21 @@ async def check_proef(data: ProefIn, user: User = Depends(current_user), db: Asy
 class WebhookProefIn(BaseModel):
     webhook: str = Field(max_length=500)
     name: str | None = Field(default=None, max_length=200)
+    # De tegel die je bewerkt: een gemaskeerd adres (https://host/***) komt dan uit wat bewaard is (HP-08).
+    service_id: int | None = None
 
 
 @router.post("/checks/webhook-proef")
-async def webhook_proef(data: WebhookProefIn, user: User = Depends(current_user)):
+async def webhook_proef(data: WebhookProefIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Ronde 17: een testbericht naar de webhook van een check, zonder op te slaan. Telt mee voor de proefgrens."""
     if wait := proef_wait(user.id):
         raise HTTPException(429, f"Even wachten: hoogstens {PROEF_MAX} keer per minuut testen (nog {wait} s)",
                             headers={"Retry-After": str(wait)})
+    stored = (await _stored_secrets(db, data.service_id)).get(inlinesecrets.WEBHOOK)
+    if stored and data.webhook == inlinesecrets.masked_webhook(stored):
+        data.webhook = stored
+    elif data.webhook.endswith("/" + inlinesecrets.MASK):
+        raise HTTPException(422, "Webhook: typ het adres opnieuw in")
     try:
         url = CheckIn.model_validate({"type": "http", "webhook": data.webhook}).webhook
     except ValueError as e:

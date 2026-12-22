@@ -15,6 +15,7 @@ opruimen zou doen, zonder het te doen. Ze bouwen hun commando's en calls met dez
 """
 
 import asyncio
+import json
 import ipaddress
 import logging
 import re
@@ -29,11 +30,11 @@ import asyncssh
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from .. import proef
+from .. import clusterruns, proef
 from ..config import get_settings
 from ..deps import event, notify
 from ..integrations import IntegrationError, build
-from ..models import AppState, Service, SshHost, UpdateRun
+from ..models import AppState, Service, SshHost, UpdateRun, this_node
 from ..ssh_exec import DROPPED, SshFail, command, connect, run
 from ..ssh_login import Login, defaults, login_for
 from .checks import HttpClients, check_service
@@ -454,13 +455,14 @@ async def _px_service(db: AsyncSession, http: HttpClients, snap: dict):
 
 
 async def _px_node(px, snap: dict) -> None:
-    """Zet de node van de VM of CT in snap (GET /cluster/resources), als die er nog niet in staat."""
+    """Zet de node waar de VM of CT nu staat in snap (GET /cluster/resources). Bugaudit 22/12: altijd opnieuw
+    opzoeken; na een migratie of HA-failover staat hij niet meer op de node van de snapshot (zoals zelfherstel)."""
+    for r in await px.resources():
+        if r.get("vmid") == snap["vmid"] and r.get("type") == snap["type"] and r.get("node"):
+            snap["node"] = r.get("node")
+            return
     if not snap.get("node"):
-        for r in await px.resources():
-            if r.get("vmid") == snap["vmid"] and r.get("type") == snap["type"]:
-                snap["node"] = r.get("node")
-        if not snap.get("node"):
-            raise GuestGone(f"{snap['type']} {snap['vmid']} niet gevonden in Proxmox")
+        raise GuestGone(f"{snap['type']} {snap['vmid']} niet gevonden in Proxmox")
 
 
 async def _px_guest(db: AsyncSession, http: HttpClients, snap: dict):
@@ -620,6 +622,7 @@ async def execute(maker: async_sessionmaker, run_id: int, http: HttpClients, pac
         await db.commit()
     if not plan.can:
         await rn.save(force=True, status="fout", error=plan.why, finished_at=datetime.now(timezone.utc))
+        await _finish(maker, run_id, plan, "fout", plan.why)  # bugaudit 22/12 (L3): ook dan een melding
         return "fout"
     if plan.me:
         rn.say(f"let op: {self_warning(plan)}")
@@ -781,6 +784,22 @@ async def _pct_state(conn, login: Login, snap: dict) -> tuple[bool, bool]:
     return f"parent: {snap['name']}" in lines, "status: running" in lines
 
 
+async def _pct_elsewhere(conn, login: Login, snap: dict) -> str | None:
+    """Op welke andere node van het cluster de CT nu staat (pvesh), of None als hij nergens meer staat."""
+    rc, out, err = await run(conn, "pvesh get /cluster/resources --type vm --output-format json", login,
+                             timeout=CONFIRM_TIMEOUT)
+    if rc != 0:
+        raise SshFail(f"niet na te gaan of CT {snap['vmid']} verhuisde: {(err or out).strip()[-200:]}")
+    try:
+        rows = json.loads(out)
+    except ValueError as e:
+        raise SshFail(f"niet na te gaan of CT {snap['vmid']} verhuisde") from e
+    for r in rows if isinstance(rows, list) else []:
+        if isinstance(r, dict) and r.get("vmid") == int(snap["vmid"]) and r.get("type") == "lxc":
+            return str(r.get("node") or "?")
+    return None
+
+
 async def _pct_removed(conn, login: Login, snap: dict) -> None:
     rc, out, err = await run(conn, f"pct listsnapshot {int(snap['vmid'])}", login, timeout=CONFIRM_TIMEOUT)
     if rc != 0:
@@ -853,8 +872,12 @@ async def cleanup_snapshots(maker: async_sessionmaker, http: HttpClients) -> int
                     rc, out, err = await run(conn, c["cmd"], login, timeout=SNAP_TIMEOUT)
                     if rc != 0 and "does not exist" not in (out + err):
                         raise SshFail((err or out).strip()[-200:])
-                    # De container zelf weg (geen configuratie meer): dan zijn zijn snapshots dat ook.
-                    if not (rc != 0 and "Configuration file" in (out + err)):
+                    # De container zelf weg (geen configuratie meer): dan zijn zijn snapshots dat ook. Tenzij hij
+                    # naar een andere node verhuisde (bugaudit 22/12): dan staat de snapshot daar nog.
+                    if rc != 0 and "Configuration file" in (out + err):
+                        if where := await _pct_elsewhere(conn, login, snap):
+                            raise SshFail(f"CT {snap['vmid']} staat nu op {where}: ruim de snapshot daar op")
+                    else:
                         await _pct_removed(conn, login, snap)
             else:
                 async with maker() as db:
@@ -874,13 +897,22 @@ async def cleanup_snapshots(maker: async_sessionmaker, http: HttpClients) -> int
     return n
 
 
-async def mark_interrupted(db: AsyncSession, triggers: tuple[str, ...]) -> int:
+async def mark_interrupted(db: AsyncSession, triggers: tuple[str, ...], own: bool = True) -> int:
     """Bij het opstarten: runs die nog liepen toen het proces stopte, kan niemand meer afmaken. Zonder dit blijft
     zo'n doel voor altijd "bezig" (create_runs weigert dan). API en worker ruimen elk hun eigen runs op:
-    manuele runs lopen in de API, nachtelijke (auto) in de worker."""
+    manuele runs lopen in de API, nachtelijke (auto) in de worker.
+
+    Bugaudit 22/12 (H2): een manuele run van een andere node loopt daar misschien nog; die pas als die node weg is
+    (clusterruns.gone). Er is maar één worker tegelijk (werkerslot), dus nachtelijke runs zijn altijd van hem.
+    own=False (het uurlijkse nakijken): alleen runs van nodes die weg zijn."""
     now = datetime.now(timezone.utc)
     runs = (await db.execute(select(UpdateRun).where(UpdateRun.status.not_in(DONE),
                                                      UpdateRun.trigger.in_(triggers)))).scalars().all()
+    nodes = await clusterruns.node_states(db)
+    runs = [r for r in runs
+            if (own and (r.trigger == "auto" or clusterruns.mine(r.node)))
+            or (r.trigger != "auto" and not clusterruns.mine(r.node)
+                and clusterruns.gone(r.node, r.created_at, nodes, now))]
     for r in runs:
         # Halverwege terugdraaien: niet zeker dat de snapshot teruggezet is.
         r.status = "terugdraaien_mislukt" if r.status == "terugdraaien" else "fout"
@@ -908,6 +940,7 @@ async def create_runs(db: AsyncSession, keys: list[tuple[str, str | None]], secu
             refused.append(why)
             continue
         r = UpdateRun(target=key, target_name=plan.name, trigger=trigger, security_only=security_only, status="wacht",
+                      node=this_node(),
                       snapshot={"kind": plan.snap["kind"]} if (snapshot and plan.snap) else None, user_id=user_id,
                       reboot_needed=False)
         db.add(r)
@@ -943,7 +976,16 @@ async def run_batch(maker: async_sessionmaker, http: HttpClients, run_ids: list[
                 has_snap = needs_snapshot(r.snapshot)
                 unused = bool(r.snapshot and r.snapshot.get("unused"))
                 name, err = r.target_name, r.error
-            back = await rollback(maker, rid, http) if has_snap else None
+            try:
+                back = await rollback(maker, rid, http) if has_snap else None
+            except Exception as e:  # bugaudit 22/12 (L2): zoals bij execute(): de andere runs van de nacht gaan door
+                log.exception("terugdraaien mislukt")
+                back = "terugdraaien_mislukt"
+                async with maker() as db:
+                    r = await db.get(UpdateRun, rid)
+                    r.status, r.finished_at = "terugdraaien_mislukt", datetime.now(timezone.utc)
+                    r.error = f"{err or ''}\nterugdraaien: onverwachte fout: {type(e).__name__}: {e}".strip()[:2000]
+                    await db.commit()
             async with maker() as db:
                 notify(db, f"Nachtelijke updates op {name} mislukt" + (", teruggedraaid" if back == "teruggedraaid" else ""),
                        (err or "") + ("\nNiet teruggedraaid: er is niets veranderd. De volgende nacht opnieuw." if unused else ""),
@@ -951,12 +993,19 @@ async def run_batch(maker: async_sessionmaker, http: HttpClients, run_ids: list[
                 await db.commit()
 
 
+def auto_hour(hour: int, now: datetime) -> bool:
+    """Is het tijd voor de nachtelijke updates? Het ingestelde uur, of het uur erna (één keer per dag, zie
+    auto_updates). Bugaudit 22/12 (L4): in de nacht naar het zomeruur bestaat 02:00-03:00 niet; met hour=2 liep er
+    die nacht anders niets."""
+    return hour <= now.hour <= hour + 1
+
+
 async def auto_updates(maker: async_sessionmaker, http: HttpClients, now: datetime | None = None) -> list[int]:
     """Elke nacht op het ingestelde uur: beveiligingsupdates waar een snapshot kan."""
     now = now or datetime.now().astimezone()
     async with maker() as db:
         cfg = await settings(db)
-        if not cfg["auto"] or now.hour != int(cfg["hour"]):
+        if not cfg["auto"] or not auto_hour(int(cfg["hour"]), now):
             return []
         last = await db.get(AppState, AUTO_KEY)
         today = now.date().isoformat()

@@ -670,7 +670,7 @@ def ping_result(text: str, returncode: int, check: dict | None = None) -> Outcom
     except (TypeError, ValueError):
         limit = 50
     if loss and loss >= limit:
-        out.note = f"{LOSS}: {loss} %"
+        out.note = f"verlies: {loss} %"  # = LOSS; letterlijk, zodat de vertaling (vertalingen/en.json) past
     return out
 
 
@@ -766,8 +766,9 @@ def slow_note(check: dict, out: Outcome) -> Outcome:
     except (TypeError, ValueError):
         limit = 0
     if limit and out.ok and out.latency_ms is not None and out.latency_ms > limit:
-        text = f"{SLOW}: {round(out.latency_ms)} ms"
-        out.note = f"{out.note}, {text}" if out.note else text
+        text = f"traag: {round(out.latency_ms)} ms"  # = SLOW; letterlijk, zodat de vertaling past
+        # " · " tussen twee kanttekeningen: zo vertaalt i18n ze elk apart.
+        out.note = f"{out.note} · {text}" if out.note else text
     return out
 
 
@@ -786,11 +787,28 @@ async def run_check(check: dict, url: str | None, clients: HttpClients | None = 
     return out
 
 
+async def _with_community(maker, sid: int, check: dict) -> dict:
+    """HP-08: de SNMP-community staat versleuteld bij de tegel (inlinesecrets), niet in de check."""
+    from sqlalchemy import select
+
+    from .. import inlinesecrets
+    from ..models import Service
+    from ..security import decrypt_json
+    async with maker() as db:
+        stored = (await db.execute(select(Service.secrets).where(Service.id == sid))).scalar_one_or_none()
+    try:
+        return inlinesecrets.real_check(check, decrypt_json(stored) if stored else {})
+    except Exception:  # noqa: BLE001 - onleesbaar: dan de standaardcommunity, en de check meldt wat er misgaat
+        return check
+
+
 async def check_service(maker, sid: int, check: dict, url: str | None, clients: HttpClients) -> Outcome:
     """Eender welke check van tegel sid, ook de containercheck en de API van de tegel (die hebben de database nodig
     voor de sleutels). Een push-check heeft niets om na te kijken: die wacht op signalen."""
     if check.get("type") not in NOT_HERE:
         from . import routes
+        if check.get("type") == "snmp" and not check.get("community"):
+            check = await _with_community(maker, sid, check)
         return await run_check(check, url, clients, await routes.table(maker))
     if check.get("type") == "push":
         return Outcome(False, error="Een push-check wacht op signalen")
@@ -901,3 +919,9 @@ def _short(e: Exception) -> str:
         if needle in text:
             return f"{label} ({text})"[:300]
     return text[:300]
+
+
+def is_slow_note(note: str | None) -> bool:
+    """Bugaudit 22/12 (vertalingen): is de kanttekening "traag" of "verlies"? De frontend kleurt ze dan, zonder op de
+    (vertaalde) tekst te vergelijken."""
+    return bool(note) and (f"{SLOW}: " in note or f"{LOSS}: " in note)

@@ -17,6 +17,11 @@ Alleen de nieuwste release krijgt beveiligingsfixes. Bijwerken doe je via *Behee
 - **Geheimen** (API-sleutels, SSH-sleutels, TOTP) zijn versleuteld met `/etc/homepage/secret.key`. Bewaar een kopie
   (zie [Back-up](backup.md)); elke node van een cluster heeft hetzelfde bestand nodig.
 - **Zelfupdate** draait als root, maar aanvaardt alleen een releasetag en haalt altijd op van de eigen `origin`.
+  Staat er in de draaiende versie een sleutel van de uitgever in `deploy/allowed_signers`, dan moet de nieuwe tag
+  daarmee ondertekend zijn voor er iets uit de nieuwe versie draait.
+- **Geheimen in checks**: webhookadressen, SNMP-communities en sleutels in configuratiewaarden (zoals `?apikey=` in
+  een agendafeed) staan in het versleutelde geheimenveld en worden gemaskeerd getoond. Typ een nieuwe waarde om er
+  een te wijzigen.
 - **Alleen-lezen API-tokens** voor scripts en andere apps; acties vragen een recente 2FA-bevestiging en komen in het
   auditlog.
 - `/.well-known/security.txt` staat er met het contact uit `HOMEPAGE_SECURITY_CONTACT`.
@@ -51,3 +56,10 @@ een verzoek met vervalste Cloudflare-headers, of een publiek IP-adres. Al de res
   IPv6, of elke verbinding onder Docker Desktop), of een vertrouwde proxy die geen `X-Forwarded-For` meegaf.
 - **Thuis zonder login** (⚿ → *Aanmelden*) betekent: elk toestel op je LAN of VPN gebruikt het dashboard als de eerste
   beheerder, terminal en bestanden inbegrepen. Kies het alleen op een netwerk waar je elk toestel vertrouwt.
+
+## Na een upgrade van een versie voor 0.12.0
+
+- **Bewaakte cronscripts**: versies voor 0.12.0 bewaarden de inhoud van bewaakte cronscripts in de database. Staat er
+  in zo'n script een wachtwoord, token of sleutel, vervang dat geheim dan: het kan ook in oudere back-ups staan.
+- **Oude databasedumps**: verwijder databasedumps en back-ups van voor 0.12.0 zodra je ze niet meer nodig hebt, of
+  bewaar ze op een plek die alleen beheerders kunnen lezen. Ze kunnen die scriptinhoud nog bevatten.

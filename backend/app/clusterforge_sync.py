@@ -31,7 +31,7 @@ from . import icoonraden, plugins
 from .db import ensure_state
 from .deps import notify
 from .integrations import IntegrationError, build
-from .integrations.base import cell
+from .integrations.base import Forbidden, cell
 from .integrations.clusterforge import ClusterForge
 from .layout import record_revision
 from .models import Group, Page, Service
@@ -52,6 +52,15 @@ CF_KRITIEK = "cf_kritiek"
 KRITIEK_KEUZES = ("", "clusters", "alles")
 # Zoveel namen van tegels die de veiligheidsrem tegenhoudt, tonen we (ronde 7 nr. 2).
 HELD_NAMES = 20
+# De melding van de veiligheidsrem hoogstens zo vaak opnieuw, zolang de lijst gelijk blijft (bugaudit M2).
+REM_REPEAT = timedelta(days=1)
+
+
+def _older(at: str | None, age: timedelta) -> bool:
+    try:
+        return datetime.now(timezone.utc) - datetime.fromisoformat(at) > age
+    except (TypeError, ValueError):
+        return True
 # Onderhoud uit ClusterForge op de tegel van een node (ronde 5 nr. 2). In de instellingen van de tegel staat tot wanneer
 # het beheer het onderhoud zette; staat er iets anders in maintenance_until, dan zette jij het en blijft het van jou.
 # Elke ronde een uur verder: stopt de sync, dan loopt het onderhoud vanzelf af.
@@ -357,7 +366,14 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         return done({"error": str(e)[:300]})
     # Ronde 13 nr. 3: het beveiligingsoverzicht, voor Aandacht. Een token voor enkele clusters ziet het niet: dan weg.
     prev_soc = value.get("soc")
-    value["soc"] = soc_state(await integ.soc_or_none(), integ)
+    try:
+        value["soc"] = soc_state(await integ.soc(), integ)
+    except Forbidden:
+        value["soc"] = None
+    except IntegrationError:
+        # Bugaudit 22/12: even niet op te halen. De vorige stand houden: anders gold de volgende ronde dezelfde
+        # kritieke stand als nieuw, met nog eens een melding op de gsm.
+        value["soc"] = prev_soc
     soc_notify(db, prev_soc, value["soc"], value.get("service_id"))
 
     groups_want, tiles_want = _desired(integ, clusters, nodes, await plugins.enabled(db, "autoicoon"))
@@ -464,8 +480,10 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
             and not (nodes is None and mark.startswith("node:"))]
     held = 0
     held_names: list[str] = []
+    held_all: list[str] = []
     if gone and not force and len(gone) > 3 and len(gone) * 2 > len(managed):
         held = len(gone)  # veiligheidsrem: niets weghalen
+        held_all = [m for m, s in managed.items() if s in gone]
         # Welke tegels (ronde 7 nr. 2): zo weet je wat "nu synchroniseren" weghaalt.
         held_names = sorted((s.name for s in gone), key=str.lower)[:HELD_NAMES]
         gone = []
@@ -511,7 +529,18 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
                level="warn", source="clusterforge", service_id=tile.id if tile is not None and tile.id else None,
                key=f"cf-failover:{m['cluster']}", data={"failover": m})
     result["failovers"] = moved
+    # Bugaudit 22/12 (M2): zolang de rem vasthoudt, kwam er elke ronde (5 min) een nieuwe melding. Nu één keer, en
+    # opnieuw als de lijst verandert of na een dag.
+    rem_sig = ",".join(sorted(held_all)) if held else None
+    rem_old = value.get("rem") if isinstance(value.get("rem"), dict) else {}
+    now_iso = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    rem_due = bool(held) and (rem_old.get("sig") != rem_sig or _older(rem_old.get("at"), REM_REPEAT))
     if held:
+        if rem_due:
+            value["rem"] = {"sig": rem_sig, "at": now_iso}
+    else:
+        value.pop("rem", None)
+    if rem_due:
         notify(db, f"ClusterForge: {held} beheerde tegels zouden weg moeten, niets weggehaald",
                "Meer dan de helft van de tegels van ClusterForge verdween in één keer (token ingetrokken of beperkt?): "
                + ", ".join(held_names) + (", ..." if held > len(held_names) else "") + ". "

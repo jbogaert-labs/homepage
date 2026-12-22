@@ -1,3 +1,4 @@
+import os
 import socket
 from datetime import datetime, timezone
 
@@ -16,8 +17,11 @@ def utcnow() -> datetime:
 
 
 def this_node() -> str:
-    """De naam van deze node (hostname zonder domein), zoals nodesleutel.py hem meldt."""
-    return (socket.gethostname().split(".")[0].lower() or "node")[:64]
+    """De naam van deze node (hostname zonder domein), zoals nodesleutel.py hem meldt. Bugaudit 22/12 (M5): in Docker
+    is de hostname de id van de container, elke update een andere en per container een andere: daar zet compose.yaml
+    een vaste naam in HOMEPAGE_NODE_NAME, voor api, worker en syslog dezelfde."""
+    name = os.environ.get("HOMEPAGE_NODE_NAME", "").strip() or socket.gethostname()
+    return (name.split(".")[0].lower() or "node")[:64]
 
 
 class Base(DeclarativeBase):
@@ -204,6 +208,17 @@ class AuditLog(Base):
     ip: Mapped[str | None] = mapped_column(String(64))
     # Ronde 32 nr. 2: welke node het verzoek afhandelde (migratie 0038); oude regels None.
     node: Mapped[str | None] = mapped_column(String(64), default=this_node)
+
+
+class LimitHit(Base):
+    """Security review (HP-11): mislukte pogingen per sleutel (gebruikersnaam, 2FA, bevestigen), gedeeld door alle
+    processen en nodes. Rijen ouder dan het venster ruimt sharedlimits.py zelf op."""
+    __tablename__ = "limit_hits"
+    __table_args__ = (Index("ix_limit_hits_key_at", "key", "at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True)
+    key: Mapped[str] = mapped_column(String(160))
+    at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
 
 
 class Notification(Base):
@@ -532,6 +547,8 @@ class UpdateRun(Base):
     started_at: Mapped[datetime | None]
     finished_at: Mapped[datetime | None]
     rolled_back_at: Mapped[datetime | None]
+    # Bugaudit 22/12 (H2): op welke node van het dashboard de run loopt (migratie 0048; leeg = van voor de fix).
+    node: Mapped[str | None] = mapped_column(String(64))
 
 
 class HealRule(Base):
@@ -818,3 +835,9 @@ class RunbookRun(Base):
     results: Mapped[list] = mapped_column(Json, default=list)
     # De node waarop de run loopt (migratie 0042; oude runs None = deze node).
     node: Mapped[str | None] = mapped_column(String(64), default=this_node)
+
+
+# Security review (HP-08): webhook, community en sleutels in adressen altijd versleuteld bewaren.
+from . import inlinesecrets
+
+inlinesecrets.install()

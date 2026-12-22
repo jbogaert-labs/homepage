@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import outside
+from .. import inlinesecrets, outside
 from ..db import get_db
 from ..deps import audit, current_session, current_user, recent_auth
 from ..integrations import API_ONLY, REGISTRY, IntegrationError, from_api
@@ -23,7 +23,7 @@ from ..models import ApiCall, ApiConnection, AppState, Service, Session, User, u
 from ..monitoring import tokens
 from ..schemas import check_header_name
 from ..masking import mask_response
-from ..security import decrypt_json, encrypt_json
+from ..security import decrypt_json, encrypt_json, readable
 from . import integrations as integrations_router
 
 router = APIRouter(prefix="/api/apis", tags=["apis"])
@@ -179,8 +179,9 @@ def _call_out(c: ApiCall) -> dict:
 def _conn_out(a: ApiConnection, tiles: list[Service]) -> dict:
     cls = REGISTRY.get(a.kind)
     return {"id": a.id, "name": a.name, "category": a.category, "kind": a.kind, "kind_label": cls.label if cls else a.kind,
-            "template": a.template, "url": a.url, "config": a.config or {},
-            "secret_keys": sorted(decrypt_json(a.secrets)) if a.secrets else [],
+            "template": a.template, "url": a.url, "config": inlinesecrets.config_out(a.config),
+            "secret_keys": inlinesecrets.public_keys(decrypt_json(a.secrets)) if a.secrets else [],
+            "secrets_unreadable": not readable(a.secrets),
             "calls": [_call_out(c) for c in a.calls], "updated_at": a.updated_at,
             "tiles": [{"id": s.id, "name": s.name} for s in tiles if s.api_id == a.id]}
 
@@ -198,13 +199,21 @@ def _apply_secrets(a: ApiConnection, secrets: dict[str, str | None] | None) -> N
     cur = decrypt_json(a.secrets)
     for k, v in secrets.items():
         k = str(k).strip()[:40]
-        if not k:
+        if not k or inlinesecrets.reserved(k):  # adressen met een sleutel gaan via config (HP-08)
             continue
         if v in (None, ""):
             cur.pop(k, None)
         else:
             cur[k] = str(v)
     a.secrets = encrypt_json(cur) if cur else None
+
+
+def _masked_config(config: dict | None, stored: dict) -> None:
+    """HP-08: een adres met *** waar de sleutel stond, moet bij een bewaard adres horen."""
+    try:
+        inlinesecrets.take(None, config, stored)
+    except inlinesecrets.MaskedValue as e:
+        raise HTTPException(422, str(e)) from None
 
 
 def _touch(a: ApiConnection) -> None:
@@ -290,7 +299,8 @@ async def list_apis(user: User = Depends(current_user), db: AsyncSession = Depen
     return {"apis": out, "categories": cats, "kinds": kinds, "groups": groups,
             "templates": tpl.public(), "formats": callmod.FORMATS,
             "tiles": [{"id": s.id, "name": s.name, "url": s.url, "type": s.type, "api_id": s.api_id,
-                       "own_keys": bool(s.secrets and decrypt_json(s.secrets))} for s in tiles]}
+                       "own_keys": bool(s.secrets and inlinesecrets.public_keys(decrypt_json(s.secrets)))}
+                      for s in tiles]}
 
 
 @router.get("/suggest")
@@ -299,7 +309,7 @@ async def suggest(user: User = Depends(current_user), db: AsyncSession = Depends
     tiles = (await db.execute(select(Service).where(Service.api_id.is_(None)).order_by(Service.name))).scalars().all()
     matches, adopt = [], []
     for s in tiles:
-        own = bool(s.secrets and decrypt_json(s.secrets))
+        own = bool(s.secrets and inlinesecrets.public_keys(decrypt_json(s.secrets)))
         if s.type in REGISTRY and (own or s.type not in ("rest", "json", "customapi")):
             adopt.append({"service_id": s.id, "name": s.name, "type": s.type, "url": (s.config or {}).get("url") or s.url})
             continue
@@ -317,6 +327,7 @@ async def suggest(user: User = Depends(current_user), db: AsyncSession = Depends
 async def create_api(data: ConnIn, request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     if data.template and data.template not in tpl.TEMPLATES:
         raise HTTPException(422, "Onbekend sjabloon")
+    _masked_config(data.config, {})
     a = ApiConnection(name=data.name, category=data.category, kind=data.kind, url=data.url, config=data.config,
                       template=data.template)
     if data.template:
@@ -339,7 +350,9 @@ async def update_api(api_id: int, data: ConnIn, request: Request, sess: Session 
     # weglekken: dat vraagt een recente 2FA, tenzij alle sleutels in hetzelfde verzoek opnieuw ingegeven worden.
     old = (a.kind, a.url, json.dumps((a.config or {}).get("auth"), sort_keys=True))
     new = (data.kind, data.url, json.dumps(data.config.get("auth"), sort_keys=True))
-    stored = set(decrypt_json(a.secrets)) if a.secrets and old != new else set()
+    old_secrets = decrypt_json(a.secrets) if a.secrets else {}
+    _masked_config(data.config, old_secrets)
+    stored = set(inlinesecrets.public_keys(old_secrets)) if old != new else set()
     if stored and not stored <= set(data.secrets or {}):
         await recent_auth(sess, user)
         await audit(db, request, user, "api_target_changed", name=a.name, url=data.url, old_url=a.url, kind=data.kind)
@@ -524,8 +537,13 @@ async def adopt(data: AdoptIn, request: Request, user: User = Depends(current_us
         url = str(cfg.get("url") or s.url or "").strip()
         if not url.lower().startswith(("http://", "https://")):
             continue
-        secrets = decrypt_json(s.secrets)
+        own = decrypt_json(s.secrets)
         api_cfg = {k: v for k, v in cfg.items() if k in API_ONLY and k != "url"}
+        # HP-08: de webhook en community van de check blijven bij de tegel; sleutels in adressen gaan mee met hun
+        # instelling.
+        secrets = {k: v for k, v in own.items() if not inlinesecrets.reserved(k)
+                   or (k.startswith(inlinesecrets.CONFIG) and k[len(inlinesecrets.CONFIG):] in api_cfg)}
+        keep = {k: v for k, v in own.items() if k not in secrets}
         key = (s.type, url, json.dumps(secrets, sort_keys=True), json.dumps(api_cfg, sort_keys=True))
         a = by_key.get(key)
         if a is None:
@@ -537,7 +555,7 @@ async def adopt(data: AdoptIn, request: Request, user: User = Depends(current_us
             by_key[key] = a
         elif a.name != REGISTRY[s.type].label:
             a.name = REGISTRY[s.type].label  # gedeeld: de naam van de soort zegt meer dan die van één tegel
-        s.api_id, s.secrets = a.id, None
+        s.api_id, s.secrets = a.id, encrypt_json(keep) if keep else None
         s.config = {k: v for k, v in cfg.items() if k not in API_ONLY}
         moved += 1
     if moved:

@@ -3,6 +3,7 @@
   import { dash } from './dash.svelte.js'
   import { askText } from './dialog.svelte.js'
   import { boom } from './fx.js'
+  import { t } from './i18n.js'
 
   // De tabbladen (pagina's) met hun groepen en tegels: slepen in de bewerkmodus, dichtklappen per toestel, en een
   // bolletje per tabblad en groep zodat je een tegel die down is ook ziet als hij op een ander tabblad of in een
@@ -138,8 +139,8 @@
     await dash.loadLayout()
   }
   async function groupMaintenance(g) {
-    const val = await askText(`Hoeveel minuten onderhoud voor alle services in '${g.name}'? (0 = stoppen)`,
-                              { value: '60', inputmode: 'numeric', ok: 'Onderhoud' })
+    const val = await askText(t('pv.onderhoud_vraag', { name: g.name }),
+                              { value: '60', inputmode: 'numeric', ok: t('pv.onderhoud') })
     if (val === null) return
     // Beginnen of verlengen vraagt je 2FA (onderhoud zet de meldingen uit), stoppen niet.
     await act(() => withReauth(() => api(`/groups/${g.id}/maintenance`, { method: 'POST', body: { minutes: Math.max(0, parseInt(val, 10) || 0) } })))
@@ -232,7 +233,6 @@
 </script>
 
 <script>
-  import { t } from './i18n.js'
   import Card from './Card.svelte'
   import NameForm from './NameForm.svelte'
   import ServiceTile from './ServiceTile.svelte'
@@ -362,7 +362,7 @@
                   onclick={() => dash.open('service', { service: null, groupId: g.id })}
                 >+ service</button>
               {:else if g.services.length === 0}
-                <p class="hint none">Leeg</p>
+                <p class="hint none">{t('pv.leeg')}</p>
               {/if}
             </div>
           {/if}

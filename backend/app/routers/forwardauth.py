@@ -146,6 +146,7 @@ async def login(request: Request, response: Response, db: AsyncSession = Depends
     cfg = await _settings(db)
     if not enabled(cfg):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Forward-auth staat uit")
+    # Per proces volstaat: het geheim maakt het dashboard zelf, 256 bits toeval (zie sharedlimits.py).
     ip_key = f"fwd:{limit_ip(request)}"
     if limiter.blocked(ip_key):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Te veel pogingen, probeer later opnieuw")

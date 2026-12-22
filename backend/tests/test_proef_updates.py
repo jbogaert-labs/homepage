@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 import asyncssh
 import httpx
 import pytest
-from cryptography.fernet import InvalidToken
+from app.security import Unreadable
 from sqlalchemy import func, select
 
 from app import setupcheck
@@ -418,7 +418,7 @@ async def test_opruimproef_stopt_waar_het_opruimen_stopt(authed):
     assert {s["name"] for s in plan["snapshots"]} == {"hp-upd-20261001-030000", "hp-upd-20261001-031000"}
 
     # In het echt: de ronde stopt bij de eerste, Proxmox krijgt niets te doen en beide snapshots blijven staan.
-    with pytest.raises(InvalidToken):
+    with pytest.raises(Unreadable):
         await upgrade.cleanup_snapshots(_maker_from(agen), HttpClients(httpx.MockTransport(_pve_with_tasks(calls))))
     assert calls == []
     for r in (await db.execute(select(UpdateRun))).scalars():

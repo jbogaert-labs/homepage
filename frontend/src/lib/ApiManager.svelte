@@ -156,7 +156,7 @@
       if (TOKEN_KINDS.includes(b.kind) && Object.keys(b.secrets || {}).length) await checkTokens(sel.id, false)
       await load()
       open(data.apis.find((a) => a.id === selId))
-      msg = 'Bewaard.'
+      msg = t('alg.bewaard')
       onchanged?.()
     } catch (e) { error = e.message } finally { busy = false }
   }
@@ -331,7 +331,7 @@
         <p class="stat">{t('am.startpagina', { n: data.tiles.length, g: data.groups })} ·
           <button class="lnk" onclick={onclose}>{t('am.naar_start')}</button></p>
         <p class="stat">{t('am.stat', { n: data.apis.length, w: withApi })}</p>
-        {#if byCat.length}<p class="lbl cats">API's per categorie</p>{/if}
+        {#if byCat.length}<p class="lbl cats">{t('am.per_categorie')}</p>{/if}
         {#each byCat as [cat, list] (cat)}
           <button class="cat" onclick={() => { const s = new Set(closedCats); s.has(cat) ? s.delete(cat) : s.add(cat); closedCats = s }}>
             {closedCats.has(cat) ? '▸' : '▾'} {cat} <small>{list.length}</small></button>
@@ -520,6 +520,7 @@
         </div>
 
         <span class="lbl">{t('am.sleutels')}</span>
+        {#if sel.secrets_unreadable}<p class="hint onleesbaar" role="alert">{t('sf.geheimen_onleesbaar')}</p>{/if}
         {#each [...new Set([...needed(form.kind, form.auth), ...sel.secret_keys])] as k (k)}
           <div class="sk">
             <code>{k}</code>
@@ -643,6 +644,7 @@
   .intro { max-width: 720px; color: var(--text); font-size: 13.5px; line-height: 1.6 }
   .intro li { margin-bottom: 6px }
   .hint { color: var(--muted); font-size: 12px; margin: 4px 0 }
+  .hint.onleesbaar { color: var(--err) }
   .e { color: var(--err); font-size: 13px }
   .okm { color: var(--ok); font-size: 12.5px }
   .lnk { all: unset; cursor: pointer; color: var(--text); text-decoration: underline dotted; text-underline-offset: 3px }
