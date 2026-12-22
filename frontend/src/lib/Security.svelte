@@ -428,7 +428,7 @@
             <td class="nw">{when(a.ts)}</td>
             <!-- Ronde 30 nr. 7: klik om op die naam of dat IP te filteren. -->
             <td class="nw m">{#if a.user}<button class="linkish" title={t('sec.alleen', { x: a.user })} onclick={() => (wieFilter = a.user)}>{a.user}</button>{/if}</td>
-            <td class:bad={BAD.test(a.action)}>{LABELS[a.action] || a.action}</td>
+            <td class="wat" class:bad={BAD.test(a.action)}>{LABELS[a.action] || a.action}</td>
             <td class="nw m">{#if a.ip}<button class="linkish" title={t('sec.alleen', { x: a.ip })} onclick={() => (ipFilter = a.ip)}>{a.ip}</button>{/if}</td>
             <td class="m">{detail(a.detail)}</td>
             {#if auditNodes}<td class="nw m">{a.node || ''}</td>{/if}
@@ -665,6 +665,8 @@
   .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px }
   .tbl th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .1) }
   .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .05); vertical-align: top; word-break: break-word }
+  /* G7: op de gsm brak "wat" per letter; nu breekt het enkel tussen woorden en schuift de tabel zijwaarts. */
+  .tbl td.wat { word-break: normal; min-width: 9em }
   .nw { white-space: nowrap }
   .m { color: var(--muted) }
   .bad { color: var(--err) }

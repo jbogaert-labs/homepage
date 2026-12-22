@@ -19,7 +19,7 @@
   <div class="win card glow" role="dialog" aria-modal="true" aria-label={label}>
     <div class="bar">
       <div class="dots"><i></i><i></i><i></i></div>
-      <span class="title">{prompt} {title}</span>
+      <span class="title"><span class="pr">{prompt} {title}</span><span class="lb">{label}</span></span>
       {#if actions}<div class="right acts">{@render actions()}</div>{/if}
       <button class="mini x" onclick={onclose} aria-label={t('alg.x_sluiten', { naam: label })}>✕</button>
     </div>
@@ -32,6 +32,7 @@
   .ov.hidden { display: none }
   .win { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden }
   .bar .x { flex: none }
+  .bar .title .lb { display: none }
   /* Te veel knoppen voor de breedte: dan krimpt de rij en schuiven ze, en blijft ✕ staan. .bar .acts wint van de
      globale .bar .right { flex: none }, die de rij anders op volle breedte houdt en ✕ uit beeld duwt. */
   .bar .acts { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none }
@@ -43,8 +44,10 @@
     .ov { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
     .win { border-radius: 0 }
     .bar { border-radius: 0 }
-    .bar .title { display: none }
-    /* Zonder titel duwt niets meer naar rechts: dat doen de knoppen, of zonder knoppen ✕ zelf. */
-    .acts, .title + .x { margin-left: auto }
+    /* De titel blijft (G7: zonder wist je niet in welk venster je zat): de gewone naam van het venster in plaats van het commando, afgekapt; hij neemt de
+       ruimte die de knoppen overlaten. */
+    .bar .title { flex: 1 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    .bar .title .pr { display: none }
+    .bar .title .lb { display: inline }
   }
 </style>

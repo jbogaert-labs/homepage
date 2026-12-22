@@ -78,7 +78,7 @@
         <svg class="busy" viewBox="0 0 {data.busy.length} 10" preserveAspectRatio="none" aria-hidden="true">
           {#each data.busy as b, i}<rect x={i + 0.08} width="0.84" y={10 - (b / maxBusy) * 10} height={(b / maxBusy) * 10} />{/each}
         </svg>
-        {#each ticks as tk}<span class="tick" style="left:{x(tk)}%">{label(tk)}</span>{/each}
+        {#each ticks as tk, i}<span class="tick" class:alt={i % 2} style="left:{x(tk)}%">{label(tk)}</span>{/each}
       </div>
       {#each data.rows as row (row.target)}
         <div class="lab" title={row.name}>{row.name}
@@ -131,5 +131,10 @@
   .it.bad { outline: 1.5px solid var(--err) }
   .it:hover { opacity: 1; filter: brightness(1.25); z-index: 2 }
   .tip { min-height: 1.4em; margin-top: 10px; font-size: 12px }
-  @media (max-width: 700px) { .grid { grid-template-columns: 90px 1fr } }
+  .grid > .hint { grid-column: 1 / -1 }
+  /* G7: op de gsm liepen de uurlabels in elkaar; dan staat enkel elk tweede label er. */
+  @media (max-width: 700px) {
+    .grid { grid-template-columns: 90px 1fr }
+    .tick.alt { display: none }
+  }
 </style>

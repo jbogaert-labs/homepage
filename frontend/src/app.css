@@ -196,3 +196,8 @@ html.wall-plain #bg { display: none }
   background: #141414; color: var(--text); border: 1px solid var(--btn); text-decoration: none;
 }
 .skip:focus { top: 12px }
+
+/* Gsm (G7): een brede tabel in een venster schuift zelf zijwaarts in plaats van het hele venster breder te maken. */
+@media (max-width: 600px) {
+  [role="dialog"] table { display: block; max-width: 100%; overflow-x: auto }
+}
