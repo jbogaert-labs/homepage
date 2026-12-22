@@ -12,17 +12,14 @@ for n in $(echo "${HOMEPAGE_LAN_NETS:-}" | tr ',' ' '); do
   case "$n" in *[!0-9a-fA-F.:/]*) echo "HOMEPAGE_LAN_NETS: $n overgeslagen" ;; */*) LAN_GEO="$LAN_GEO$n lan; " ;; esac
 done
 UPSTREAM=${HOMEPAGE_API_UPSTREAM:-api:8000}
-# Een lijst mag (een NPM-paar: "192.168.1.5,192.168.1.6"); een netwerk (a.b.c.d/nn) alleen voor set_real_ip_from.
-REALIP="" IPS=""
-for a in $(echo "$NPM_IP" | tr ',' ' '); do
-  case "$a" in *[!0-9a-fA-F.:/]*) echo "HOMEPAGE_NPM_IP: $a overgeslagen"; continue ;; esac
-  REALIP="${REALIP}set_real_ip_from $a; "
-  case "$a" in */*) ;; *) IPS="${IPS:+$IPS|}$(echo "$a" | sed 's/\./\\\\./g')" ;; esac
-done
-[ -n "$REALIP" ] || REALIP="set_real_ip_from 192.0.2.1; "
-NPM_IP_RE="(?:${IPS:-192\\\\.0\\\\.2\\\\.1})"
+# Een lijst mag: adressen en netwerken gescheiden door komma's (een reverse proxy op meerdere nodes); zie npm-ips.sh.
+. "$D/npm-ips.sh"
+npm_ips "$NPM_IP"
+[ -z "$NPM_FOUT" ] || echo "HOMEPAGE_NPM_IP: overgeslagen (geen geldig adres of netwerk, of ruimer dan /16): $NPM_FOUT" >&2
+REALIP="$NPM_REALIP"
 mkdir -p /etc/nginx/snippets
-sed "s/__NPM_IP_RE__/$NPM_IP_RE/; s/__LAN_DICHT__/$LAN_DICHT/; s#__LAN_NETS__#$LAN_GEO#" "$D/nginx-map.conf" \
+sed "s/__NPM_IP_RE__/$NPM_IP_RE/; s|# __NPM_NETS__|$NPM_GEO|; s/__LAN_DICHT__/$LAN_DICHT/; s#__LAN_NETS__#$LAN_GEO#" \
+  "$D/nginx-map.conf" \
   > /etc/nginx/conf.d/homepage-map.conf
 cp "$D/nginx-headers.conf" /etc/nginx/snippets/homepage-headers.conf
 # HTTPS (install.sh met --https, compose.override.yaml): een certificaat in /etc/homepage-tls, dan ook poort 443.

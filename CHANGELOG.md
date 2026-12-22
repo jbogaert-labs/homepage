@@ -19,6 +19,12 @@ account; 0045 adds six indexes. Nothing to configure. Docker: the database is no
 for an existing installation see *Installation → Requirements*.
 
 ### Changed
+- `HOMEPAGE_NPM_IP` takes a comma-separated list of addresses and networks everywhere it is used (the nginx of the
+  app and of the Docker web image, both installers, the app itself and the docs), for a reverse proxy on several
+  nodes that fail over. Only a sender in the list may pass on the visitor's address. A single address works as
+  before and an empty value still trusts no proxy. A part that is not a valid address or network, or is wider than
+  /16 (/64 for IPv6), is skipped with a warning and shown under *Attention*; it never widens access.
+- README: the *Questions & ideas* link goes to this repository's issues.
 - Docs: the guides *Checks*, *Integrations*, *Notifications* and *Status page* are now in English as well, on the
   docs site under *Guides*. The notifications guide no longer contradicts itself about what goes to ntfy.
 - First start: the welcome card starts with *Add a tile* (a page and group are made for you) and an import, then shows

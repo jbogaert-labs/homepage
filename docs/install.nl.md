@@ -117,7 +117,12 @@ buitenaf blijven terminal, updates, acties en downloads dicht zonder volledige l
 - **Een eigen `location /` in NPM.** Een eigen `location /` onder *Advanced* vervangt de proxy-headers van NPM. Zet
   er `proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
   proxy_set_header X-Forwarded-Proto $scheme;` in, anders toont elke sessie het adres van NPM (Aandacht meldt het).
-  `HOMEPAGE_NPM_IP` mag meer adressen bevatten voor een NPM-paar (`192.0.2.5,192.0.2.6`).
+- **Een proxy op meerdere nodes** (een NPM-paar of -cluster met failover): zet elke node in `HOMEPAGE_NPM_IP`,
+  gescheiden door komma's, als adres of netwerk (`192.0.2.5,192.0.2.6` of `192.0.2.5,192.0.2.8/30`). Alleen een
+  afzender uit die lijst mag het adres van de bezoeker doorgeven, dus na een overname ziet het dashboard nog altijd
+  de echte bezoeker. Eén adres werkt zoals vroeger; leeg vertrouwt geen proxy. Een deel dat geen geldig adres of
+  netwerk is (of ruimer dan /16, of /64 voor IPv6), wordt overgeslagen met een waarschuwing in de installer, de log
+  van de container en *Aandacht*; het maakt de toegang nooit ruimer.
 - **Meer proxy's** (een load balancer, een tweede NPM): zet ze in `HOMEPAGE_TRUSTED_PROXIES` (IP's of netwerken,
   met komma's), zodat sessies en het auditlog het adres van de bezoeker tonen en niet dat van de proxy.
 

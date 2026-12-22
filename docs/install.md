@@ -146,7 +146,12 @@ From outside, the terminal, updates, actions and downloads stay closed without a
 - **Your own `location /` in NPM.** A custom `location /` under *Advanced* replaces NPM's own proxy headers. Add
   `proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
   proxy_set_header X-Forwarded-Proto $scheme;` to it, or every session shows NPM's address (*Attention* warns).
-  `HOMEPAGE_NPM_IP` may list several addresses for an NPM pair (`192.0.2.5,192.0.2.6`).
+- **A proxy on several nodes** (an NPM pair or cluster that fails over): list every node in `HOMEPAGE_NPM_IP`,
+  separated by commas, as addresses or networks (`192.0.2.5,192.0.2.6` or `192.0.2.5,192.0.2.8/30`). Only a sender
+  in that list may pass on the visitor's address, so after a failover the dashboard still sees the real visitor.
+  A single address keeps working as before; an empty value trusts no proxy. A part that is not a valid address or
+  network (or is wider than /16, or /64 for IPv6) is skipped with a warning in the installer, the container log and
+  *Attention*; it never widens access.
 - **Several proxies** (a load balancer, a second NPM): list them in `HOMEPAGE_TRUSTED_PROXIES`
   (comma-separated IPs or networks) so sessions and the audit log show the visitor's address, not the proxy's.
 

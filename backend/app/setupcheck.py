@@ -607,6 +607,14 @@ def lan_row() -> dict:
                    "ingesteld.", [f"Werk het dashboard bij of voer {run} uit."])
     st = {k.strip(): v.strip() for k, _, v in (line.partition("=") for line in text.splitlines())}
     npm = st.get("npm") or "?"
+    from .proxy import parse_proxies
+    bad = parse_proxies(get_settings().npm_ip)[1]
+    if bad:
+        return row("lan", "beveiliging", title, "half", f"HOMEPAGE_NPM_IP bevat iets dat geen geldig adres of netwerk "
+                   f"is (of ruimer dan /16): {', '.join(bad)}. Dat deel wordt overgeslagen, dus een proxy op dat adres "
+                   "kan het adres van de bezoeker niet doorgeven.",
+                   [f"Verbeter HOMEPAGE_NPM_IP in {env}: adressen en netwerken gescheiden door komma's, bv. "
+                    f"192.168.1.5,192.168.1.6. Voer daarna {run} uit."])
     if st.get("lan") == "dicht":
         return row("lan", "beveiliging", title, "ok", f"nginx laat alleen NPM ({npm}) en de container zelf binnen; van "
                    "het LAN alleen push-monitors, webhooks en /api/healthz.")

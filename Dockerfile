@@ -50,7 +50,7 @@ FROM nginx:1.31-alpine AS web
 # Security fixes from Alpine that are newer than the nginx base image (busybox, openssl, ...).
 RUN apk upgrade --no-cache
 COPY --from=frontend /src/frontend/dist /opt/homepage/frontend/dist
-COPY deploy/nginx.conf deploy/nginx-map.conf deploy/nginx-headers.conf deploy/nginx-tls.conf /opt/homepage/deploy/
+COPY deploy/nginx.conf deploy/nginx-map.conf deploy/nginx-headers.conf deploy/nginx-tls.conf deploy/npm-ips.sh /opt/homepage/deploy/
 COPY deploy/docker/web-entrypoint.sh /docker-entrypoint.d/40-homepage.sh
 RUN chmod 755 /docker-entrypoint.d/40-homepage.sh && rm -f /etc/nginx/conf.d/default.conf
 EXPOSE 80 443

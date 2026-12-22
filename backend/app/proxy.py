@@ -16,9 +16,12 @@ is dat bijna zeker een proxy die hier niet ingesteld is. Dat onthouden we (last_
 """
 
 import ipaddress
+import logging
 import time
 
 from .config import get_settings
+
+log = logging.getLogger("homepage.proxy")
 
 LOOPBACK = ("127.0.0.0/8", "::1/128")
 # Hoe lang een gemelde, niet-vertrouwde proxy in Aandacht blijft na het laatste verzoek via die proxy.
@@ -44,23 +47,48 @@ def _ip(value: str | None):
     return ip.ipv4_mapped if ip.version == 6 and ip.ipv4_mapped else ip
 
 
+# Een netwerk ruimer dan dit is geen reverse proxy maar een tikfout (0.0.0.0/0 zou iedereen vertrouwen): overslaan,
+# zoals deploy/npm-ips.sh voor nginx.
+MIN_PREFIX = {4: 16, 6: 64}
+
+
+def parse_proxies(value: str) -> tuple[list, list[str]]:
+    """Een lijst adressen en netwerken gescheiden door komma's. Geeft (netwerken, overgeslagen delen). Een deel dat
+    geen geldig adres of netwerk is, of ruimer dan MIN_PREFIX, valt weg: het maakt de toegang nooit ruimer."""
+    nets, bad = [], []
+    for raw in (value or "").split(","):
+        raw = raw.strip()
+        if not raw:
+            continue
+        try:
+            net = ipaddress.ip_network(raw, strict=False)
+        except ValueError:
+            bad.append(raw)
+            continue
+        if net.prefixlen < MIN_PREFIX[net.version]:
+            bad.append(raw)
+            continue
+        nets.append(net)
+    return nets, bad
+
+
 def trusted_networks() -> list:
-    """127.0.0.1, HOMEPAGE_NPM_IP en HOMEPAGE_TRUSTED_PROXIES, als netwerken. Ongeldige waarden vallen weg."""
+    """127.0.0.1, HOMEPAGE_NPM_IP en HOMEPAGE_TRUSTED_PROXIES, als netwerken. Ongeldige waarden vallen weg (met een
+    waarschuwing in de log, één keer per waarde)."""
     global _cache
     s = get_settings()
     key = f"{s.npm_ip}|{s.trusted_proxies}"
     if _cache and _cache[0] == key:
         return _cache[1]
-    nets = []
-    # HOMEPAGE_NPM_IP mag ook een lijst zijn (een NPM-paar met failover: "192.168.1.5,192.168.1.6" of een netwerk).
-    for raw in [*LOOPBACK, *s.npm_ip.split(","), *s.trusted_proxies.split(",")]:
-        raw = raw.strip()
-        if not raw:
-            continue
-        try:
-            nets.append(ipaddress.ip_network(raw, strict=False))
-        except ValueError:
-            continue
+    # HOMEPAGE_NPM_IP mag een lijst zijn: een reverse proxy op meerdere nodes ("192.168.1.5,192.168.1.6") of een
+    # netwerk ("192.168.1.8/30"). Alleen een afzender uit die lijst mag het adres van de bezoeker doorgeven.
+    nets = [ipaddress.ip_network(n) for n in LOOPBACK]
+    for name, value in (("HOMEPAGE_NPM_IP", s.npm_ip), ("HOMEPAGE_TRUSTED_PROXIES", s.trusted_proxies)):
+        good, bad = parse_proxies(value)
+        nets += good
+        if bad:
+            log.warning("%s: overgeslagen (geen geldig adres of netwerk, of ruimer dan /16 of /64): %s", name,
+                        ", ".join(bad))
     _cache = (key, nets)
     return nets
 
