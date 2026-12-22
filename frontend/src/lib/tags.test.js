@@ -1,7 +1,7 @@
 // Tests voor tags.js: npm test (node --test).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hasTag, isSuggestions, onlyTags, parseQuery, pickTag, serviceMatches, tagSuggestions } from './tags.js'
+import { IS_NAMES, hasTag, isSuggestions, onlyTags, parseQuery, pickTag, serviceMatches, tagSuggestions } from './tags.js'
 
 const plex = { id: 1, name: 'Plex', url: 'http://plex', tags: ['media', 'Film'] }
 const nas = { id: 2, name: 'NAS', description: 'opslag', tags: ['opslag'] }
@@ -102,6 +102,9 @@ test('is: filtert op de stand (ronde 25 nr. 1)', () => {
   assert.equal(onlyTags('is:down plex'), false)
   assert.deepEqual(isSuggestions('#media is:'), ['down', 'up', 'onderhoud', 'pauze', 'zondercheck'])
   assert.deepEqual(isSuggestions('is:o'), ['onderhoud'])
+  assert.deepEqual(isSuggestions('is:', IS_NAMES.en), ['down', 'up', 'maintenance', 'paused', 'nocheck'])
+  assert.equal(serviceMatches(onder, 'is:maintenance', [], st), true)
+  assert.equal(serviceMatches(kaal, 'is:nocheck', [], st), true)
   assert.deepEqual(isSuggestions('is:down '), [])
   assert.deepEqual(isSuggestions('is:down'), [])
 })

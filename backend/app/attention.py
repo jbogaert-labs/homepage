@@ -118,7 +118,7 @@ async def services(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     for sid in roots:
         st = states[sid]
         since = _aware(st.since)
-        text = f"{st.last_error or 'reageert niet'} · al {ago(now - since)}"
+        text = f"{st.last_error or 'reageert niet'} · sinds {ago(now - since)}"
         kids = under.get(sid, [])
         if kids:
             text += f". Ook down: {', '.join(kids[:5])}" + (f" en {len(kids) - 5} meer" if len(kids) > 5 else "")
@@ -660,7 +660,7 @@ async def outside_checks(db: AsyncSession, now: datetime, ctx: dict) -> list[dic
         since = bc._dt(g.get("since")) or now
         out.append(item(f"buiten:groep:{cause}", "err", "netwerk",
                         f"{len(g.get('tiles') or [])} tegels van buitenaf onbereikbaar",
-                        f"{g.get('why') or cause} · al {ago(now - since)}", fix, since=since))
+                        f"{g.get('why') or cause} · sinds {ago(now - since)}", fix, since=since))
     down = {int(k): e for k, e in s["tiles"].items()
             if e.get("status") == "down" and not e.get("quiet") and bc._fresh(e, now)}
     if not down:
@@ -686,7 +686,7 @@ async def outside_checks(db: AsyncSession, now: datetime, ctx: dict) -> list[dic
             continue
         since = bc._dt(e.get("since")) or now
         tiles.append(item(f"buiten:{sid}", "err", "netwerk", f"{svcs[sid][1]}: van buitenaf onbereikbaar",
-                          f"{bc._cap(e.get('why')) or 'onbereikbaar'} · al {ago(now - since)}."
+                          f"{bc._cap(e.get('why')) or 'onbereikbaar'} · sinds {ago(now - since)}."
                           + (" Thuis werkt het wel." if sid in up else ""), fix, sig=f"buiten:{e.get('since')}",
                           since=since))
     return out + _cap(tiles, "netwerk", "Nog {n} tegels van buitenaf onbereikbaar", fix, key="buiten")

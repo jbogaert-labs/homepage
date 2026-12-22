@@ -2077,7 +2077,7 @@ test('nodes: klok, schijf en load; Ctrl+K naar de nodes', async () => {
 test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   // Plugins Huisstijl en Loginscherm (Jonas, 2026-12-07).
   await menu('Instellingen', 'Huisstijl')
-  const win = page.getByRole('dialog', { name: 'huisstijl' })
+  const win = page.getByRole('dialog', { name: 'branding' })
   await expect(win.getByLabel('Plugin Huisstijl')).toBeChecked()
   await expect(win.getByLabel('Plugin Loginscherm')).toBeChecked()
   await expect(win.getByLabel('Plugin Widgets')).toBeChecked()

@@ -165,7 +165,7 @@
 
     <label class="lbl" for="wg-url">{t('wg.van_adres')}</label>
     <form class="row" onsubmit={(e) => { e.preventDefault(); if (url.trim()) fetchUrl() }}>
-      <input id="wg-url" type="url" placeholder="https://…/achtergrond.jpg" bind:value={url} />
+      <input id="wg-url" type="url" placeholder={t('ph.achtergrond')} bind:value={url} />
       <button class="btn alt" disabled={busy || !url.trim()}>{t('welkom.ophalen')}</button>
     </form>
     <p class="hint small">{t('wg.haalt')}</p>

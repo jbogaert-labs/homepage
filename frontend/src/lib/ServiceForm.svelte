@@ -684,7 +684,7 @@
       <div class="dep">
         <label class="lbl" for="sf-parent">{t('sf.parent')}</label>
         <select id="sf-parent" bind:value={parentId}>
-          <option value={null}>niets</option>
+          <option value={null}>{t('sf.parent_geen')}</option>
           {#each parents as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
         </select>
         <p class="help">{t('sf.parent_help')}</p>

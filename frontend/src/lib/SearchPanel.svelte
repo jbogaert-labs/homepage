@@ -7,8 +7,8 @@
   import { WINDOWS } from './windows.js'
   import Card from './Card.svelte'
   import ServiceTile from './ServiceTile.svelte'
-  import { allTags, isSuggestions, onlyTags, parseQuery, pickTag, serviceMatches, tagKey, tagSuggestions } from './tags.js'
-  import { t } from './i18n.js'
+  import { IS_NAMES, allTags, isSuggestions, onlyTags, parseQuery, pickTag, serviceMatches, tagKey, tagSuggestions } from './tags.js'
+  import { lang, t } from './i18n.js'
 
   // Ctrl+K: tegels, snelle acties, vensters van het dashboard, en alles wat de server vindt (notities, cronjobs,
   // SSH-hosts, apparaten, configuratie, logregels, IP/MAC).
@@ -55,7 +55,7 @@
 
   // Ronde 22 nr. 2: na # de tags om aan te vullen (alleen # = allemaal, met hun aantal).
   let tagHits = $derived(web ? [] : tagSuggestions(dash.services, query))
-  let isHits = $derived(web ? [] : isSuggestions(query))
+  let isHits = $derived(web ? [] : isSuggestions(query, IS_NAMES[lang()] || IS_NAMES.en))
   // Ronde 25 nr. 8: "help" toont wat de zoekbalk allemaal kan, met voorbeelden om aan te klikken.
   const HELP = [
     ['#media', t('sp.h_tag')],

@@ -14,6 +14,19 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+### Fixed
+- English interface: Dutch text left on several screens. *Attention* now says "· for 2 days" for a tile that is
+  down; the widget row, *Widgets → Cards* and the *Settings checklist* show English titles; the edit-mode buttons
+  (+ page, + group, ✎ page), "nothing" under *Depends on*, the "home network" reason under *Security*, the key column
+  in *API keys and usage*, example placeholders and two window titles are translated. The factory reset asks for
+  ERASE EVERYTHING in English (WIS ALLES keeps working). The CSV export of a tile has English column names, and the
+  search bar also takes `is:maintenance`, `is:paused` and `is:nocheck`.
+- Backend translation: short templates such as "{0} uur" are now used when the value is a number, so durations like
+  "3 uur" become "3 h" instead of staying Dutch.
+
+### Changed
+- The CSV export of a tile is sent in blocks of 1,000 rows: 30 days took about 10 seconds.
+
 ### Changed
 - A new tile with an http(s) address is monitored by default: an HTTP(S) check on its URL every 60 seconds, with a
   *Monitor this address* box right under the URL to switch it off. Existing tiles are not changed.

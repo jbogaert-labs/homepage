@@ -32,6 +32,7 @@ from ..config import get_settings
 from ..db import get_db
 from ..deps import COOKIE, audit, current_user, recent_auth
 from ..health.selfcheck import list_dumps
+from ..i18n import tr
 from ..models import (ApiConnection, AppState, Base, CheckResult, LogEntry, LogRule, Notification, Page, Service,
                       SshHost, User)
 from ..security import rotate_setup_token
@@ -70,7 +71,7 @@ async def preview(request: Request, user: User = Depends(current_user), db: Asyn
     dumps = list_dumps(get_settings().backup_dir)
     return {
         "thuis": not w["outside"],
-        "zin": ZIN,
+        "zin": tr(ZIN),
         "telling": {
             "paginas": await _count(db, Page),
             "tegels": await _count(db, Service),
@@ -225,8 +226,9 @@ async def wipe(db: AsyncSession) -> None:
 async def reset(data: ResetIn, request: Request, response: Response, user: User = Depends(current_user),
                 db: AsyncSession = Depends(get_db)):
     await _thuis(request, db)
-    if data.zin.strip().upper() != ZIN:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Typ {ZIN} om te bevestigen")
+    # De zin in de taal van het verzoek (ERASE EVERYTHING in het Engels); de Nederlandse werkt altijd.
+    if data.zin.strip().upper() not in {ZIN, tr(ZIN).upper()}:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Typ {tr(ZIN)} om te bevestigen")
     who = user.username
     for attempt in range(3):
         try:

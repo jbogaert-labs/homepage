@@ -14,6 +14,8 @@
   // Beveiliging: waar je ingelogd bent, wat er gebeurd is (auditlog), je wachtwoord en wat er van buitenaf mag.
 
   let { onclose, tab: initialTab = null, error: oidcError = '' } = $props()
+  // De backend zegt 'thuisnetwerk' als vaste waarde (één woord, niet vertaald); de rest komt vertaald binnen.
+  const whyText = (w) => w === 'thuisnetwerk' ? t('sec.why_thuis') : w
 
   let tab = $state(untrack(() => initialTab) || 'sessions')
   const TABS = [
@@ -495,7 +497,7 @@
           </div>
         </div>
         <label class="lbl" for="oi-groups">{t('sec.groepen_map')}</label>
-        <textarea id="oi-groups" rows="2" bind:value={ssoGroups} placeholder="homepage-kijkers=huisgenoot"></textarea>
+        <textarea id="oi-groups" rows="2" bind:value={ssoGroups} placeholder={t('ph.groepmap')}></textarea>
         <label class="lbl" for="oi-gclaim">{t('sec.groepen_claim')}</label>
         <input id="oi-gclaim" bind:value={sso.groups_claim} placeholder="groups" />
         <p class="hint">{@html t('sec.groepen_hint')}</p>
@@ -576,10 +578,10 @@
     {#if out}
       <p class="where" class:away={out.outside}>
         {#if out.outside}
-          {@html t('sec.bezoek_buiten')} ({out.why}, {out.ip}{out.country ? ` · ${flag(out.country)} ${out.country}` : ''}).
+          {@html t('sec.bezoek_buiten')} ({whyText(out.why)}, {out.ip}{out.country ? ` · ${flag(out.country)} ${out.country}` : ''}).
           {out.access ? t('sec.access', { x: ACCESS[out.access] }) : t('sec.geen_access')}
         {:else}
-          {@html t('sec.bezoek_thuis')} ({out.why}{out.ip ? `, ${out.ip}` : ''}).
+          {@html t('sec.bezoek_thuis')} ({whyText(out.why)}{out.ip ? `, ${out.ip}` : ''}).
         {/if}
       </p>
       {#if out.aanmelden}
@@ -595,7 +597,7 @@
           </div>
         </div>
         {#if a.mode !== 'uit'}
-          <p class="hint">{a.nu ? t('sec.zonder_login', { x: a.why }) : t('sec.met_login', { x: a.why })}
+          <p class="hint">{a.nu ? t('sec.zonder_login', { x: whyText(a.why) }) : t('sec.met_login', { x: whyText(a.why) })}
             {#if !(out.outside && a.mode === 'thuis')}{a.mode === 'thuis' ? t('sec.thuis_gaat') : t('sec.zonder_gaat')} {t('sec.op_ip')}{a.names.length ? ` ${t('bk.en')} ${a.names.join(', ')}` : ''}; {t('sec.andere_naam')}{/if}</p>
         {/if}
       {/if}

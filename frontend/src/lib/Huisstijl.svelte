@@ -86,7 +86,7 @@
   const unsaved = () => !!cfg && aan && (accent !== (cfg.accent || '#aaaaaa') || titel.trim() !== (cfg.titel || ''))
 </script>
 
-<Modal title="huisstijl" onclose={close} guard={unsaved}>
+<Modal title="branding" onclose={close} guard={unsaved}>
   <h3 class="h">Plugins</h3>
   <ul class="pl">
     {#each plugins as p (p.key)}

@@ -61,6 +61,8 @@ SJABLOON_MAX = 300
 # Meldingen met tekst van buitenaf (een webhook, een syslog-regel): titel en inhoud niet vertalen. Die tekst komt niet
 # van de backend, en wie ze stuurt, bepaalt anders hoeveel rekenwerk de vertaling kost.
 EXTERNE_BRONNEN = frozenset({"webhook", "syslog"})
+# Waarde van een kort sjabloon ("{0} uur"): alleen een getal.
+GETAL = re.compile(r"-?\d+(?:[.,]\d+)?")
 
 
 @lru_cache(maxsize=8)
@@ -80,14 +82,17 @@ def _catalogus(code: str) -> tuple[dict[str, str], dict[str, list]]:
             continue
         delen = re.split(r"(?<!\{)\{(\w+)\}(?!\})", bron)
         vast = [d.replace("{{", "{").replace("}}", "}") for d in delen[0::2]]
-        # Te weinig vaste tekst (bv. "{0} ({1})"): zou ook op gewone gegevens passen.
-        if len(re.findall(r"[A-Za-zÀ-ÿ]", "".join(vast))) < 4:
+        # Te weinig vaste tekst (bv. "{0} ({1})"): zou ook op gewone gegevens passen. Met minstens twee letters
+        # ("{0} uur", "{0} min") wel, maar dan alleen als elke waarde een getal is ("3 uur", niet "Plex uur").
+        letters = len(re.findall(r"[A-Za-zÀ-ÿ]", "".join(vast)))
+        if letters < 2:
             continue
+        kort = letters < 4
         rx = ""
         for i in range(len(delen)):
             rx += re.escape(vast[i // 2]) if i % 2 == 0 else "(.*?)"
         nodig = max(vast, key=len)
-        patroon = (re.compile(rx + r"\Z", re.S), list(delen[1::2]), vert, nodig)
+        patroon = (re.compile(rx + r"\Z", re.S), list(delen[1::2]), vert, nodig, kort)
         sjablonen.setdefault(vast[0][:4], []).append(patroon)
     return exact, sjablonen
 
@@ -101,11 +106,11 @@ def _vertaal(s: str, code: str, diepte: int = 0, delen: bool = True) -> str | No
         return None
     sleutels = dict.fromkeys((s[:4], s[:3], s[:2], s[:1], "")) if len(s) <= SJABLOON_MAX else ()
     for sleutel in sleutels:
-        for rx, nummers, vert, nodig in sjablonen.get(sleutel, ()):
+        for rx, nummers, vert, nodig, kort in sjablonen.get(sleutel, ()):
             if nodig not in s:
                 continue
             m = rx.match(s)
-            if not m:
+            if not m or (kort and not all(GETAL.fullmatch(g) for g in m.groups())):
                 continue
             waarden = {n: (_vertaal(g, code, diepte + 1) or g) for n, g in zip(nummers, m.groups())}
             # {1|s}: meervoud in de vertaling ("dag{1}" met "en" → "day{1|s}"): de tekst als {1} niet leeg is.

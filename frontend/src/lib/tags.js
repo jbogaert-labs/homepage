@@ -41,6 +41,11 @@ export const IS_FILTERS = {
   pauze: (s, st) => !!(st?.paused || s?.check?.paused),
   zondercheck: (s) => !s?.check?.type,
 }
+// Nakijkronde 22/12 (G1): Engelse namen voor dezelfde filters; de Nederlandse blijven werken.
+const IS_EN = { maintenance: 'onderhoud', paused: 'pauze', nocheck: 'zondercheck' }
+for (const [en, nl] of Object.entries(IS_EN)) IS_FILTERS[en] = IS_FILTERS[nl]
+/** De namen die de zoekbalk voorstelt, per taal. */
+export const IS_NAMES = { nl: ['down', 'up', 'onderhoud', 'pauze', 'zondercheck'], en: ['down', 'up', 'maintenance', 'paused', 'nocheck'] }
 
 /** Heeft de tegel een tag die zo heet, of zo begint (tijdens het typen: #med vindt media)? */
 export function hasTag(service, tag) {
@@ -101,10 +106,10 @@ export function pickTag(query, tag) {
 }
 
 /** Ronde 25 nr. 1: begint het laatste woord met is:, dan de filters die zo beginnen (om aan te klikken). */
-export function isSuggestions(query) {
+export function isSuggestions(query, names = IS_NAMES.nl) {
   const q = String(query || '')
   if (/\s$/.test(q)) return []
   const last = q.trim().toLowerCase().split(/\s+/).pop() || ''
   if (!last.startsWith('is:')) return []
-  return Object.keys(IS_FILTERS).filter((f) => f.startsWith(last.slice(3)) && last.slice(3) !== f)
+  return names.filter((f) => f.startsWith(last.slice(3)) && last.slice(3) !== f)
 }

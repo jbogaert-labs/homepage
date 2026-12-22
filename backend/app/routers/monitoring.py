@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import viewer
 from ..db import get_db
+from ..i18n import huidige
 from ..deps import audit, confirm_silence, current_session, current_user, event, notify, recent_auth
 from ..layout import record_revision
 from ..models import AppState, CheckResult, Group, Service, ServiceState, Session, User
@@ -264,13 +265,25 @@ async def history_csv(service_id: int, range: str = Query("24h", pattern="^(1h|2
     )).all()
     tz = tzinfo()
 
+    # Kolomnamen en "ja" in de taal van het verzoek (de generator loopt na het verzoek: nu al bepalen).
+    nl = huidige() == "nl"
+    kop = "tijd,status,ms,http,onderhoud,fout" if nl else "time,status,ms,http,maintenance,error"
+    ja = "ja" if nl else "yes"
+
     def lines():
-        yield "tijd,status,ms,http,onderhoud,fout\r\n"
+        # Per duizend rijen doorsturen: rij per rij kostte 30 dagen (43.000 rijen) zo'n 10 s.
+        yield kop + "\r\n"
+        buf = []
         for ts, ok, ms, code, maint, err in rows:
             when = (_aware(ts) or ts).astimezone(tz).isoformat(timespec="seconds")
-            yield ",".join(csv_cell(v) for v in (when, "up" if ok else "down",
-                                                 "" if ms is None else round(ms, 1), code or "",
-                                                 "ja" if maint else "", err)) + "\r\n"
+            buf.append(",".join(csv_cell(v) for v in (when, "up" if ok else "down",
+                                                      "" if ms is None else round(ms, 1), code or "",
+                                                      ja if maint else "", err)) + "\r\n")
+            if len(buf) >= 1000:
+                yield "".join(buf)
+                buf = []
+        if buf:
+            yield "".join(buf)
 
     name = f"{_csv_name(svc.name)}-{range}.csv"
     return StreamingResponse(lines(), media_type="text/csv; charset=utf-8",

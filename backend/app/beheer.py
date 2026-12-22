@@ -199,7 +199,7 @@ async def fabrieksreset(ja: bool) -> int:
         print("geschiedenis, meldingen, instellingen, de achtergrond en het account. De dagelijkse back-ups en")
         print("/etc/homepage blijven. Maak eerst een back-up als je wil terug kunnen (homepage-backup).")
         # De CLI wacht hier op de beheerder; er draait niets anders in deze event loop.
-        if input(f"Typ {ZIN} om verder te gaan: ").strip().upper() != ZIN:
+        if input(f"Typ {tr(ZIN)} om verder te gaan: ").strip().upper() not in {ZIN, tr(ZIN).upper()}:
             print("Niets gewist.")
             return 1
     async with get_maker()() as db:
