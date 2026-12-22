@@ -94,12 +94,27 @@ const NL_WOORD = new RegExp('\\b(van|het|een|niet|geen|niets|voor|naar|met|bij|n
   'gebruiker|alle|andere|nieuwe?|kies|toevoegen|wissen|verwijderen|bewerken|sluiten|klaar|bezig|fout|opnieuw|' +
   'instellingen|beveiliging|meldingen?|opslag|bewaren|terugzetten|onderbroken|vernieuwen|zoeken)\\b', 'i')
 
+// Een stuk bron zonder alles van open tot en met sluit (opmerkingen, stijl, script). Alleen om bronbestanden van de
+// app te lezen in deze test, geen filter voor HTML van buitenaf.
+function cut(text, open, close) {
+  let out = ''
+  let i = 0
+  for (;;) {
+    const a = text.indexOf(open, i)
+    if (a < 0) return out + text.slice(i)
+    const b = text.indexOf(close, a)
+    out += text.slice(i, a)
+    if (b < 0) return out
+    i = b + close.length
+  }
+}
+
 test('geen vaste Nederlandse tekst buiten t() in de vensters', () => {
   const src = new URL('./', import.meta.url)
   const hits = []
   for (const f of readdirSync(src).filter((x) => x.endsWith('.svelte'))) {
-    const s = readFileSync(new URL(f, src), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/<style[\s\S]*?<\/style>/g, '')
-    const markup = s.replace(/<script[\s\S]*?<\/script>/g, '')
+    const s = cut(cut(readFileSync(new URL(f, src), 'utf8'), '<!--', '-->'), '<style', '</style>')
+    const markup = cut(s, '<script', '</script>')
     for (const m of markup.matchAll(/>([^<>{}]+)</g)) if (NL_WOORD.test(m[1].trim())) hits.push(`${f}: ${m[1].trim()}`)
     const literal = /\b(?:ok|cancel|title|placeholder|label|msg|err|error|status|note|hint)\s*[:=]\s*'([^'$]+)'/g
     for (const m of s.matchAll(literal)) if (NL_WOORD.test(m[1])) hits.push(`${f}: '${m[1]}'`)
