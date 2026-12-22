@@ -58,7 +58,18 @@ def test_check_mag_geen_proxyheaders_sturen(name):
 
 @pytest.mark.parametrize(("pattern", "bad"), [("(a+)+", True), (r"(\w*\s?)*$", True), ("(?:x+y?)*z", True),
                                               (r"(\d+\.){3}\d+", False), ("error|fail", False),
-                                              ("sshd.*Failed password", False), ("^.*timeout.*$", False)])
+                                              ("sshd.*Failed password", False), ("^.*timeout.*$", False),
+                                              # A repeated choice whose parts can match the same text.
+                                              ("(a|aa)+$", True), ("(a|a)*$", True), (r"(\w|.)*x", True),
+                                              ("(aa?)*$", True), ("(a?){30}a{30}", True), ("(A|aa)*$", True),
+                                              (r"(?:(a|aa){5}){6}$", True), (r"(\w+\s?){9}$", True),
+                                              (r"(?:error|\w)+$", True), ("((?:a|aa)|x)*$", True),
+                                              (r"(?=(a|aa)+$)a", True),
+                                              # The next character decides: one way to read the line.
+                                              ("(foo|far)+", False), (r'"(?:[^"\\]|\\.)*"', False),
+                                              (r"(\S+ ){12}x", False), (r"(?:, \d|; \w)*", False),
+                                              (r"(?:\d{1,3}\.){3}\d{1,3}", False), ("(warn|warning)s?", False),
+                                              (r"(?:Failed|Invalid) (?:password|user) for \S+", False)])
 def test_regex_met_geneste_herhaling(pattern, bad):
     from app.regexveilig import risky
     assert risky(pattern) is bad
@@ -71,8 +82,11 @@ async def test_logregel_met_geneste_herhaling_geweigerd_en_overgeslagen(authed):
     r = await authed.post("/api/logs/rules", json={"name": "traag", "pattern": "(a+)+$"})
     assert r.status_code == 422 and "herhaling" in r.text, r.text
     assert (await authed.post("/api/logs/rules", json={"name": "ok", "pattern": "Failed password"})).status_code in (200, 201)
+    r = await authed.post("/api/logs/rules", json={"name": "traag", "pattern": "(a|aa)+$"})
+    assert r.status_code == 422 and "overlap" in r.text, r.text
     rules = Rules()
     rules.set([LogRule(name="oud", pattern="(a+)+$", max_severity=7, level="warn", cooldown_minutes=0, enabled=True),
+               LogRule(name="keuze", pattern="(a|aa)+$", max_severity=7, level="warn", cooldown_minutes=0, enabled=True),
                LogRule(name="goed", pattern="fail", max_severity=7, level="warn", cooldown_minutes=0, enabled=True)])
     assert [r.name for r, _ in rules.rules] == ["goed"]
 

@@ -101,7 +101,7 @@ class Rules:
             if r.pattern and risky(r.pattern):
                 # Security review 20/12 (HP-17c): een oude regel met geneste herhaling niet op elke binnenkomende
                 # regel loslaten (zie regexveilig.py); opslaan weigert zulke patronen nu.
-                log.warning("Regel %s overgeslagen: de regex herhaalt een herhaling", r.name)
+                log.warning("Regel %s overgeslagen: de regex herhaalt een herhaling of een overlappende keuze", r.name)
                 continue
             try:
                 out.append((r, re.compile(r.pattern, re.I) if r.pattern else None))

@@ -50,6 +50,8 @@ for an existing installation see *Installation → Requirements*.
   limit); the raw error is under *Technical details*.
 - `/status` without a public status page now says how to turn it on and links to the dashboard.
 - The 2FA step of the first account no longer claims the dashboard can be reached from outside.
+- Log rules: a pattern that repeats a choice with overlapping parts, such as `(a|aa)+`, is refused when you save it, like
+  nested repetition already was. An existing rule with such a pattern is skipped, and the log says so.
 
 ### Fixed
 - English interface: Dutch text left on several screens. *Attention* now says "· for 2 days" for a tile that is

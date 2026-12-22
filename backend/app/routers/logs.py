@@ -195,8 +195,9 @@ class RuleIn(BaseModel):
             from ..regexveilig import risky
 
             if risky(v):
-                raise ValueError("Deze regex herhaalt een herhaling (zoals (a+)+ of (\\w*\\s?)*): op een gemaakte "
-                                 "logregel kan dat de ontvanger lang stilleggen. Schrijf hem zonder geneste herhaling.")
+                raise ValueError("Deze regex herhaalt een herhaling (zoals (a+)+) of een keuze waarvan de delen "
+                                 "elkaar overlappen (zoals (a|aa)+): op een gemaakte logregel kan dat de ontvanger "
+                                 "lang stilleggen. Schrijf hem zonder geneste herhaling of overlappende keuze.")
         return v or None
 
     @field_validator("host")
