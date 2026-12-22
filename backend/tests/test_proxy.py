@@ -192,7 +192,7 @@ def test_npm_ip_ongeldig_deel_maakt_het_nooit_ruimer(monkeypatch, caplog):
     assert proxy.parse_proxies(get_settings().npm_ip)[1] == ["geen-ip", "999.1.1.1", "0.0.0.0/0", "10.0.0.0/8"]
     with caplog.at_level("WARNING", logger="homepage.proxy"):
         assert proxy.real_client("192.168.50.245", {"x-forwarded-for": "8.8.8.8"}) == "8.8.8.8"
-    assert "geen-ip" in caplog.text
+    assert "HOMEPAGE_NPM_IP: 4 deel/delen overgeslagen" in caplog.text and "geen-ip" not in caplog.text
     for other in ("10.1.2.3", "203.0.113.9"):
         assert proxy.real_client(other, {"x-forwarded-for": "8.8.8.8"}) is None
 

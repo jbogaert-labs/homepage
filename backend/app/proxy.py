@@ -87,8 +87,9 @@ def trusted_networks() -> list:
         good, bad = parse_proxies(value)
         nets += good
         if bad:
-            log.warning("%s: overgeslagen (geen geldig adres of netwerk, of ruimer dan /16 of /64): %s", name,
-                        ", ".join(bad))
+            # Alleen het aantal: de waarden zelf staan bij Aandacht (setupcheck), niet in de log.
+            log.warning("%s: %d deel/delen overgeslagen (geen geldig adres of netwerk, of ruimer dan /16 of /64)",
+                        name, len(bad))
     _cache = (key, nets)
     return nets
 
