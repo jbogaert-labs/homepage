@@ -29,11 +29,11 @@ import asyncssh
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from .. import proef
+from .. import clusterruns, proef
 from ..config import get_settings
 from ..deps import event, notify
 from ..integrations import IntegrationError, build
-from ..models import AppState, Service, SshHost, UpdateRun
+from ..models import AppState, Service, SshHost, UpdateRun, this_node
 from ..ssh_exec import DROPPED, SshFail, command, connect, run
 from ..ssh_login import Login, defaults, login_for
 from .checks import HttpClients, check_service
@@ -874,13 +874,22 @@ async def cleanup_snapshots(maker: async_sessionmaker, http: HttpClients) -> int
     return n
 
 
-async def mark_interrupted(db: AsyncSession, triggers: tuple[str, ...]) -> int:
+async def mark_interrupted(db: AsyncSession, triggers: tuple[str, ...], own: bool = True) -> int:
     """Bij het opstarten: runs die nog liepen toen het proces stopte, kan niemand meer afmaken. Zonder dit blijft
     zo'n doel voor altijd "bezig" (create_runs weigert dan). API en worker ruimen elk hun eigen runs op:
-    manuele runs lopen in de API, nachtelijke (auto) in de worker."""
+    manuele runs lopen in de API, nachtelijke (auto) in de worker.
+
+    Bugaudit 22/12 (H2): een manuele run van een andere node loopt daar misschien nog; die pas als die node weg is
+    (clusterruns.gone). Er is maar één worker tegelijk (werkerslot), dus nachtelijke runs zijn altijd van hem.
+    own=False (het uurlijkse nakijken): alleen runs van nodes die weg zijn."""
     now = datetime.now(timezone.utc)
     runs = (await db.execute(select(UpdateRun).where(UpdateRun.status.not_in(DONE),
                                                      UpdateRun.trigger.in_(triggers)))).scalars().all()
+    nodes = await clusterruns.node_states(db)
+    runs = [r for r in runs
+            if (own and (r.trigger == "auto" or clusterruns.mine(r.node)))
+            or (r.trigger != "auto" and not clusterruns.mine(r.node)
+                and clusterruns.gone(r.node, r.created_at, nodes, now))]
     for r in runs:
         # Halverwege terugdraaien: niet zeker dat de snapshot teruggezet is.
         r.status = "terugdraaien_mislukt" if r.status == "terugdraaien" else "fout"
@@ -908,6 +917,7 @@ async def create_runs(db: AsyncSession, keys: list[tuple[str, str | None]], secu
             refused.append(why)
             continue
         r = UpdateRun(target=key, target_name=plan.name, trigger=trigger, security_only=security_only, status="wacht",
+                      node=this_node(),
                       snapshot={"kind": plan.snap["kind"]} if (snapshot and plan.snap) else None, user_id=user_id,
                       reboot_needed=False)
         db.add(r)

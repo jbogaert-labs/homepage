@@ -543,6 +543,8 @@ class UpdateRun(Base):
     started_at: Mapped[datetime | None]
     finished_at: Mapped[datetime | None]
     rolled_back_at: Mapped[datetime | None]
+    # Bugaudit 22/12 (H2): op welke node van het dashboard de run loopt (migratie 0048; leeg = van voor de fix).
+    node: Mapped[str | None] = mapped_column(String(64))
 
 
 class HealRule(Base):

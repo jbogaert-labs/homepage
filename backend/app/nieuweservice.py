@@ -34,7 +34,7 @@ from urllib.parse import urlsplit
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from . import proef, ssh_discovery
+from . import clusterruns, proef, ssh_discovery
 from .config import get_settings
 from .db import ensure_state
 from .deps import notify
@@ -44,7 +44,7 @@ from .integrations import cloudflare as cfm
 from .integrations import npm as npmm
 from .layout import record_revision
 from .masking import mask
-from .models import ApiConnection, AppState, Group, Page, Service, SshHost, User
+from .models import ApiConnection, AppState, Group, Page, Service, SshHost, User, this_node
 from .monitoring import coverage, routes
 from .monitoring.engine import active
 from .i18n import tr
@@ -1863,10 +1863,16 @@ def _interrupt(r: dict) -> None:
     r["error"] = r.get("error") or "onderbroken: LabBeacon herstartte tijdens de run"
 
 
+def _elsewhere(run: dict) -> bool:
+    """Bugaudit 22/12 (H2): loopt deze run in de API van een andere node? Dan weet alleen die node of hij nog loopt;
+    mark_interrupted zet hem op onderbroken als die node weg is (clusterruns.gone)."""
+    return not clusterruns.mine(run.get("node"))
+
+
 def effective(run: dict) -> dict:
-    """De run zoals hij nu is: "bezig" zonder taak in dit proces liep tijdens een herstart."""
+    """De run zoals hij nu is: "bezig" zonder taak in dit proces liep tijdens een herstart (van deze node)."""
     r = copy.deepcopy(run)
-    if r.get("status") == "bezig" and r.get("id") not in _running:
+    if r.get("status") == "bezig" and r.get("id") not in _running and not _elsewhere(r):
         _interrupt(r)
     r["can_undo"] = (r.get("kind") == "maken" and r.get("status") in ("gestopt", "onderbroken")
                      and not r.get("undone_by"))
@@ -1884,8 +1890,9 @@ def runs_of(value: dict | None) -> list[dict]:
 
 
 def busy(value: dict | None) -> dict | None:
-    """De run die nu echt loopt (in dit proces), of None. Telkens opnieuw berekend."""
-    return next((r for r in runs_of(value) if r.get("status") == "bezig" and r.get("id") in _running), None)
+    """De run die nu echt loopt (in dit proces, of op een andere node), of None. Telkens opnieuw berekend."""
+    return next((r for r in runs_of(value)
+                 if r.get("status") == "bezig" and (r.get("id") in _running or _elsewhere(r))), None)
 
 
 async def start(db: AsyncSession, kind: str, plan: Plan, body: dict, user: User, of: str | None = None) -> dict:
@@ -1897,7 +1904,8 @@ async def start(db: AsyncSession, kind: str, plan: Plan, body: dict, user: User,
            "steps": [{"nr": i, "key": o.key, "title": o.title, "call": o.proef.get("call"), "status": "wacht",
                       "detail": None, "started_at": None, "finished_at": None, "fatal": o.fatal, "spec": o.spec}
                      for i, o in enumerate(plan.ops, 1)],
-           "created": [], "removed": [], "error": None, "undone_by": None, "todo": list(plan.plan.get("todo") or [])}
+           "created": [], "removed": [], "error": None, "undone_by": None, "todo": list(plan.plan.get("todo") or []),
+           "node": this_node()}
     st = await ensure_state(db, STATE_KEY, {"runs": []})
     runs = [run, *runs_of(st.value)]
     keep = runs[:KEEP_RUNS] + [r for r in runs[KEEP_RUNS:] if r.get("status") == "bezig"]
@@ -2035,15 +2043,19 @@ async def execute(maker, run_id: str, ops: list[Op], clients, user_id: int | Non
         _running.discard(run_id)
 
 
-async def mark_interrupted(db: AsyncSession) -> int:
-    """Bij het opstarten: runs die "bezig" bewaard staan, kan niemand meer afmaken."""
+async def mark_interrupted(db: AsyncSession, own: bool = True) -> int:
+    """Bij het opstarten: runs van deze node die "bezig" bewaard staan, kan niemand meer afmaken. Runs van een andere
+    node pas als die node weg is (bugaudit H2). own=False (het uurlijkse nakijken): alleen die laatste."""
     st = await db.get(AppState, STATE_KEY)
     if st is None:
         return 0
     value = copy.deepcopy(st.value or {})
+    nodes = await clusterruns.node_states(db)
     n = 0
     for r in runs_of(value):
-        if r.get("status") == "bezig":
+        if r.get("status") != "bezig" or r.get("id") in _running:
+            continue
+        if (own and not _elsewhere(r)) or (_elsewhere(r) and clusterruns.gone(r["node"], r.get("at"), nodes)):
             _interrupt(r)
             n += 1
     if n:
