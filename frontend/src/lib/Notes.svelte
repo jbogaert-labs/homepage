@@ -1,6 +1,6 @@
 <script>
   import { untrack } from 'svelte'
-  import { api } from './api.js'
+  import { api, metLogin } from './api.js'
   import { markdown } from './markdown.js'
   import { t } from './i18n.js'
 
@@ -12,7 +12,16 @@
   let editing = $state(false)
   let error = $state('')
 
-  function edit() {
+  // Zonder login geladen: de notities zaten er niet bij. Eerst inloggen en ze ophalen, anders overschrijf je ze.
+  let beperkt = $state(untrack(() => !!service.beperkt))
+  async function edit() {
+    if (beperkt) {
+      if (!(await metLogin())) return
+      try {
+        notes = (await api(`/services/${service.id}`)).notes || ''
+        beperkt = false
+      } catch (e) { error = e.message; return }
+    }
     draft = notes
     editing = true
   }
@@ -57,6 +66,8 @@
       <button class="btn alt" onclick={() => (editing = false)}>{t('alg.annuleren')}</button>
       <span class="hint tip">{t('notes.tip')}</span>
     </div>
+  {:else if error}
+    <p class="err">{error}</p>
   {:else if notes}
     <div class="md">{@html markdown(notes)}</div>
   {/if}

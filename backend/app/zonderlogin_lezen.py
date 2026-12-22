@@ -36,6 +36,12 @@ SCHRIJVEN = frozenset({("PUT", "/api/taal"), ("POST", "/api/version/seen"), ("PO
                        ("PUT", "/api/outside/aanmelden"), ("PUT", "/api/outside/features/{key}")})
 
 
+# Antwoorden zonder iets geheims, die door te maskeren stuk zouden gaan (een CSS-variabele met "token" in de naam) of
+# tekst van een openbare zoekmachine zijn. De rest gaat zonder login door masking.mask_view (i18n.TaalJSONResponse).
+NIET_MASKEREN = frozenset({"/api/thema", "/api/huisstijl", "/api/achtergrond", "/api/plugins", "/api/version",
+                           "/api/integrations", "/api/webpush/key", "/api/zoeken", "/api/over"})
+
+
 def allowed(method: str, route_path: str | None) -> bool:
     if route_path is None:
         return False

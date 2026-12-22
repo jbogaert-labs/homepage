@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .. import viewer
 from ..db import get_db
 from ..deps import current_user
 from ..integrations import IntegrationError, build
@@ -97,7 +98,7 @@ async def netmap(user: User = Depends(current_user), db: AsyncSession = Depends(
         try:
             res = await _resources(svc)
         except IntegrationError as e:
-            errors.append(f"{svc.name}: {e}")
+            errors.append(svc.name if viewer.restricted(user) else f"{svc.name}: {e}")
             continue
         for r in res:
             if r.get("type") == "node" and r["node"] not in nodes:

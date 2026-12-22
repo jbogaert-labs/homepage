@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import job_lock
 from ..deps import event, notify
+from ..masking import mask_command
 from ..models import AppState, CronJob, CronRun, SshHost
 from ..ssh_exec import SshFail, connect, run
 from ..ssh_login import Login, defaults, login_for
@@ -275,11 +276,11 @@ async def store(db: AsyncSession, machines: list[dict], pending: list[dict]) -> 
               data={"job_id": a.id})
     for a in added:
         if not a.system:
-            event(db, "cron", f"{a.target_name}: nieuwe job {a.name}", f"{a.schedule}  {a.command[:300]}",
+            event(db, "cron", f"{a.target_name}: nieuwe job {a.name}", f"{a.schedule}  {mask_command(a.command)[:300]}",
                   data={"job_id": a.id})
     for r in removed:
         if not r.system:
-            event(db, "cron", f"{r.target_name}: job {r.name} verdwenen", r.command[:300], data={"job_id": r.id})
+            event(db, "cron", f"{r.target_name}: job {r.name} verdwenen", mask_command(r.command)[:300], data={"job_id": r.id})
     for job, old, new in st.alerts:
         _alert(db, job, old, new)
 

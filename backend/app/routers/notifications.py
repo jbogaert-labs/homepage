@@ -5,12 +5,18 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .. import viewer
 from ..db import get_db
-from ..deps import current_user
+from ..deps import EVENT_KIND, current_user
 from ..models import AppState, Notification, PushQueue, User
 from ..monitoring import meldingen
 
 router = APIRouter(prefix="/api/notifications", tags=["notifications"])
+
+
+def _for(user: User, item: dict) -> dict:
+    """De melding zoals deze gebruiker ze mag zien (zonder login: geen foutdetails of commandoregels)."""
+    return viewer.event_for(user, EVENT_KIND.get(item["source"], "melding"), item)
 
 
 async def _unread(db: AsyncSession) -> int:
@@ -50,12 +56,13 @@ async def list_notifications(limit: int = 50, group: bool = False, user: User = 
     )).scalars().all()
     unread = await _unread(db)
     if group:
-        return {"unread": unread, "items": meldingen.grouped(list(rows), limit), "nachtrust": await nachtrust(db)}
+        return {"unread": unread, "items": [_for(user, g) for g in meldingen.grouped(list(rows), limit)],
+                "nachtrust": await nachtrust(db)}
     return {
         "unread": unread,
         "items": [
-            {"id": n.id, "ts": n.ts, "level": n.level, "title": n.title, "body": n.body,
-             "source": n.source, "service_id": n.service_id, "read": n.read_at is not None}
+            _for(user, {"id": n.id, "ts": n.ts, "level": n.level, "title": n.title, "body": n.body,
+                        "source": n.source, "service_id": n.service_id, "read": n.read_at is not None})
             for n in rows
         ],
     }
@@ -109,5 +116,5 @@ async def get_notification(notification_id: int, user: User = Depends(current_us
     n = await db.get(Notification, notification_id)
     if n is None:
         raise HTTPException(404, "Melding niet gevonden (al gewist?)")
-    return {"id": n.id, "ts": n.ts, "level": n.level, "title": n.title, "body": n.body,
-            "source": n.source, "service_id": n.service_id, "read": n.read_at is not None}
+    return _for(user, {"id": n.id, "ts": n.ts, "level": n.level, "title": n.title, "body": n.body,
+                       "source": n.source, "service_id": n.service_id, "read": n.read_at is not None})

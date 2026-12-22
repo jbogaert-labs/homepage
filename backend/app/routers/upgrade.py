@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import outside
+from .. import outside, viewer
 from ..db import get_db
 from ..deps import audit, current_user, recent_auth
 from ..models import AppState, UpdateRun, User
@@ -79,7 +79,10 @@ async def get_run(run_id: int, user: User = Depends(current_user), db: AsyncSess
     r = await db.get(UpdateRun, run_id)
     if r is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Niet gevonden")
-    return run_out(r, output=True)
+    out = run_out(r, output=True)
+    if viewer.restricted(user):  # wat apt op de machine schreef: machine-uitvoer, zoals de logs
+        out["output"], out["error"] = "", None
+    return out
 
 
 class InstallIn(BaseModel):

@@ -18,6 +18,7 @@ import re
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .masking import mask
 from .models import AppState, Group, Page, Service
 
 ADMIN = "admin"
@@ -71,6 +72,12 @@ def is_viewer(user) -> bool:
     return getattr(user, "role", ADMIN) == KIJKER
 
 
+def restricted(user) -> bool:
+    """Wie alleen mag bekijken: een kijker (ook via een API-token) en een bezoeker zonder login. De ene plek waar dat
+    beslist wordt: gebruik dit, niet is_viewer(), om iets uit een antwoord weg te laten."""
+    return is_viewer(user) or bool(getattr(user, "alleen_bekijken", False))
+
+
 def allowed(method: str, path: str) -> bool:
     return any(m == method and rx.fullmatch(path) for m, rx in ALLOWED)
 
@@ -93,11 +100,47 @@ def service(s: dict) -> dict:
     return out
 
 
-def pages(pages: list[dict]) -> list[dict]:
+def service_for(user, s: dict) -> dict:
+    """De tegel zoals deze gebruiker hem mag zien. Zonder login blijft de soort staan (het paneel van de integratie is
+    leesbaar), zijn geheimen in het adres gemaskeerd, en zegt "beperkt" aan de frontend dat er velden ontbreken: het
+    formulier haalt de tegel na het inloggen opnieuw op, anders zou bewaren de rest wissen."""
+    if not restricted(user):
+        return s
+    out = service(s)
+    if not is_viewer(user):
+        out["type"] = s.get("type")
+        out["url"] = mask(out["url"]) if out.get("url") else out.get("url")
+        out["beperkt"] = True
+    return out
+
+
+def pages(user, pages: list[dict]) -> list[dict]:
     for p in pages:
         for g in p.get("groups") or []:
-            g["services"] = [service(s) for s in g.get("services") or []]
+            g["services"] = [service_for(user, s) for s in g.get("services") or []]
     return pages
+
+
+# Van deze soorten mag iedereen die alleen bekijkt ook de uitleg lezen. De andere (storing, cron, actie, log, ...)
+# bevatten foutmeldingen, commandoregels, logregels of tekst van buitenaf: daarvan alleen de titel.
+BODY_KINDS = frozenset({"backup", "capaciteit", "gezondheid", "herstart", "netwerk", "updates"})
+DATA_KEYS = frozenset({"job_id", "run", "revision", "count", "down", "down_s", "down_at"})
+
+
+def event_for(user, kind: str, item: dict) -> dict:
+    """Een regel van de tijdlijn, een vorige storing of een melding zoals deze gebruiker hem mag zien. kind is de soort
+    van de gebeurtenis; een melding heeft een bron, die deps.EVENT_KIND omzet."""
+    if not restricted(user):
+        return item
+    out = {**item, "title": mask(item.get("title") or "")}
+    if "body" in out:
+        out["body"] = mask(out["body"]) if out["body"] and kind in BODY_KINDS else None
+    if "note" in out:
+        out["note"] = None
+        out["beperkt"] = True
+    if "data" in out:
+        out["data"] = {k: v for k, v in (out["data"] or {}).items() if k in DATA_KEYS}
+    return out
 
 
 async def chosen_pages(db: AsyncSession) -> dict[str, list[int]]:

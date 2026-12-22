@@ -1,6 +1,6 @@
 // Gedeelde toestand van het hoofdscherm: de indeling, wat de server over je services en machines weet, de verbinding
 // en welke vensters open staan. De onderdelen van het dashboard (titelbalk, tegels, zoekbalk, vensters) lezen hier.
-import { api, ApiError } from './api.js'
+import { api, ApiError, metLogin } from './api.js'
 import { t } from './i18n.js'
 import { fxEnabled, setFx } from './fx.js'
 import { byId, resolve, sourceWindow } from './windows.js'
@@ -254,6 +254,10 @@ class Dash {
     }
     const w = byId[o.id]
     if (!w) return false
+    if (o.id === 'service' && o.service?.beperkt) {
+      this.#editComplete(o)
+      return true
+    }
     if (w.big) {
       // Een groot venster komt bovenop; een gewoon venster dat openstond, zou het bedekken: dat sluit (en komt terug
       // als het grote venster weer dicht gaat).
@@ -275,6 +279,14 @@ class Dash {
       this.modal = o
     }
     return true
+  }
+
+  // Een tegel die zonder login geladen is, mist zijn instellingen: inloggen, opnieuw laden en dan pas het formulier.
+  async #editComplete(o) {
+    if (!(await metLogin())) return
+    await this.loadLayout()
+    const service = this.services.find((s) => s.id === o.service.id)
+    if (service && !service.beperkt) this.open({ ...o, service })
   }
 
   // Het gewone venster waar je vandaan kwam (bv. Aandacht, toen je er een punt in opende): na het sluiten van wat

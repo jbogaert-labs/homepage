@@ -67,7 +67,7 @@ DELEN = ("status", "widgets", "zabbix", "updates", "net", "cron", "health", "aan
 async def _status(user: User, db: AsyncSession) -> dict:
     """De status van de tegels; een kijker alleen die van zijn pagina's en zonder foutmeldingen (ronde 7 nr. 3)."""
     out = await monitoring.all_status(user=user, db=db)
-    return await viewer.status(db, user, out) if viewer.is_viewer(user) else out
+    return await viewer.status(db, user, out) if viewer.restricted(user) else out
 
 
 _OP_SESSIE = {

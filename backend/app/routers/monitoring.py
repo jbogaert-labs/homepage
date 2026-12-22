@@ -84,6 +84,11 @@ def _count_write(session, flush_context) -> None:
 
 
 @router.get("/status")
+async def get_status(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    out = await all_status(user=user, db=db)
+    return await viewer.status(db, user, out) if viewer.restricted(user) else out
+
+
 async def all_status(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     global _status_cache
     hit = _status_cache
@@ -264,6 +269,7 @@ async def history_csv(service_id: int, range: str = Query("24h", pattern="^(1h|2
         .order_by(CheckResult.ts).limit(CSV_MAX)
     )).all()
     tz = tzinfo()
+    restricted = viewer.restricted(user)  # zoals in history(): zonder foutmelding
 
     # Kolomnamen en "ja" in de taal van het verzoek (de generator loopt na het verzoek: nu al bepalen).
     nl = huidige() == "nl"
@@ -278,7 +284,7 @@ async def history_csv(service_id: int, range: str = Query("24h", pattern="^(1h|2
             when = (_aware(ts) or ts).astimezone(tz).isoformat(timespec="seconds")
             buf.append(",".join(csv_cell(v) for v in (when, "up" if ok else "down",
                                                       "" if ms is None else round(ms, 1), code or "",
-                                                      ja if maint else "", err)) + "\r\n")
+                                                      ja if maint else "", None if restricted else err)) + "\r\n")
             if len(buf) >= 1000:
                 yield "".join(buf)
                 buf = []
@@ -303,7 +309,7 @@ async def history(service_id: int, range: str = Query("24h", pattern="^(1h|24h|7
     # Security review 20/12 (HP-06): een kijker of API-token krijgt hier, net als in /api/overzicht, geen foutmelding,
     # notitie, doorverwijzing, route of webhookfout (interne adressen en poorten). Een kijker zonder gekozen pagina's
     # heeft visible None: daarop beslissen deed net het omgekeerde.
-    restricted = viewer.is_viewer(user)
+    restricted = viewer.restricted(user)
     now = datetime.now(timezone.utc)
     state = await db.get(ServiceState, service_id)
     last = (await db.execute(

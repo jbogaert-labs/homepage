@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import i18n, logring
+from . import i18n, logring, masking
 from .proxy import ProxyMiddleware
 from .config import apply_timezone, get_settings
 from .db import get_db, get_maker
@@ -110,6 +110,8 @@ app.add_middleware(i18n.TaalMiddleware)
 @app.exception_handler(StarletteHTTPException)
 async def vertaalde_fout(request: Request, exc: StarletteHTTPException):
     """Foutmeldingen in de taal van het verzoek (de tekst in de code is Nederlands)."""
+    if masking.view_only.get():
+        exc.detail = masking.mask_view(exc.detail)
     if isinstance(exc.detail, str):
         exc.detail = i18n.tr(exc.detail)
     elif isinstance(exc.detail, (dict, list)):

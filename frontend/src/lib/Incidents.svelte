@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte'
-  import { api } from './api.js'
+  import { api, metLogin } from './api.js'
   import { dateLocale, t } from './i18n.js'
 
   // Vorige storingen van een service met hun notities: bij een nieuwe storing zie je meteen wat toen hielp.
@@ -14,6 +14,16 @@
     try { data = await api(`/services/${service.id}/incidents`); error = '' } catch (e) { error = e.message }
   }
   onMount(load)
+
+  async function open(i) {
+    if (i.beperkt) { // zonder login geladen, zonder de notitie: eerst inloggen, anders overschrijf je ze
+      if (!(await metLogin())) return
+      await load()
+      i = data?.items.find((x) => x.event_id === i.event_id)
+      if (!i || i.beperkt) return
+    }
+    edit = { id: i.event_id, note: i.note || '' }
+  }
 
   async function save() {
     try {
@@ -37,7 +47,7 @@
       <div class="it">
         <div class="h"><span class="m">{when(i.ts)}</span> {i.body || i.title}
           {#if edit?.id !== i.event_id}
-            <button class="mini" onclick={() => (edit = { id: i.event_id, note: i.note || '' })}>{i.note ? '✎' : t('alg.notitie_plus')}</button>
+            <button class="mini" onclick={() => open(i)}>{i.note ? '✎' : t('alg.notitie_plus')}</button>
           {/if}
         </div>
         {#if edit?.id === i.event_id}

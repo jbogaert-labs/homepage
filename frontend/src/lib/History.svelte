@@ -1,6 +1,6 @@
 <script>
   import { untrack } from 'svelte'
-  import { api } from './api.js'
+  import { api, metLogin } from './api.js'
   import Modal from './Modal.svelte'
   import Tabs from './Tabs.svelte'
   import { dateLocale, t } from './i18n.js'
@@ -15,6 +15,16 @@
   // Incidentnotitie bij een storing.
   let noteFor = $state(null)
   let noteText = $state('')
+  async function editNote(it) {
+    if (it.beperkt) { // zonder login geladen, zonder de notitie: eerst inloggen, anders overschrijf je ze
+      if (!(await metLogin())) return
+      await loadTimeline()
+      it = items.find((x) => x.id === it.id)
+      if (!it || it.beperkt) return
+    }
+    noteFor = it.event_id
+    noteText = it.note || ''
+  }
   async function saveNote(it) {
     try {
       const r = await api(`/timeline/events/${it.event_id}/note`, { method: 'PUT', body: { note: noteText } })
@@ -139,7 +149,7 @@
                   <span class="nb"><button class="mini" onclick={() => saveNote(it)}>{t('alg.bewaren_k')}</button>
                     <button class="mini" onclick={() => (noteFor = null)}>{t('alg.annuleren_k')}</button></span>
                 {:else}
-                  <button class="mini nb" onclick={() => { noteFor = it.event_id; noteText = it.note || '' }}>{it.note ? `✎ ${t('hist.notitie')}` : `+ ${t('hist.notitie')}`}</button>
+                  <button class="mini nb" onclick={() => editNote(it)}>{it.note ? `✎ ${t('hist.notitie')}` : `+ ${t('hist.notitie')}`}</button>
                 {/if}
               {/if}
             </div>

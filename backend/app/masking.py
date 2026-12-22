@@ -11,6 +11,7 @@ Token-ID's en gebruikersnamen blijven leesbaar: "PVEAPIToken=homepage@pve!dashbo
 """
 
 import base64
+import contextvars
 import re
 from collections import Counter
 from typing import Iterable, Sequence
@@ -89,6 +90,27 @@ def mask(text: str, known: Iterable[str] = (), counts: Counter | None = None) ->
     return text
 
 
+# Wachtwoorden als los argument op een commandoregel. Alleen hier, niet in PATTERNS: in gewone tekst betekent "-p" of
+# "-u" iets anders.
+_ARG = r"(\"[^\"\n]*\"|'[^'\n]*'|[^\s\"';|&]+)"
+_COMMAND = [
+    (re.compile(r"(?i)((?:^|\s)--?" + _SECRET_NAME + r"\s+)(?![-*])" + _ARG), r"\1***"),
+    (re.compile(r"((?:^|\s)(?:-u|--user|--proxy-user|-U)[\s=]*(\"|')[^:\"'/\n]+:)[^\"'\n]+(?=\2)"), r"\1***"),
+    (re.compile(r"((?:^|\s)(?:-u|--user|--proxy-user|-U)[\s=]*[^\s:\"'/]+:)[^\s\"']+"), r"\1***"),
+    (re.compile(r"(\bsshpass\s+-p\s*)" + _ARG), r"\1***"),
+    (re.compile(r"(\b(?:mysql\w*|mariadb[\w-]*)\b[^|;&\n]*?\s-p)(?=\S)" + _ARG), r"\1***"),
+    (re.compile(r"(\bredis-cli\b[^|;&\n]*?\s-a\s+)" + _ARG), r"\1***"),
+]
+
+
+def mask_command(text: str) -> str:
+    """Een commandoregel om te tonen of op de tijdlijn te zetten."""
+    text = mask(text)
+    for rx, repl in _COMMAND:
+        text = rx.sub(repl, text)
+    return text
+
+
 # Inkorten mag geen stuk van een geheim laten staan: zonder zijn naam ("password:", "Bearer ", "-----BEGIN ...")
 # herkent mask() de rest niet meer. Zo ver rond een snede kijken de patronen: ruim meer dan hun langste match (een
 # PEM-sleutel van 4096 bits is zo'n 3300 tekens).
@@ -164,3 +186,24 @@ def mask_response(obj, known: Iterable[str] = ()):
             return [walk(v) for v in o]
         return o
     return mask_tree(walk(obj), known)
+
+
+# Staat aan voor een verzoek dat alleen mag bekijken zonder login (deps.current_user); TaalMiddleware zet het per
+# verzoek terug.
+view_only: contextvars.ContextVar[bool] = contextvars.ContextVar("alleen_bekijken", default=False)
+# Sleutels van het dashboard zelf ("token:12"), geen tekst.
+_VIEW_IDS = frozenset({"id", "key", "sig"})
+
+
+def mask_view(obj):
+    """Een antwoord voor wie zonder login alleen bekijkt: een tekst of getal onder een naam die naar een geheim klinkt
+    wordt ***, en elke andere tekst gaat door de patronen. Lijsten en dicts houden hun vorm (de frontend rekent erop)."""
+    if isinstance(obj, str):
+        return mask(obj)
+    if isinstance(obj, dict):
+        return {k: (v if k in _VIEW_IDS and isinstance(v, str) else
+                    MASK if isinstance(k, str) and isinstance(v, (str, int, float)) and not isinstance(v, bool)
+                    and v != "" and _SECRET_KEY.match(k) else mask_view(v)) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [mask_view(v) for v in obj]
+    return obj

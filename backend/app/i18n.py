@@ -26,6 +26,8 @@ from pathlib import Path
 
 from fastapi.responses import JSONResponse
 
+from . import masking
+
 BRON = "nl"
 FALLBACK = "en"
 DIR = Path(__file__).with_name("vertalingen")
@@ -219,6 +221,8 @@ class TaalJSONResponse(JSONResponse):
     def render(self, content) -> bytes:
         if huidige() != BRON and not _overslaan.get():
             content = tr_diep(content)
+        if masking.view_only.get():
+            content = masking.mask_view(content)
         return super().render(content)
 
 
@@ -289,9 +293,11 @@ class TaalMiddleware:
         if not code:
             code = await standaard_taal()
         t1 = taal_var.set(code)
+        t3 = masking.view_only.set(False)
         t2 = _overslaan.set(scope.get("path", "").startswith(OVERSLAAN))
         try:
             await self.app(scope, receive, send)
         finally:
             taal_var.reset(t1)
             _overslaan.reset(t2)
+            masking.view_only.reset(t3)
