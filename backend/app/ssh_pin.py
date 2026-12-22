@@ -35,7 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import get_settings
 from .models import AppState, SshHost
-from .ssh_exec import SshFail, connect
+from .ssh_exec import SshFail, connect, exit_code
 from .ssh_login import Login, login_for
 
 STATE_KEY = "ssh_pin"
@@ -156,9 +156,7 @@ async def _sh(conn, script: str, *args: str, stdin: str | None = None) -> tuple[
         raise SshFail("Geen antwoord binnen 30 s") from e
     except (OSError, asyncssh.Error) as e:
         raise SshFail(f"SSH-fout: {e}") from e
-    if r.exit_status is None:
-        raise SshFail("De verbinding viel weg voor het commando klaar was")
-    return int(r.exit_status), bytes(r.stdout or b"").decode("utf-8", "surrogateescape")
+    return exit_code(r.exit_status), bytes(r.stdout or b"").decode("utf-8", "surrogateescape")
 
 
 def _bytes(text: str) -> bytes:

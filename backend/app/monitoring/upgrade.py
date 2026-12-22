@@ -34,7 +34,7 @@ from ..config import get_settings
 from ..deps import event, notify
 from ..integrations import IntegrationError, build
 from ..models import AppState, Service, SshHost, UpdateRun
-from ..ssh_exec import SshFail, command, connect, run
+from ..ssh_exec import DROPPED, SshFail, command, connect, run
 from ..ssh_login import Login, defaults, login_for
 from .checks import HttpClients, check_service
 
@@ -55,6 +55,10 @@ CHECK_GAP = 10
 MAX_OUTPUT = 60000
 DONE = ("ok", "fout", "services_down", "teruggedraaid", "terugdraaien_mislukt", "geannuleerd")
 SNAP_TIMEOUT = 600
+# Nakijken of terugdraaien of opruimen echt gelukt is.
+CONFIRM_TIMEOUT = 60
+CONFIRM_TRIES = 3
+CONFIRM_GAP = 5
 ROLLBACK_TIMEOUT = 900
 # Alleen beveiligingsupdates, maar de scan vindt er (niet meer) voor deze machine: de run doet dan niets.
 NO_SECURITY = "geen beveiligingsupdates meer open"
@@ -622,7 +626,7 @@ async def execute(maker: async_sessionmaker, run_id: int, http: HttpClients, pac
     async with maker() as db:
         login = await login_for(db, plan.host, await defaults(db))
     snap = None
-    status, error, rc, reboot, noupdate = "fout", None, None, False, None
+    status, error, rc, reboot, noupdate, dropped = "fout", None, None, False, None, False
     try:
         async with connect(plan.host, login, keepalive=30) as conn:
             if want_snap:
@@ -649,8 +653,9 @@ async def execute(maker: async_sessionmaker, run_id: int, http: HttpClients, pac
             except TimeoutError as e:
                 proc.terminate()
                 raise SshFail(f"installatie duurde langer dan {INSTALL_TIMEOUT // 60} min") from e
-            rc = proc.exit_status if proc.exit_status is not None else -1
-            rn.say(f"exitcode {rc}")
+            dropped = proc.exit_status is None
+            rc = -1 if dropped else proc.exit_status
+            rn.say(DROPPED if dropped else f"exitcode {rc}")
     except (SshFail, IntegrationError, OSError, asyncssh.Error) as e:
         error = str(e) or type(e).__name__
         rn.say(f"✗ {error}")
@@ -665,7 +670,7 @@ async def execute(maker: async_sessionmaker, run_id: int, http: HttpClients, pac
         if snap:
             snap["unused"] = True
     elif rc != 0:
-        status, error = "fout", f"apt stopte met exitcode {rc}"
+        status, error = "fout", DROPPED if dropped else f"apt stopte met exitcode {rc}"
         checks = None
     else:
         async with maker() as db:
@@ -719,10 +724,11 @@ async def rollback(maker: async_sessionmaker, run_id: int, http: HttpClients) ->
                 login = await login_for(db, h, await defaults(db))
             async with connect(h, login) as conn:
                 rc, out, err = await run(conn, rollback_call(snap)["cmd"], login, timeout=ROLLBACK_TIMEOUT)
-            for line in (out + err).splitlines():
-                rn.say(line)
-            if rc != 0:
-                raise SshFail(f"pct rollback stopte met exitcode {rc}")
+                for line in (out + err).splitlines():
+                    rn.say(line)
+                if rc != 0:
+                    raise SshFail(f"pct rollback stopte met exitcode {rc}")
+                await _confirm(lambda: _pct_state(conn, login, snap))
         else:
             async with maker() as db:
                 px = await _px_guest(db, http, snap)
@@ -731,6 +737,7 @@ async def rollback(maker: async_sessionmaker, run_id: int, http: HttpClients) ->
                 await wait_task(px, snap["node"], upid, timeout=ROLLBACK_TIMEOUT)
             except IntegrationError as e:
                 raise IntegrationError(_rights(e, "VM.Snapshot.Rollback")) from e
+            await _confirm(lambda: _px_state(px, snap))
     except (SshFail, IntegrationError, OSError, asyncssh.Error) as e:
         rn.say(f"✗ {e}")
         await rn.save(force=True, status="terugdraaien_mislukt", error=str(e))
@@ -744,6 +751,54 @@ async def rollback(maker: async_sessionmaker, run_id: int, http: HttpClients) ->
         event(db, "updates", f"{name}: teruggedraaid naar {snap['name']}", level="warn", data={"run": run_id})
         await db.commit()
     return "teruggedraaid"
+
+
+# Een commando of taak die "OK" zegt, is nog geen bewijs. Na het terugdraaien en het opruimen vragen we Proxmox zelf hoe
+# de machine ervoor staat; alleen dan heet het gelukt.
+
+async def _confirm(state) -> None:
+    """Staat de machine op de snapshot, en draait ze? state() geeft (op de snapshot, draait)."""
+    back = up = False
+    for attempt in range(CONFIRM_TRIES):
+        if attempt:
+            await asyncio.sleep(CONFIRM_GAP)
+        back, up = await state()
+        if back and up:
+            return
+    raise SshFail("na het terugdraaien draait de machine niet" if back else
+                  "na het terugdraaien staat de machine volgens Proxmox niet op de snapshot")
+
+
+async def _pct_state(conn, login: Login, snap: dict) -> tuple[bool, bool]:
+    v = int(snap["vmid"])
+    rc, out, err = await run(conn, f"pct config {v} && pct status {v}", login, timeout=CONFIRM_TIMEOUT)
+    if rc != 0:
+        raise SshFail(f"nakijken na het terugdraaien mislukte: {(err or out).strip()[-200:]}")
+    lines = [x.strip() for x in out.split("\n")]
+    return f"parent: {snap['name']}" in lines, "status: running" in lines
+
+
+async def _pct_removed(conn, login: Login, snap: dict) -> None:
+    rc, out, err = await run(conn, f"pct listsnapshot {int(snap['vmid'])}", login, timeout=CONFIRM_TIMEOUT)
+    if rc != 0:
+        raise SshFail((err or out).strip()[-200:] or f"exitcode {rc}")
+    if snap["name"] in out.split():
+        raise SshFail("de snapshot staat er nog")
+
+
+async def _px_snapshots(px, snap: dict) -> list[dict]:
+    """De snapshots van een VM of CT; "current" is de toestand van nu, met als parent de snapshot waarop die staat."""
+    rows = await px.get(_px_path(snap))
+    rows = [x for x in rows if isinstance(x, dict)] if isinstance(rows, list) else []
+    if not any(x.get("name") == "current" for x in rows):
+        raise IntegrationError("Proxmox gaf geen lijst van snapshots om het na te kijken")
+    return rows
+
+
+async def _px_state(px, snap: dict) -> tuple[bool, bool]:
+    now = next(x for x in await _px_snapshots(px, snap) if x.get("name") == "current")
+    st = await px.get(f"/nodes/{snap['node']}/{snap['type']}/{snap['vmid']}/status/current")
+    return now.get("parent") == snap["name"], isinstance(st, dict) and st.get("status") == "running"
 
 
 def cleanable(status: str, snap: dict | None) -> bool:
@@ -793,13 +848,18 @@ async def cleanup_snapshots(maker: async_sessionmaker, http: HttpClients) -> int
                     continue
                 async with connect(h, login) as conn:
                     rc, out, err = await run(conn, c["cmd"], login, timeout=SNAP_TIMEOUT)
-                if rc != 0 and "does not exist" not in (out + err):
-                    raise SshFail((err or out).strip()[-200:])
+                    if rc != 0 and "does not exist" not in (out + err):
+                        raise SshFail((err or out).strip()[-200:])
+                    # De container zelf weg (geen configuratie meer): dan zijn zijn snapshots dat ook.
+                    if not (rc != 0 and "Configuration file" in (out + err)):
+                        await _pct_removed(conn, login, snap)
             else:
                 async with maker() as db:
                     px = await _px_guest(db, http, snap)
                 upid = await _px_send(px, c)
                 await wait_task(px, snap["node"], upid, timeout=SNAP_TIMEOUT)
+                if snap["name"] in {x.get("name") for x in await _px_snapshots(px, snap)}:
+                    raise IntegrationError("de snapshot staat er nog")
         except (SshFail, IntegrationError, OSError, asyncssh.Error) as e:
             log.info("snapshot %s opruimen mislukt: %s", snap.get("name"), e)
             continue

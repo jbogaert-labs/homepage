@@ -189,7 +189,7 @@ async def test_apt_get_update_mislukt_handmatig_niet_terugdraaien(authed, monkey
     assert [s["call"] for s in p["steps"]] == [f"pct delsnapshot 105 {run['snapshot']['name']}"]
     assert any("run 'fout'" in x["why"] for x in p["skipped"] if bad["snapshot"]["name"] in x["what"])
     assert await upgrade.cleanup_snapshots(_maker_from(agen), NO_HTTP) == 1
-    assert f"pct delsnapshot 105 {run['snapshot']['name']}" in node.commands[-1]
+    assert f"pct delsnapshot 105 {run['snapshot']['name']}" in node.commands[-2] and "pct listsnapshot 105" in node.commands[-1]
     await agen.aclose()
 
 
@@ -223,7 +223,8 @@ async def test_apt_get_update_mislukt_snachts_niet_terugdraaien(authed, monkeypa
         run = await night(day)
         assert run["status"] == "teruggedraaid", (mode, run)
         assert "unused" not in run["snapshot"]
-        assert f"pct rollback 105 {run['snapshot']['name']}" in node.commands[-1], mode
+        assert f"pct rollback 105 {run['snapshot']['name']}" in node.commands[-2], mode
+        assert "pct config 105" in node.commands[-1]
 
     # De proef van vannacht zegt het ook.
     p = await upgrade.describe_auto(db, NO_HTTP)
@@ -400,3 +401,91 @@ async def test_plans_zonder_noodplan_of_eigen_adres(authed):
     plans = (await authed.get("/api/updates/plans")).json()
     assert plans[f"ssh:{hid}:ct:105"] == {"can": True, "why": None, "snapshot": "pct", "nosnap": None, "self": None}
     await agen.aclose()
+
+
+# --- een weggevallen verbinding, en nakijken achteraf ---------------------------------------------------------------
+
+async def test_weggevallen_verbinding_is_nooit_geslaagd(authed, monkeypatch):
+    """No exit code means nobody knows how it ended: an error, everywhere."""
+    from app.monitoring import pbssync, updates
+    from app.ssh_exec import DROPPED, SshFail, connect, exit_code, run
+    from app.ssh_login import login_for
+
+    assert exit_code(0) == 0 and exit_code(3) == 3
+    with pytest.raises(SshFail):
+        exit_code(None)
+    node, hid, ct, agen, db = await _ct_setup(authed, monkeypatch)
+    node.drop = "sh -c"
+    h = await db.get(SshHost, hid)
+    login = await login_for(db, h)
+    with pytest.raises(SshFail, match="viel weg"):
+        async with connect(h, login) as conn:
+            await run(conn, "true", login)
+    with pytest.raises(SshFail, match="viel weg"):
+        await pbssync._run(db, h, "true")
+    [t] = await updates.from_ssh(h, login)
+    assert DROPPED in t["error"]
+
+    # The install itself: the run fails and can be rolled back.
+    node.drop = "apt-get"
+    r = (await authed.post("/api/updates/install", json={"targets": [ct]})).json()
+    u = await _wait(authed, r["runs"][0]["id"])
+    assert u["status"] == "fout" and u["error"] == DROPPED and u["can_rollback"] is True
+    await agen.aclose()
+
+
+@pytest.mark.parametrize(("how", "why"), [("stuck", "niet op de snapshot"), ("stopped", "draait de machine niet"),
+                                          ("drop", "viel weg")])
+async def test_terugdraaien_alleen_gelukt_na_controle(authed, monkeypatch, how, why):
+    monkeypatch.setattr(upgrade, "CONFIRM_GAP", 0)
+    node, hid, ct, agen, db = await _ct_setup(authed, monkeypatch)
+    node.mode = "install"
+    r = (await authed.post("/api/updates/install", json={"targets": [ct]})).json()
+    run = await _wait(authed, r["runs"][0]["id"])
+    node.parent = "ander"
+    node.stuck, node.running = how == "stuck", how != "stopped"
+    node.drop = "pct rollback" if how == "drop" else ""
+    await authed.post(f"/api/updates/runs/{run['id']}/rollback")
+    run = await _wait(authed, run["id"])
+    assert run["status"] == "terugdraaien_mislukt" and why in run["error"], run
+    # Trying again when the node does what it says works.
+    node.stuck, node.running, node.drop = False, True, ""
+    await authed.post(f"/api/updates/runs/{run['id']}/rollback")
+    assert (await _wait(authed, run["id"]))["status"] == "teruggedraaid"
+    await agen.aclose()
+
+
+async def test_opruimen_alleen_gelukt_na_controle(authed, monkeypatch):
+    node, hid, ct, agen, db = await _ct_setup(authed, monkeypatch)
+    r = (await authed.post("/api/updates/install", json={"targets": [ct]})).json()
+    run = await _wait(authed, r["runs"][0]["id"])
+    u = await db.get(UpdateRun, run["id"])
+    await db.refresh(u)
+    u.finished_at = datetime.now(timezone.utc) - timedelta(days=8)
+    await db.commit()
+    for node.stuck, node.drop, n in ((True, "", 0), (False, "pct delsnapshot", 0), (False, "", 1)):
+        assert await upgrade.cleanup_snapshots(_maker_from(agen), NO_HTTP) == n
+        await db.refresh(u)
+        assert bool(u.snapshot.get("removed_at")) is bool(n)
+    await agen.aclose()
+
+
+async def test_api_terugdraaien_en_opruimen_nakijken():
+    """The same through the Proxmox API: the task says OK, the list of snapshots decides."""
+    from app.integrations.base import IntegrationError
+
+    class Px:
+        def __init__(self, rows, status="running"):
+            self.rows, self.status = rows, status
+
+        async def get(self, path):
+            return self.rows if path.endswith("/snapshot") else {"status": self.status}
+
+    snap = {"node": "pve50", "type": "qemu", "vmid": 100, "name": "hp-upd-1"}
+    on = [{"name": "hp-upd-1"}, {"name": "current", "parent": "hp-upd-1"}]
+    assert await upgrade._px_state(Px(on), snap) == (True, True)
+    assert await upgrade._px_state(Px(on, "stopped"), snap) == (True, False)
+    assert await upgrade._px_state(Px([{"name": "current"}]), snap) == (False, True)
+    for rows in ([], None, [{"name": "hp-upd-1"}]):
+        with pytest.raises(IntegrationError):
+            await upgrade._px_state(Px(rows), snap)

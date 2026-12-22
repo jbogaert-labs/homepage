@@ -13,6 +13,7 @@ from .models import SshHost
 from .ssh_login import Login, TcpVolger, geweigerd, waarom
 
 CONNECT_TIMEOUT = 15
+DROPPED = "De verbinding viel weg voor het commando klaar was"
 
 
 class SshFail(Exception):
@@ -53,6 +54,14 @@ def command(script: str, login: Login, vmid: int | None = None) -> str:
     return inner if login.username == "root" else f"sudo -n {inner}"
 
 
+def exit_code(status: int | None) -> int:
+    """De exitcode van een commando. Geen exitcode betekent dat de verbinding wegviel voor het klaar was: niemand weet
+    dan hoe het afliep, dus dat telt nooit als geslaagd."""
+    if status is None:
+        raise SshFail(DROPPED)
+    return int(status)
+
+
 async def run(conn, script: str, login: Login, vmid: int | None = None, timeout: float = 120) -> tuple[int, str, str]:
     try:
         r = await asyncio.wait_for(conn.run(command(script, login, vmid), check=False, errors="replace"), timeout)
@@ -60,4 +69,4 @@ async def run(conn, script: str, login: Login, vmid: int | None = None, timeout:
         raise SshFail(f"Duurde langer dan {int(timeout)} s") from e
     except (OSError, asyncssh.Error) as e:
         raise SshFail(f"SSH-fout: {e}") from e
-    return int(r.exit_status or 0), str(r.stdout or ""), str(r.stderr or "")
+    return exit_code(r.exit_status), str(r.stdout or ""), str(r.stderr or "")

@@ -24,6 +24,7 @@ from ..db import job_lock
 from ..deps import event
 from ..integrations import IntegrationError, build
 from ..models import AppState, Service, SshHost
+from ..ssh_exec import DROPPED
 from ..ssh_login import Login, TcpVolger, defaults, geweigerd, login_for, waarom
 from .checks import HttpClients
 
@@ -218,6 +219,9 @@ async def from_ssh(h: SshHost, login: Login) -> list[dict]:
         else:
             why = waarom(e, h.host, h.port, CONNECT_TIMEOUT, tcp.tcp)
         return [target(key, h.name, "host", h.service_id, error=f"SSH mislukt: {why}")]
+    if result.exit_status is None:
+        # Half werk: wat er al stond, kan onvolledig zijn.
+        return [target(key, h.name, "host", h.service_id, error=f"SSH mislukt: {DROPPED}")]
     out = []
     for kind, name, packages in parse_output(str(result.stdout or "")):
         if kind == "host":

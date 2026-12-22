@@ -276,7 +276,7 @@ async def run_now(ws: WebSocket, job_id: int, db: AsyncSession = Depends(get_db)
                     detail={"job": job.name, "target": job.target_name, **_zl(ws)}))
     await db.commit()
     buf = bytearray()
-    code = None
+    code, dropped = None, False
     try:
         async with connect(h, login, keepalive=30) as conn:
             await _send(ws, t="status", m=f"{job.target_name}: {job.command[:200]}")
@@ -309,6 +309,7 @@ async def run_now(ws: WebSocket, job_id: int, db: AsyncSession = Depends(get_db)
             if t1 in done:
                 await proc.wait()
                 code = proc.exit_status
+                dropped = code is None
             else:
                 with contextlib.suppress(Exception):
                     proc.kill()
@@ -321,7 +322,7 @@ async def run_now(ws: WebSocket, job_id: int, db: AsyncSession = Depends(get_db)
         pass
     ended = datetime.now(timezone.utc)
     text = buf.decode("utf-8", "replace")[-MAX_OUTPUT:]
-    status_ = "ok" if code == 0 else "fout" if code is not None else "gestopt"
+    status_ = "ok" if code == 0 else "fout" if code is not None or dropped else "gestopt"
     db.add(CronRun(job_id=job.id, started_at=started, ended_at=ended, exit_code=code, status=status_[:12],
                    trigger="manueel", output=text or None))
     await db.commit()

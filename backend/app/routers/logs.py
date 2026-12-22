@@ -18,6 +18,7 @@ from ..db import get_db, timed_out
 from ..deps import audit, confirm_silence, current_session, current_user, event, recent_auth
 from ..models import LogEntry, LogRule, Session, SshHost, User
 from ..monitoring.webpush import LEVELS
+from ..ssh_exec import DROPPED
 from ..ssh_login import TcpVolger, geweigerd, login_for, waarom
 from ..syslog import rollout
 from .monitoring import _aware
@@ -323,4 +324,6 @@ async def run_rollout(data: RolloutIn, request: Request, user: User = Depends(re
     await audit(db, request, user, "syslog_rollout", host=h.name, containers=data.containers,
                 exit_status=result.exit_status)
     await db.commit()
+    if result.exit_status is None:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"SSH mislukt: {DROPPED}")
     return {"exit_status": result.exit_status, "output": output}

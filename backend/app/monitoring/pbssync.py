@@ -346,7 +346,7 @@ async def _run(db: AsyncSession, h: SshHost, script: str, stdin: str | None = No
             r = await conn.run(ssh_exec.command(script, login), check=False, timeout=120, errors="replace", **io)
         except (OSError, asyncssh.Error) as e:
             raise ssh_exec.SshFail(f"SSH-fout: {e}") from e
-    return int(r.exit_status or 0), f"{r.stdout or ''}{r.stderr or ''}"
+    return ssh_exec.exit_code(r.exit_status), f"{r.stdout or ''}{r.stderr or ''}"
 
 
 def blocked(c: dict, hs: SshHost | None, hd: SshHost | None) -> list[str]:
