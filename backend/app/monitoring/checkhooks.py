@@ -17,6 +17,7 @@ import httpx
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .. import inlinesecrets
 from ..db import ensure_state
 from ..models import Notification, Service
 from ..schemas import blocked_webhook_host, blocked_webhook_ip
@@ -81,7 +82,9 @@ async def send(client: httpx.AsyncClient, url: str, body: dict) -> str | None:
     try:
         r = await client.post(url, json=body, timeout=TIMEOUT, follow_redirects=False)
     except httpx.HTTPError as e:
-        return (f"{type(e).__name__}: {e}"[:300]) or type(e).__name__
+        # Het adres zelf is een geheim (HP-08): nooit in de fouttekst, die in het venster en de status komt.
+        text = str(e).replace(url, inlinesecrets.masked_webhook(url))
+        return (f"{type(e).__name__}: {text}"[:300]) or type(e).__name__
     if r.status_code >= 300:
         return f"HTTP {r.status_code}"
     return None
@@ -127,7 +130,7 @@ async def run_hooks(db: AsyncSession, client: httpx.AsyncClient, now: datetime |
             for n in per[sid]:
                 error = await send(client, url, payload(n, service))
                 if error:
-                    log.warning("webhook van %s mislukt: %s", service.name, error)
+                    log.warning("webhook van %s mislukt (zie de status van de webhook)", service.name)
                     old = errors.get(str(sid)) or {}
                     errors[str(sid)] = {"fout": error, "op": when, "sinds": old.get("sinds") or when}
                 else:

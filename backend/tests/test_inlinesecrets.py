@@ -201,3 +201,19 @@ async def test_migratie_zet_oude_rijen_en_revisies_om(authed):
     snap = json.dumps((await db.get(Revision, rid)).snapshot)
     assert "s3cr3t" not in snap and "geheim-token" not in snap
     await agen.aclose()
+
+
+async def test_webhookfout_toont_het_adres_niet(monkeypatch):
+    import httpx
+
+    async def niet_geblokkeerd(url):
+        return None
+
+    def kapot(request):
+        raise httpx.ConnectError(f"cannot connect to {request.url}")
+
+    monkeypatch.setattr(checkhooks, "_blocked", niet_geblokkeerd)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(kapot)) as c:
+        error = await checkhooks.send(c, HOOK, {"a": 1})
+    assert error.startswith("ConnectError") and "geheim-token-abc" not in error
+    assert "https://discord.example/***" in error
