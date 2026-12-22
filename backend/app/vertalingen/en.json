@@ -3543,5 +3543,10 @@
  "de snapshot staat er nog": "the snapshot is still there",
  "Proxmox gaf geen lijst van snapshots om het na te kijken": "Proxmox returned no list of snapshots to check against",
  "HOMEPAGE_NPM_IP bevat iets dat geen geldig adres of netwerk is (of ruimer dan /16): {0}. Dat deel wordt overgeslagen, dus een proxy op dat adres kan het adres van de bezoeker niet doorgeven.": "HOMEPAGE_NPM_IP contains something that is not a valid address or network (or is wider than /16): {0}. That part is skipped, so a proxy at that address cannot pass on the visitor's address.",
- "Verbeter HOMEPAGE_NPM_IP in {0}: adressen en netwerken gescheiden door komma's, bv. 192.168.1.5,192.168.1.6. Voer daarna {1} uit.": "Correct HOMEPAGE_NPM_IP in {0}: addresses and networks separated by commas, e.g. 192.168.1.5,192.168.1.6. Then run {1}."
+ "Verbeter HOMEPAGE_NPM_IP in {0}: adressen en netwerken gescheiden door komma's, bv. 192.168.1.5,192.168.1.6. Voer daarna {1} uit.": "Correct HOMEPAGE_NPM_IP in {0}: addresses and networks separated by commas, e.g. 192.168.1.5,192.168.1.6. Then run {1}.",
+ "De bewaarde sleutels zijn niet te lezen (andere secret.key): vul ze opnieuw in": "The stored keys cannot be read (different secret.key): enter them again",
+ "De SSH-login is niet te lezen: {0}": "The SSH login cannot be read: {0}",
+ "De 2FA-sleutel van dit account is niet te lezen: deze node heeft een andere secret.key. Zet de juiste secret.key terug, of zet 2FA uit met homepage-beheer 2fa-reset en stel ze opnieuw in.": "The 2FA key of this account cannot be read: this node has a different secret.key. Restore the right secret.key, or turn 2FA off with homepage-beheer 2fa-reset and set it up again.",
+ "geheim onleesbaar: versleuteld met een andere secret.key": "secret unreadable: encrypted with a different secret.key",
+ "Geheimen overgeslagen: versleuteld met een andere secret.key": "Secrets skipped: encrypted with a different secret.key"
 }

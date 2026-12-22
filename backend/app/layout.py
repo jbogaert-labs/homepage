@@ -10,7 +10,7 @@ from . import inlinesecrets
 from .config import get_settings
 from .models import ApiConnection, Group, Page, Revision, Service, User
 from .schemas import PageOut, ServiceOut, clean_tags
-from .security import decrypt_json
+from .security import Unreadable, decrypt_json
 
 SERVICE_FIELDS = ("id", "name", "description", "url", "icon", "position", "type", "check", "config", "secrets",
                   "parent_id", "notes", "api_id", "tags")
@@ -28,11 +28,15 @@ async def load_pages(db: AsyncSession) -> list[Page]:
 
 def service_out(s: Service) -> ServiceOut:
     out = ServiceOut.model_validate(s)
-    secrets = decrypt_json(s.secrets) if s.secrets else {}
+    try:
+        secrets, unreadable = decrypt_json(s.secrets, strict=True), False
+    except Unreadable:
+        secrets, unreadable = {}, True
     # HP-08: webhook, community en sleutels in adressen nooit leesbaar naar de browser (zie inlinesecrets).
     out.check = inlinesecrets.check_out(s.check, secrets)
     out.config = inlinesecrets.config_out(s.config)
     out.secret_keys = inlinesecrets.public_keys(secrets)
+    out.secrets_unreadable = unreadable
     return out
 
 

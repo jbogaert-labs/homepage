@@ -23,7 +23,7 @@ from ..models import ApiCall, ApiConnection, AppState, Service, Session, User, u
 from ..monitoring import tokens
 from ..schemas import check_header_name
 from ..masking import mask_response
-from ..security import decrypt_json, encrypt_json
+from ..security import decrypt_json, encrypt_json, readable
 from . import integrations as integrations_router
 
 router = APIRouter(prefix="/api/apis", tags=["apis"])
@@ -181,6 +181,7 @@ def _conn_out(a: ApiConnection, tiles: list[Service]) -> dict:
     return {"id": a.id, "name": a.name, "category": a.category, "kind": a.kind, "kind_label": cls.label if cls else a.kind,
             "template": a.template, "url": a.url, "config": inlinesecrets.config_out(a.config),
             "secret_keys": inlinesecrets.public_keys(decrypt_json(a.secrets)) if a.secrets else [],
+            "secrets_unreadable": not readable(a.secrets),
             "calls": [_call_out(c) for c in a.calls], "updated_at": a.updated_at,
             "tiles": [{"id": s.id, "name": s.name} for s in tiles if s.api_id == a.id]}
 

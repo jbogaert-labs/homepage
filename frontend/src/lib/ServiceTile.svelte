@@ -145,6 +145,7 @@
       {:else if outText}<span class="od">{outText}</span>
       {:else if ms !== ''}<span class="ms">{ms} ms</span>{/if}
       {#if uptime != null && uptime < 99.9 && (health === 'up' || health === 'doubt')}<span class="ut" class:bad={uptime < 99}>{pct(uptime)}</span>{/if}
+      {#if service.secrets_unreadable}<span class="sk" title={t('sf.geheimen_onleesbaar')}>{t('tile.geheim_onleesbaar')}</span>{/if}
       {#if zbx}<span class="zb" class:bad={zbx.level === 'err'} title={zbxTitle}><i></i>zbx</span>{/if}
       {#if updates?.count}<span class="upd" class:sec={updates.security} title={t('tile.updates.title', { n: updates.count }) + (updates.security ? ', ' + t('tile.updates.sec', { n: updates.security }) : '')}>↑{updates.count}</span>{/if}
       {#if status?.note && health === 'up'}<span class="nt" class:slow={status.note.includes('traag:') || status.note.includes('verlies:')} title={t('tile.gezond_maar', { note: status.note })}>{status.note === 'zelfondertekend certificaat' ? t('tile.zelfondertekend') : status.note}</span>{/if}
@@ -235,6 +236,7 @@
   .ut { color: var(--mid); margin-right: 4px }
   .ut.bad { color: var(--err) }
   .mt { color: var(--mid); margin-right: 4px }
+  .sk { color: var(--err); margin-left: 6px }
   .cause { color: var(--muted); margin-right: 4px }
   .cert { color: var(--muted); margin-right: 4px }
   .cert.warn { color: var(--mid) }

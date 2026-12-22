@@ -163,7 +163,10 @@ async def gather(db: AsyncSession, http: HttpClients, cfg: dict) -> tuple[list[t
     for hid, paths in by_host.items():
         h = await db.get(SshHost, hid)
         if h is not None:
-            hosts.append((h, await login_for(db, h, d), paths))
+            try:
+                hosts.append((h, await login_for(db, h, d), paths))
+            except ValueError as e:  # bugaudit 22/12 (H1): andere secret.key, een fout van deze host
+                hosts.append((h, e, paths))
     # Alles gelezen: geen transactie open tijdens de API-vragen en SSH (tot vijf minuten per host). De verbinding gaat
     # terug naar de pool; tegels en hosts blijven bruikbaar (expire_on_commit=False).
     await db.commit()
@@ -179,6 +182,9 @@ async def gather(db: AsyncSession, http: HttpClients, cfg: dict) -> tuple[list[t
         except IntegrationError as e:
             errors.append({"source": svc.name, "error": str(e)})
     for h, login, paths in hosts:
+        if isinstance(login, Exception):
+            errors.append({"source": h.name, "error": f"De SSH-login is niet te lezen: {login}"})
+            continue
         try:
             items += await from_files(h, login, paths)
         except SshFail as e:

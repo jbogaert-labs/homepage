@@ -3,6 +3,7 @@ import contextlib
 import hashlib
 import hmac
 import json
+import logging
 import os
 import secrets
 import time
@@ -14,9 +15,11 @@ from functools import lru_cache
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 
 from .config import get_settings
+
+_log = logging.getLogger("homepage.security")
 
 _hasher = PasswordHasher()
 # Gebruikt bij een onbekende gebruikersnaam zodat het antwoord even lang duurt.
@@ -85,16 +88,49 @@ def encrypt(value: str) -> str:
     return _fernet().encrypt(value.encode()).decode()
 
 
+class Unreadable(ValueError):
+    """Een geheim dat met een andere secret.key versleuteld is (een node met een andere sleutel, of een dump die op een
+    nieuwe installatie teruggezet is). Een ValueError, zodat elk bestaand vangnet het als gewone fout ziet."""
+
+    def __init__(self) -> None:
+        super().__init__("geheim onleesbaar: versleuteld met een andere secret.key")
+
+
 def decrypt(value: str) -> str:
-    return _fernet().decrypt(value.encode()).decode()
+    try:
+        return _fernet().decrypt(value.encode()).decode()
+    except InvalidToken:
+        raise Unreadable from None
 
 
 def encrypt_json(data: dict) -> str | None:
     return encrypt(json.dumps(data)) if data else None
 
 
-def decrypt_json(value: str | None) -> dict:
-    return json.loads(decrypt(value)) if value else {}
+def decrypt_json(value: str | None, *, strict: bool = False) -> dict:
+    """De geheimen van een rij. Bugaudit 22/12 (H1): een onleesbare set (andere secret.key) geeft {} in plaats van een
+    fout, zodat één tegel het hele dashboard niet platlegt. Wie opnieuw invult, begint zo van een lege set. Met
+    strict=True gooit het Unreadable (voor wie het verschil moet kennen)."""
+    if not value:
+        return {}
+    try:
+        return json.loads(decrypt(value))
+    except Unreadable:
+        if strict:
+            raise
+        _log.warning("Geheimen overgeslagen: versleuteld met een andere secret.key")
+        return {}
+
+
+def readable(value: str | None) -> bool:
+    """False als er geheimen zijn die deze node niet kan ontsleutelen."""
+    if not value:
+        return True
+    try:
+        decrypt(value)
+    except Unreadable:
+        return False
+    return True
 
 
 def rotate_setup_token() -> str | None:

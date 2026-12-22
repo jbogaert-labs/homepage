@@ -3149,5 +3149,7 @@
  "welkom.p_naam": "Home",
  "welkom.g_naam": "Services",
  "welkom.demo": "<b>Look around first?</b> This fills the dashboard with made-up services and a week of history. Delete the pages when you are done.",
- "welkom.cf_later": "<b>Do you use ClusterForge?</b> Then every service ClusterForge knows becomes a tile and stays up to date. One key: in ClusterForge Settings → Dashboard API (homepage) → Create token."
+ "welkom.cf_later": "<b>Do you use ClusterForge?</b> Then every service ClusterForge knows becomes a tile and stays up to date. One key: in ClusterForge Settings → Dashboard API (homepage) → Create token.",
+ "sf.geheimen_onleesbaar": "The stored secrets cannot be read on this node (it has a different secret.key). Restore the right secret.key, or enter the secrets again: saving replaces them.",
+ "tile.geheim_onleesbaar": "⚠ secret unreadable"
 }

@@ -121,7 +121,7 @@ async def test(rule_id: int, request: Request, user: User = Depends(recent_auth)
     r = await _rule(db, rule_id)
     try:
         msg = await healing.test_rule(db, r, clients)
-    except (IntegrationError, SshFail) as e:
+    except (IntegrationError, SshFail, ValueError) as e:  # ValueError: ook een onleesbaar geheim (bugaudit H1)
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(e)) from e
     await audit(db, request, user, "heal_rule_tested", rule=r.id, what=healing.describe(r.action))
     await db.commit()

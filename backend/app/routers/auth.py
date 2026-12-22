@@ -23,6 +23,7 @@ from ..security import (
     DEVICE_COOKIE,
     DEVICE_DAYS,
     USER_FAILURE_FACTOR,
+    Unreadable,
     check_setup_token,
     rotate_setup_token,
     decrypt,
@@ -34,6 +35,7 @@ from ..security import (
     new_token,
     password_slot,
     read_device,
+    readable,
     from_session,
     session_device,
     token_id,
@@ -102,6 +104,8 @@ def temp_expired(user: User) -> bool:
 _clock = time.time
 # Het toestelcookie van een sessie die al ingelogd is, wordt hoogstens zo vaak vernieuwd (zie state).
 DEVICE_REFRESH = 30 * 86400
+TOTP_UNREADABLE = ("De 2FA-sleutel van dit account is niet te lezen: deze node heeft een andere secret.key. Zet de "
+                   "juiste secret.key terug, of zet 2FA uit met homepage-beheer 2fa-reset en stel ze opnieuw in.")
 
 
 def _totp_step(user: User, code: str | None) -> int | None:
@@ -109,7 +113,12 @@ def _totp_step(user: User, code: str | None) -> int | None:
     telt niet, zodat een afgekeken code niet nog eens kan dienen."""
     if not code or not user.totp_secret:
         return None
-    totp = pyotp.TOTP(decrypt(user.totp_secret))
+    try:
+        totp = pyotp.TOTP(decrypt(user.totp_secret))
+    except Unreadable:
+        # Bugaudit 22/12 (H1): de 2FA-sleutel is met een andere secret.key versleuteld. Een duidelijke fout in
+        # plaats van een 500.
+        raise HTTPException(status.HTTP_409_CONFLICT, TOTP_UNREADABLE) from None
     given = code.replace(" ", "").encode()
     now = int(_clock()) // totp.interval
     for step in (now - 1, now, now + 1):
@@ -309,7 +318,7 @@ async def totp_enroll(sess: Session = Depends(current_session), db: AsyncSession
     if user.totp_enabled:
         raise HTTPException(status.HTTP_409_CONFLICT, "2FA staat al aan")
     _need_own_password(user)
-    if not user.totp_secret:
+    if not user.totp_secret or not readable(user.totp_secret):
         user.totp_secret = encrypt(pyotp.random_base32())
         await db.commit()
     secret = decrypt(user.totp_secret)

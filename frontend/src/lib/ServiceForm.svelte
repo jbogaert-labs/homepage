@@ -707,7 +707,7 @@
       {/if}
     </details>
 
-    <details class="adv" open={type !== 'link' || secretKeys.length > 0 || !!apiId}>
+    <details class="adv" open={type !== 'link' || secretKeys.length > 0 || !!apiId || !!s.secrets_unreadable}>
       <summary>{t('sf.integratie')}</summary>
       <div class="grid">
         <div class="full">
@@ -751,6 +751,7 @@
       </div>
       {#if !apiId}
       <span class="lbl">{t('sf.geheimen')}</span>
+      {#if s.secrets_unreadable}<p class="onleesbaar" role="alert">{t('sf.geheimen_onleesbaar')}</p>{/if}
       {#each secretKeys as k (k)}
         <div class="row secret">
           <code class:gone={removed.includes(k)}>{k} = ••••••</code>
@@ -815,5 +816,6 @@
   .hook .row input { flex: 1; min-width: 0 }
   .hook .ok { color: var(--ok); font-size: 12.5px }
   .hook .bad { color: var(--err); font-size: 12.5px; overflow-wrap: anywhere }
+  .onleesbaar { color: var(--err); font-size: 12.5px; margin: 2px 0 6px; overflow-wrap: anywhere }
   .certdays { width: 4.5em; display: inline-block; padding: 2px 4px; margin: 0 2px; }
 </style>

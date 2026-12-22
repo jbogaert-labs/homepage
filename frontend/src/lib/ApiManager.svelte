@@ -520,6 +520,7 @@
         </div>
 
         <span class="lbl">{t('am.sleutels')}</span>
+        {#if sel.secrets_unreadable}<p class="hint onleesbaar" role="alert">{t('sf.geheimen_onleesbaar')}</p>{/if}
         {#each [...new Set([...needed(form.kind, form.auth), ...sel.secret_keys])] as k (k)}
           <div class="sk">
             <code>{k}</code>
@@ -643,6 +644,7 @@
   .intro { max-width: 720px; color: var(--text); font-size: 13.5px; line-height: 1.6 }
   .intro li { margin-bottom: 6px }
   .hint { color: var(--muted); font-size: 12px; margin: 4px 0 }
+  .hint.onleesbaar { color: var(--err) }
   .e { color: var(--err); font-size: 13px }
   .okm { color: var(--ok); font-size: 12.5px }
   .lnk { all: unset; cursor: pointer; color: var(--text); text-decoration: underline dotted; text-underline-offset: 3px }
