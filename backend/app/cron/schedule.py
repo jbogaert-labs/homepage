@@ -77,7 +77,7 @@ def _field(text: str, lo: int, hi: int, names: list[str] | None = None, rng: str
             b = hi if step > 1 else a
         if a < lo or b > hi or a > b:
             # Weekdagen mogen rondlopen (fri..mon) en 7 = zondag.
-            if names is DAYS and lo == 0:
+            if names is DAYS and lo == 0 and max(a, b) <= 7:
                 vals = [v % 7 for v in range(a, (b if b >= a else b + 7) + 1, step)]
                 out.update(vals)
                 continue
@@ -146,7 +146,7 @@ def parse_calendar(expr: str) -> Spec:
 def tz_of(name: str | None) -> timezone | ZoneInfo:
     try:
         return ZoneInfo(name) if name else timezone.utc
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):  # OSError: een map ("Europe") of een te lange naam
         return timezone.utc
 
 

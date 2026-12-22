@@ -516,3 +516,83 @@ async def test_alleen_de_host_zelf_spreekt_voor_pve_en_pbs(authed):
     v = await _scan(authed)
     assert v["targets"][0]["pve"] is None and v["clusters"] == {}
     node.server.close()
+
+
+# --- Een machine die onzin afdrukt, houdt de rest niet tegen ------------------------------------------
+
+GEK = ["", "x", "-1", "1e999", "nan", "9" * 5000, "\u00b2", "\u0663", None, True, [], {}, [1], {"a": 1}, 1e300, -5, 2**70,
+       "\x00", "\ud800"]
+
+
+@pytest.mark.parametrize("waarde", GEK, ids=lambda v: repr(v)[:12])
+def test_rare_waarden_laten_alleen_hun_eigen_taak_vallen(waarde):
+    j = lambda o: ":" + json.dumps(o) + "\n"
+    goed = {"id": "goed", "schedule": "01:00", "storage": "nas", "vmid": "105"}
+    velden = ("id", "schedule", "storage", "vmid", "comment", "dow", "starttime", "enabled", "mode")
+    text = "@@META pve1 UTC 1766000000\n@@PVE pve1\n@@J backup\n" + j(
+        [goed, *({**goed, "id": f"b{i}", k: waarde} for i, k in enumerate(velden)), waarde])
+    taak = {"starttime": 1766000000, "endtime": 1766000100, "status": "OK", "node": "pve1", "id": "105"}
+    text += "@@J tasks\n" + j([taak, *({**taak, k: waarde} for k in taak), waarde])
+    text += "@@J status\n" + j([{"type": "cluster", "name": waarde}, waarde])
+    text += "@@J resources\n" + j([{"vmid": waarde, "name": waarde}])
+    rep = {"id": "105-0", "guest": 105, "target": "pve2", "schedule": "*/30"}
+    text += "@@J replication\n" + j([rep, *({**rep, k: waarde} for k in rep), waarde])
+    stand = {"id": "105-0", "last_sync": 1766000000, "next_sync": 1766000000, "duration": 1.0, "fail_count": 0}
+    text += "@@J repstatus\n" + j([{**stand, k: waarde} for k in stand if k != "id"])
+    text += "@@PBS pbs\n"
+    for kind in ("sync-job", "verify-job", "prune-job"):
+        text += f"@@J pbs-{kind}\n" + j([{"id": "s1", "store": "main", "schedule": waarde}, {"id": waarde}, waarde])
+    text += "@@J pbs-tasks\n" + j([{"worker_type": "syncjob", "worker_id": "s1", "starttime": waarde, "endtime": waarde}])
+    p = probe.parse(text, "ssh:1", host=True)
+    assert any(x["key"].endswith(":backup:goed") for x in p["jobs"])
+    json.dumps(p, default=str, allow_nan=False).encode()
+    assert "\\u0000" not in json.dumps(p, default=str)
+
+
+def test_rare_regels_van_een_container():
+    lang = "x" * 5000
+    text = ("@@META web " + lang + " 99999999999999999999\n@@USER root /var/spool/cron/crontabs/root\n"
+            ":0 5 * * * echo los \\\n:0 5 * * * echo 'open\n:\u00b2 * * * * a\n:0 0 * * 0-99999999999 bom\n"
+            ":5 4 * * * /goed.sh\n@@USER " + lang + " /x\n:5 4 * * * /te-lang.sh\n@@CRONLOG\n"
+            ":99999999999999999999.0 web CRON[1]: (root) CMD (/goed.sh)\n:1766000000.5 web CRON[1]: (root) CMD (/goed.sh)\n"
+            "@@WRAPLOG\n:{\"MESSAGE\": \"@@RUN {\\\"id\\\": \\\"a\\\", \\\"start\\\": 1e400}\", \"_UID\": \"\u00b2\"}\n"
+            ":" + "[" * 100000 + "\n@@UIDS\n:root:\u00b2\n@@TIMER a.timer a.service\n"
+            "LastTriggerUSec=@1.2.3\nU.ExecMainStatus=--1\nTimersMonotonic={ OnBootSec=" + "9" * 400 + "s ; }\n")
+    p = probe.parse(text, "ssh:1:ct:105")
+    names = [j["command"] for j in p["jobs"] if j["kind"] == "cron"]
+    assert "/goed.sh" in names and "/te-lang.sh" not in names and len(names) == 5
+    assert len(p["cronlog"]) == 1 and p["meta"]["now"] is None
+    assert next(j for j in p["jobs"] if j["command"] == "bom")["sched_type"] == "none"
+    timer = next(j for j in p["jobs"] if j["kind"] == "timer")
+    assert timer["last_run_at"] is None and timer["last_exit"] is None and timer["sched_type"] == "none"
+
+
+async def test_scan_met_kapotte_container_en_zonder_hostdeel(authed):
+    now = int(time.time())
+
+    class Ruw(Fake):
+        async def handle(self, proc):
+            if "@@HOST" in (proc.command or ""):
+                uit = self.output()
+                proc.stdout.write(uit.encode("utf-8", "surrogateescape") if isinstance(uit, str) else uit)
+            proc.exit(0)
+
+        async def start(self):
+            class S(asyncssh.SSHServer):
+                def begin_auth(self, u):
+                    return False
+            self.server = await asyncssh.create_server(S, "127.0.0.1", 0, server_host_keys=[self.key],
+                                                       process_factory=self.handle, encoding=None)
+            return self.server.sockets[0].getsockname()[1]
+
+    kapot = _relay("@@META kapot UTC 1\n@@USER root /x\n:0 5 * * * /bij-\udcff\udcfe.sh\n")
+    goed = Ruw(lambda: node_output(now) + "\n@@CT 106 kapot\n" + kapot)
+    leeg = Ruw(lambda: "welkom op deze machine\n")
+    await _host(authed, "pve50", await goed.start(), goed.key)
+    await _host(authed, "praat", await leeg.start(), leeg.key)
+    v = await _scan(authed)
+    t = {x["name"]: x for x in v["targets"]}
+    assert t["pve50"]["error"] is None and t["pve50"]["jobs"] > 3 and t["kapot"]["jobs"] == 1
+    assert "geen leesbare uitvoer" in t["praat"]["error"]
+    goed.server.close()
+    leeg.server.close()

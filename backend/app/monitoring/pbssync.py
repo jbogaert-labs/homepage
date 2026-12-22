@@ -343,7 +343,7 @@ async def _run(db: AsyncSession, h: SshHost, script: str, stdin: str | None = No
         try:
             # Zonder invoer: stdin meteen dicht, zodat niets blijft wachten op een toetsenbord.
             io = {"input": stdin} if stdin is not None else {"stdin": asyncssh.DEVNULL}
-            r = await conn.run(ssh_exec.command(script, login), check=False, timeout=120, **io)
+            r = await conn.run(ssh_exec.command(script, login), check=False, timeout=120, errors="replace", **io)
         except (OSError, asyncssh.Error) as e:
             raise ssh_exec.SshFail(f"SSH-fout: {e}") from e
     return int(r.exit_status or 0), f"{r.stdout or ''}{r.stderr or ''}"
