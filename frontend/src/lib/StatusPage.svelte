@@ -6,11 +6,12 @@
   // De openbare statuspagina op /status (BACKLOG ronde 1 nr. 2): zonder login, alleen wat je in ⚙ → Statuspagina koos.
   let data = $state(null)
   let error = $state('')
+  let geen = $state(false)
 
   async function load() {
     try {
       const r = await fetch('/api/openbaar/status', { headers: { 'X-Requested-With': 'homepage', 'X-Taal': lang() } })
-      if (r.status === 404) { error = t('status.geen'); data = null; return }
+      if (r.status === 404) { geen = true; error = ''; data = null; return }
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
       data = await r.json()
       document.title = pageTitle(data)
@@ -59,7 +60,15 @@
 </svelte:head>
 
 <main class="sp">
-  {#if error}
+  {#if geen}
+    <Card prompt="~$" title="status">
+      <div class="pad">
+        <p>{t('status.geen')}</p>
+        <p class="hint">{t('status.geen_uitleg')}</p>
+        <p><a href="/">{t('status.naar_dashboard')}</a></p>
+      </div>
+    </Card>
+  {:else if error}
     <p class="hint">{error}</p>
   {:else if data}
     <Card prompt="~$" title={`status ${data.title.toLowerCase()}`}>

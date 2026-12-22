@@ -239,6 +239,27 @@ async def fetch_releases(api_url: str) -> list[dict]:
     return out
 
 
+def _reden(e: Exception) -> str:
+    """Een zin in gewone taal voor een mislukte controle; de ruwe fout gaat apart mee als fout_detail."""
+    tekst = str(e)
+    if "CERTIFICATE_VERIFY_FAILED" in tekst or "certificate verify failed" in tekst.lower():
+        return ("Het certificaat van de releaseserver kon niet gecontroleerd worden. Onderschept een proxy of "
+                "firewall HTTPS, of staat de klok van deze machine verkeerd?")
+    if isinstance(e, httpx.TimeoutException):
+        return "De releaseserver antwoordde niet op tijd. Controleer of deze machine naar buiten mag via HTTPS."
+    if isinstance(e, httpx.ConnectError):
+        return "De releaseserver is niet bereikbaar. Controleer DNS en of deze machine naar buiten mag via HTTPS."
+    if isinstance(e, httpx.HTTPStatusError):
+        if e.response.status_code in (403, 429):
+            return "De releaseserver weigert even: te veel aanvragen. Probeer het over een uur opnieuw."
+        if e.response.status_code == 404:
+            return "De repository is niet gevonden. Controleer het adres bij de instellingen."
+        return "De releaseserver gaf een fout terug. Probeer het later opnieuw."
+    if isinstance(e, ValueError):
+        return "De releaseserver gaf een antwoord dat niet te lezen is."
+    return "De controle op nieuwe versies is mislukt."
+
+
 async def releases(db: AsyncSession, eff: dict, force: bool = False) -> dict:
     """De releases uit de cache (6 uur), anders nu opgehaald. Een mislukte poging laat de vorige lijst staan."""
     repo = eff["repo"]
@@ -257,7 +278,8 @@ async def releases(db: AsyncSession, eff: dict, force: bool = False) -> dict:
         msg = str(e) or type(e).__name__
         same = c.get("api") == repo["api"]
         c = {"api": repo["api"], "ts": c.get("ts") if same else None,
-             "releases": c.get("releases", []) if same else [], "fout": msg[:200], "fout_ts": now_utc().isoformat()}
+             "releases": c.get("releases", []) if same else [], "fout": _reden(e),
+             "fout_detail": msg[:200], "fout_ts": now_utc().isoformat()}
     st.value = c
     await db.commit()
     return c
@@ -349,6 +371,7 @@ async def _payload(db: AsyncSession, force: bool = False) -> dict:
             "docs_url": eff["docs_url"], "koffie_url": eff["koffie_url"], "sponsor_url": eff["sponsor_url"],
             "releases": lst[:MAX_RELEASES], "laatste": laatste, "nieuwe": [r["tag"] for r in nieuw],
             "update_beschikbaar": bool(nieuw), "gecontroleerd": rel.get("ts"), "fout": rel.get("fout"),
+            "fout_detail": rel.get("fout_detail"),
             "zelfupdate": {**zelfupdate_state(), "status": status, "bezig": busy(status)},
             "origin": git_origin()}
 

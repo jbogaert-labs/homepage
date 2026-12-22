@@ -275,6 +275,7 @@
         class="search"
         type="search"
         placeholder={t('dash.zoeken.placeholder')}
+        title={t('dash.zoeken.hint')}
         aria-label={t('dash.zoeken')}
         bind:value={query}
         bind:this={searchEl}

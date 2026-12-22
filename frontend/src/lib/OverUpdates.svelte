@@ -112,7 +112,9 @@
         <p class="hint small">{t('over.releases_van')} <a href={d.repo.web} target="_blank" rel="noopener noreferrer">{d.repo.naam}</a>
           {#if d.gecontroleerd}· {t('over.gecontroleerd', { datum: when(d.gecontroleerd) })}{/if}</p>
       {/if}
-      {#if d.fout}<p class="err small">{t('over.controleren_mislukt', { fout: d.fout })}</p>{/if}
+      {#if d.fout}<p class="err small">{t('over.controleren_mislukt', { fout: d.fout })}</p>
+        {#if d.fout_detail}<details class="small dim"><summary>{t('over.technisch')}</summary><code>{d.fout_detail}</code></details>{/if}
+      {/if}
 
       {#if cf}
         <div class="cf" role="alert">

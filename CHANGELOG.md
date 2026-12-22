@@ -44,6 +44,12 @@ for an existing installation see *Installation → Requirements*.
 - The CSV export of a tile is sent in blocks of 1,000 rows: 30 days took about 10 seconds.
 - A new tile with an http(s) address is monitored by default: an HTTP(S) check on its URL every 60 seconds, with a
   *Monitor this address* box right under the URL to switch it off. Existing tiles are not changed.
+- The dashboard search box has a shorter placeholder that fits; the full hint is in its tooltip.
+- A long tile name may use two lines instead of being cut off ("Nginx Proxy Ma…").
+- *About & updates* explains a failed update check in a plain sentence (certificate, timeout, unreachable, rate
+  limit); the raw error is under *Technical details*.
+- `/status` without a public status page now says how to turn it on and links to the dashboard.
+- The 2FA step of the first account no longer claims the dashboard can be reached from outside.
 
 ### Fixed
 - English interface: Dutch text left on several screens. *Attention* now says "· for 2 days" for a tile that is
@@ -53,6 +59,11 @@ for an existing installation see *Installation → Requirements*.
   ERASE EVERYTHING in English (WIS ALLES keeps working). The CSV export of a tile has English column names, and the
   search bar also takes `is:maintenance`, `is:paused` and `is:nocheck`.
 - The `?` shortcut stopped working after the Logs, Terminal or Cron window had been opened once.
+- Phone: the dashboard no longer scrolls sideways in list view, and the ▤ button of a tile no longer covers the end
+  of its description.
+- iPhone no longer zooms in on number, time, date and email fields (16 px on small screens), and those fields are
+  dark like the others instead of white boxes.
+- Touch screens: small buttons are at least 36 px.
 - Backend translation: short templates such as "{0} uur" are now used when the value is a number, so durations like
   "3 uur" become "3 h" instead of staying Dutch.
 - Demo data: `python -m app.demo` no longer crashes on a fresh installation once the worker has run its first

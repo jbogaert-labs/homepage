@@ -106,13 +106,14 @@ h3 { margin: 0 0 4px; font-size: 16px; color: var(--text-h) }
 }
 .mini:hover { background: rgba(255, 255, 255, .16); color: #fff }
 /* Op een touchscherm groot genoeg om niet naast te tikken (36 px). */
-@media (pointer: coarse) { .mini, .btn { min-height: 36px } }
+@media (pointer: coarse) { .mini, .btn { min-height: 36px; min-width: 36px } }
 .mini.on { background: rgba(255, 255, 255, .2); color: #fff }
 .mini.x:hover { color: var(--err); background: rgba(229, 139, 139, .15) }
 .mini.ok:hover { color: var(--ok); background: rgba(143, 214, 164, .15) }
 .btn:focus-visible, .mini:focus-visible, a:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
 
-input[type=text], input[type=password], input[type=url], input[type=search], input[type=date], input:not([type]), textarea, select {
+input[type=text], input[type=password], input[type=url], input[type=search], input[type=date], input[type=number],
+input[type=time], input[type=datetime-local], input[type=email], input:not([type]), textarea, select {
   width: 100%; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2);
   background: rgba(0, 0, 0, .4); color: #fff; font-size: 13.5px; outline: none; color-scheme: dark;
 }
@@ -159,7 +160,10 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
 a, button { -webkit-tap-highlight-color: transparent }
 @media (max-width: 560px) {
   .body { padding: 16px }
-  input, select, textarea { font-size: 16px } /* iOS zoomt anders in bij elk veld */
+  /* iOS zoomt anders in bij elk veld. Dezelfde selectors als de regel voor velden hierboven: met alleen "input" won
+     die (specifieker) en bleven tekstvelden op 13,5 px (nakijkronde 22/12, G4). */
+  input[type=text], input[type=password], input[type=url], input[type=search], input[type=date], input[type=number],
+  input[type=time], input[type=datetime-local], input[type=email], input:not([type]), textarea, select { font-size: 16px }
 }
 
 
