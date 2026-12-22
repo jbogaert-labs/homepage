@@ -27,10 +27,11 @@ from . import secapi
 from .db import ensure_state
 from .models import ApiConnection, Service, ServiceState
 from .security import decrypt_json
+from .i18n import tr
 
 PLUGIN = "sleutels"
 SECRETS = ("brevo_key", "tmdb_key", "anthropic_admin_key")
-DEFAULT = {"opensubtitles_url": "", "brevo_quotum": 300, "anthropic_budget_usd": 0, "crowdsec_gedeeld": True}
+DEFAULT = {"opensubtitles_url": "", "brevo_quotum": 300, "anthropic_budget_usd": 0, "crowdsec_gedeeld": False}
 CERT_WARN_DAYS = 14
 
 # --- inventaris van ClusterForge (8/12): dienst -> apps, sleutel, en waar de homepage het meet --------------------
@@ -64,7 +65,7 @@ CATALOGUS: tuple[dict, ...] = (
     {"id": "epss", "naam": "FIRST EPSS", "apps": ["homepage", "AI-verslag"], "sleutel": "nee", "bron": "sec:first-epss"},
     {"id": "spamhaus", "naam": "Spamhaus DROP", "apps": ["homepage", "AI-verslag", "ClusterForge"], "sleutel": "nee",
      "bron": "sec:spamhaus"},
-    {"id": "tor", "naam": "Tor-exitlijst", "apps": ["homepage", "AI-verslag"], "sleutel": "nee", "bron": "sec:torproject"},
+    {"id": "tor", "naam": "Tor exit list", "apps": ["homepage", "AI-verslag"], "sleutel": "nee", "bron": "sec:torproject"},
     {"id": "crtsh", "naam": "crt.sh", "apps": ["homepage", "AI-verslag"], "sleutel": "nee", "bron": "sec:crtsh"},
     {"id": "rdap", "naam": "RDAP", "apps": ["homepage", "AI-verslag"], "sleutel": "nee", "bron": None},
     {"id": "hibp", "naam": "Have I Been Pwned", "apps": ["AI-verslag"], "sleutel": "nee", "bron": None},
@@ -311,7 +312,7 @@ def cache_name(key: str) -> str:
 
 def _status(value: dict, ttl: int, now: datetime | None = None) -> dict:
     if value.get("niet_ingesteld"):
-        return {"status": "niet ingesteld", "uitleg": value["niet_ingesteld"]}
+        return {"status": "niet ingesteld", "uitleg": tr(value["niet_ingesteld"])}
     v = secapi.view(value, ttl, now)
     if not v["ts"] and not v["fout"]:
         return {"status": "nog niet opgehaald", **v}
@@ -358,7 +359,7 @@ async def read_all(db: AsyncSession, cfg: dict) -> dict:
         if not c.remote:
             out[k] = await run_check(db, k, cfg)
         elif not _configured(k, cfg):
-            out[k] = {"status": "niet ingesteld", "uitleg": "sleutel of adres nog niet ingesteld"}
+            out[k] = {"status": "niet ingesteld", "uitleg": tr("sleutel of adres nog niet ingesteld")}
         else:
             out[k] = _status(await secapi.cached_value(db, cache_name(k)), c.ttl)
     return out

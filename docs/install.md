@@ -12,6 +12,8 @@ Linux, as a user with sudo or as root. Installs Docker with get.docker.com first
 curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
 ```
 
+On a minimal Debian: `apt install curl` first; as root, leave out sudo.
+
 Windows 10/11 with Docker Desktop (PowerShell; offers `winget install -e --id Docker.DockerDesktop` if it is missing):
 
 ```powershell
@@ -29,8 +31,8 @@ The installer (v2):
 5. offers **HTTPS with a self-signed certificate** made with openssl (the browser warns once);
 6. puts `compose.yaml` and a `.env` with random secrets (only readable by root) in `/opt/homepage`, pulls the images
    and starts them;
-7. prints the address and the **setup code**; on an update it offers to restore an account that cannot sign in
-   (temporary password, 2FA off).
+7. prints the address and the **setup code**. An account that cannot sign in (forgotten password, lost phone):
+   run the command again with `bash -s -- --reset-admin` for a temporary password with 2FA off.
 
 **Run the same command again to update**: an existing `.env` is never overwritten. Options go after `bash -s --`:
 
@@ -80,7 +82,7 @@ Docker installations made before this setting tuned the database to the memory o
 |---|---|---|
 | CPU | 1 core, amd64 or arm64 | 2 cores |
 | RAM | 1 GB | 2 GB |
-| Free disk | 3 GB | 5 GB |
+| Free disk | 5 GB | 10 GB |
 | Software | Linux with Docker Engine and Compose v2, or Windows 10/11 with Docker Desktop (WSL 2) | Current Docker version |
 
 **With everything** (all plugins, central syslog from many machines, SSH terminals, months of check and metric
@@ -97,6 +99,19 @@ By hand: download `compose.yaml` and `deploy/docker/env.example` (as `.env`) fro
 
 The stack: TimescaleDB (PostgreSQL 17), `api`, `worker` (checks, alerts, scheduled jobs), `syslog` (port 514 udp/tcp)
 and `web` (nginx, port 8080). Data lives in the volumes `db`, `config` and `backups`.
+
+### Uninstall
+
+First remove the containers, the volumes with all data and the images, and only then the directory. **All data is
+gone after this** (tiles, history, accounts, backups in the `backups` volume): download a backup first if you want
+to keep anything.
+
+```bash
+cd /opt/homepage && docker compose down -v --rmi all
+cd / && rm -rf /opt/homepage
+```
+
+Without root, put `sudo` before both `docker` and `rm`.
 
 ## Debian container or VM
 

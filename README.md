@@ -64,6 +64,7 @@
 ```bash
 curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
 ```
+On a minimal Debian: `apt install curl` first; as root, leave out sudo.
 
 **Windows** (PowerShell, Docker Desktop):
 ```powershell
@@ -80,7 +81,7 @@ Then open the URL it prints and create the first admin account with the setup co
 |---|---|---|
 | CPU | 1 core (amd64 or arm64) | 2 cores |
 | RAM | 1 GB | 2 GB |
-| Disk | 3 GB | 5 GB |
+| Disk | 5 GB | 10 GB |
 | Software | Docker Engine with Compose v2 | Current Docker version |
 
 ## Other ways to install

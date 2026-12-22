@@ -55,6 +55,15 @@ for an existing installation see *Installation → Requirements*.
 - Pinning the dashboard's SSH key: the rest of `authorized_keys` now stays exactly as it was, byte for byte. The file is
   read back after writing, and the old one is restored if it differs. A file with control characters (Windows line
   endings, for example) is left alone, with a message.
+- Docker installer: the minimum free disk is 5 GB (recommended 10 GB), the same in the installers, README and docs.
+  An update no longer asks to restore an account; use `bash -s -- --reset-admin` for that.
+- Install docs and README: a line for minimal Debian (`apt install curl` first; as root, leave out sudo) and a new
+  *Uninstall* section (`docker compose down -v --rmi all` before removing the directory, with a warning that all
+  data is gone).
+- API keys and usage: "quota shared with …" for CrowdSec CTI is off by default; switch it on in the settings tab when
+  you use the same key elsewhere.
+- SECURITY.md says that no human third party has audited the project yet; the 0.12.0 release notes call the review
+  "a separate AI-assisted security review".
 
 ### Fixed
 - English interface: Dutch text left on several screens. *Attention* now says "· for 2 days" for a tile that is
@@ -69,6 +78,11 @@ for an existing installation see *Installation → Requirements*.
 - iPhone no longer zooms in on number, time, date and email fields (16 px on small screens), and those fields are
   dark like the others instead of white boxes.
 - Touch screens: small buttons are at least 36 px.
+- `--reset-admin` in the Docker one-liner (`curl … | bash -s -- --reset-admin`) stopped with "stdin is not a
+  terminal"; it now runs the account restore without a terminal for Docker.
+- English interface: the plugin descriptions under *Branding*, the threat feed descriptions, the usage texts in *API
+  keys and usage*, the domain reason in *New service*, the emergency plan warning in *Attention* and the 403 page for
+  direct access (Debian install, now English and Dutch) were still Dutch.
 - Backend translation: short templates such as "{0} uur" are now used when the value is a number, so durations like
   "3 uur" become "3 h" instead of staying Dutch.
 - Demo data: `python -m app.demo` no longer crashes on a fresh installation once the worker has run its first

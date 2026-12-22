@@ -36,6 +36,7 @@ from ..deps import event, notify
 from ..health import scan as hw, selfcheck
 from ..health.security import SECRET_SAVED
 from ..integrations import IntegrationError, build
+from ..i18n import tr
 from ..masking import mask, variants
 from ..models import AppState, ConfigVersion, Device, Service, SshHost
 from ..security import decrypt
@@ -320,14 +321,15 @@ def due(value: dict | None, now: datetime) -> bool:
 
 def problems(value: dict | None, now: datetime) -> list[tuple[str, str]]:
     """(sleutel, tekst) van wat er mis is met het noodplan: te oud, een deel dat al twee weken uit een oud noodplan
-    komt, of iets dat de maskering moest vervangen. Voor Aandacht, de checklist en het venster."""
+    komt, of iets dat de maskering moest vervangen. Voor Aandacht, de checklist en het venster. De tekst is al per stuk
+    vertaald: samengevoegd past er geen sjabloon meer op."""
     v = value or {}
     at = _at(v.get("at"))
     if at is None:
         return []
     out = []
     if now - at > STALE:
-        out.append(("oud", f"laatst bijgewerkt {day(at)}, {(now - at).days} dagen geleden"))
+        out.append(("oud", tr(f"laatst bijgewerkt {day(at)}, {(now - at).days} dagen geleden")))
     for s in v.get("sources") or []:
         if s.get("ok") or s.get("covered"):
             continue
@@ -335,13 +337,13 @@ def problems(value: dict | None, now: datetime) -> list[tuple[str, str]]:
         # mislukte poging. Eén week mislukt is nog geen punt: de cluster of PBS meldt de storing zelf al.
         since = _at(s.get("from")) or _at(s.get("failing_since"))
         if since is not None and now - since > OLD_SOURCE:
-            out.append((f"bron:{s.get('key')}", f"{s.get('name')}: {s.get('error') or 'fout'}, "
-                        + (f"dit deel komt uit het noodplan van {day(since)}" if s.get("from") else
-                           "dit deel ontbreekt")))
+            out.append((f"bron:{s.get('key')}", f"{s.get('name')}: {tr(s.get('error') or 'fout')}, "
+                        + tr(f"dit deel komt uit het noodplan van {day(since)}" if s.get("from") else
+                             "dit deel ontbreekt")))
     if v.get("masked"):
         kinds = ", ".join(v.get("masked_kinds") or []) or "?"
-        out.append(("masker", f"er stond iets in dat op een geheim leek ({kinds}); dat is vervangen door ***. Kijk na "
-                              "waar het staat"))
+        out.append(("masker", tr(f"er stond iets in dat op een geheim leek ({kinds}); dat is vervangen door ***. "
+                                 "Kijk na waar het staat")))
     return out
 
 

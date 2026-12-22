@@ -13,6 +13,7 @@ from .config import get_settings
 from .db import ensure_state, get_db
 from .deps import audit, current_user, recent_auth
 from .models import AppState, User
+from .i18n import tr
 
 STATE_KEY = "plugins"
 
@@ -104,7 +105,7 @@ EXPERIMENTAL = frozenset({"cloudapps", "zoeken", "wan", "ipreputatie", "cveradar
 
 
 def _list(st: dict[str, bool]) -> list[dict]:
-    return [{"key": k, "naam": n, "uitleg": u, "aan": st[k], "experimental": k in EXPERIMENTAL}
+    return [{"key": k, "naam": tr(n), "uitleg": tr(u), "aan": st[k], "experimental": k in EXPERIMENTAL}
             for k, (n, u, _) in PLUGINS.items()]
 
 

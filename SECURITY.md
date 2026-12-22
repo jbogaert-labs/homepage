@@ -18,6 +18,11 @@ credit is given unless you prefer otherwise.
 
 Only the latest release receives security fixes. Update with *Manage → About & updates* or the bootstrap command.
 
+## Audits
+
+No human third party has audited this project yet. The security reviews mentioned in the release notes were
+separate AI-assisted reviews.
+
 ## Scope and design notes
 
 - Local login with password and 2FA always works; Authentik/OIDC is an addition and never replaces it.

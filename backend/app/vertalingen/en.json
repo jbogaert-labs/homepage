@@ -1,4 +1,10 @@
 {
+ "nog geen oproepen": "no calls yet",
+ "quotum gedeeld met {0}": "quota shared with {0}",
+ "per maand": "per month",
+ "per dag": "per day",
+ "IP-reputatie": "IP reputation",
+ "CVE-radar": "CVE radar",
  "_uitleg": "Vertaling van de teksten van de backend: Nederlandse brontekst (sjablonen met {0}, {1} uit f-strings, {naam} voor .format) → Engels. {1|s}: 's' als {1} niet leeg is (meervoud). Bijwerken: python3 scripts/i18n_backend.py.",
  "pg_restore staat niet op deze container": "pg_restore is not on this container",
  "pg_restore start niet: {0}": "pg_restore does not start: {0}",

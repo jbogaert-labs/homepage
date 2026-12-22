@@ -18,7 +18,7 @@ $ErrorActionPreference = 'Stop'
 
     # Minimum and recommended requirements: the same values as the table in README.md and docs/install.md.
     $MinRamMB = 1024; $RecRamMB = 2048
-    $MinDiskGB = 3; $RecDiskGB = 5
+    $MinDiskGB = 5; $RecDiskGB = 10
 
     function Say([string]$m) { Write-Host "==> $m" }
     function Warn([string]$m) { Write-Warning $m }
