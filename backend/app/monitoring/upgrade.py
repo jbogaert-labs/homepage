@@ -653,6 +653,9 @@ async def execute(maker: async_sessionmaker, run_id: int, http: HttpClients, pac
             except TimeoutError as e:
                 proc.terminate()
                 raise SshFail(f"installatie duurde langer dan {INSTALL_TIMEOUT // 60} min") from e
+            except (asyncssh.ConnectionLost, asyncssh.ProtocolError, BrokenPipeError):
+                # De verbinding viel weg tijdens apt: geen exitcode, net als hieronder (terugdraaien kan).
+                pass
             dropped = proc.exit_status is None
             rc = -1 if dropped else proc.exit_status
             rn.say(DROPPED if dropped else f"exitcode {rc}")

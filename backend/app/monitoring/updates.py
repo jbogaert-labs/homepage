@@ -216,6 +216,9 @@ async def from_ssh(h: SshHost, login: Login) -> list[dict]:
     except (OSError, asyncssh.Error, TimeoutError) as e:
         if connected and isinstance(e, TimeoutError):
             why = f"verbonden, maar het nakijken liep langer dan {int(SSH_TIMEOUT // 60)} min"
+        elif connected and isinstance(e, (BrokenPipeError, asyncssh.ProtocolError)):
+            # De verbinding viel weg terwijl het script nog naar de host ging: geen exitcode, dus ook mislukt.
+            why = DROPPED
         else:
             why = waarom(e, h.host, h.port, CONNECT_TIMEOUT, tcp.tcp)
         return [target(key, h.name, "host", h.service_id, error=f"SSH mislukt: {why}")]
