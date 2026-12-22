@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import nieuweservice as ns
 from .health import domains as dom, scan as hw, security, selfcheck as sc, snapshots as snap
+from .i18n import tr
 from .integrations import REGISTRY
 from .integrations.zabbix import RED_FROM
 from .models import AppState, CronJob, Device, MaintenanceWindow, Service, ServiceState, UpdateRun, User
@@ -217,7 +218,7 @@ async def noodplan_items(db: AsyncSession, now: datetime, ctx: dict) -> list[dic
     if not probs:
         return []
     return [item("noodplan", "warn", "back-ups", "Noodplan verouderd of onvolledig",
-                 "; ".join(t for _, t in probs) + ". Infrastructuur → Noodplan → nu bijwerken.",
+                 "; ".join(t for _, t in probs) + tr(". Infrastructuur → Noodplan → nu bijwerken."),
                  {"window": "noodplan"}, sig=",".join(k for k, _ in probs))]
 
 

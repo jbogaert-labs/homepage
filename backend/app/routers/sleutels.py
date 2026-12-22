@@ -26,6 +26,7 @@ from ..deps import audit, current_user, notify
 from ..models import ApiConnection, AppState, User
 from ..security import decrypt, decrypt_json
 from .weergave import _check_url
+from ..i18n import tr
 
 router = APIRouter(prefix="/api/sleutels", tags=["sleutels"], dependencies=[plugins.guard("sleutels")])
 
@@ -40,7 +41,7 @@ DIENSTEN = (
     ("first-epss", "FIRST EPSS", "cveradar", None, False),
     ("abusech", "abuse.ch", "dreiging", "abusech_key", True),
     ("spamhaus", "Spamhaus DROP", "dreiging", None, False),
-    ("torproject", "Tor-exitlijst", "dreiging", None, False),
+    ("torproject", "Tor exit list", "dreiging", None, False),
     ("crtsh", "crt.sh", "certdomein", None, False),
     ("crowdsec-lapi", "CrowdSec LAPI", "bans", "bouncer_key", True),
 )
@@ -119,7 +120,7 @@ async def security_rows(db: AsyncSession, now: datetime | None = None) -> list[d
             gedeeld = "AI-verslag"
             if quotum and remaining is not None:
                 gebruikt = max(gebruikt, quotum - remaining)
-        row = {"dienst": dienst, "naam": naam, "plugin": plugin, "plugin_naam": plugins.PLUGINS[plugin][0],
+        row = {"dienst": dienst, "naam": naam, "plugin": plugin, "plugin_naam": tr(plugins.PLUGINS[plugin][0]),
                "aan": bool(on.get(plugin)), "sleutel": sleutel, "sleutel_nodig": nodig,
                "sleutel_mogelijk": key is not None,
                "geldig": u.get("geldig") if (key and sleutel) else None, "vandaag": vandaag, "maand": maand,
@@ -142,7 +143,7 @@ async def brave_row(db: AsyncSession) -> dict | None:
         sleutel = secapi.mask(decrypt(enc))
     except Exception:  # noqa: BLE001 - een andere secret.key
         sleutel = "onleesbaar (andere secret.key?)"
-    return {"dienst": "brave", "naam": "Brave Search", "plugin": "zoeken", "plugin_naam": plugins.PLUGINS["zoeken"][0],
+    return {"dienst": "brave", "naam": "Brave Search", "plugin": "zoeken", "plugin_naam": tr(plugins.PLUGINS["zoeken"][0]),
             "sleutel": sleutel, "opmerking": "verbruik: zie het dashboard van Brave"}
 
 
@@ -195,15 +196,16 @@ def _measure(item: dict, o: dict, extra: dict, inst: dict) -> dict:
         r = next((x for x in o["diensten"] if x["dienst"] == bron[4:]), None)
         if not r:
             return {"status": "niet ingesteld", "tekst": "plugin uit of nog niet gebruikt"}
-        t = f"{r['vandaag']} vandaag, {r['maand']} deze maand"
+        # Elk stuk apart vertaald: als één samengestelde zin past geen sjabloon uit de vertaling (Engels: G1 22/12).
+        t = tr(f"{r['vandaag']} vandaag, {r['maand']} deze maand")
         if r["quotum"] and r["per"] in ("dag", "maand"):
-            t += f" ({r['gebruikt']}/{r['quotum']} per {r['per']})"
+            t += f" ({r['gebruikt']}/{r['quotum']} {tr('per ' + r['per'])})"
         if r.get("gedeeld"):
-            t += f"; quotum gedeeld met {r['gedeeld']}"
+            t += "; " + tr(f"quotum gedeeld met {r['gedeeld']}")
         st = {"ok": "ok", "geweigerd": "geweigerd", "fout": "fout"}.get(r["status"], "niet ingesteld"
                                                                         if r["status"] == "geen sleutel" else "ok")
         if r["status"] == "nog niet gebruikt":
-            st, t = "nog niet opgehaald", "nog niet gebruikt"
+            st, t = "nog niet opgehaald", tr("nog geen oproepen")
         return {"status": st, "tekst": r["fout"] if st == "fout" else t, "sleutel": r["sleutel"],
                 "gebruikt": r["gebruikt"], "quotum": r["quotum"], "per": r["per"]}
     if bron.startswith("cloud:"):
@@ -277,7 +279,7 @@ class SettingsIn(BaseModel):
     opensubtitles_url: str = Field(default="", max_length=300)
     brevo_quotum: int = Field(default=300, ge=0, le=10_000_000)
     anthropic_budget_usd: float = Field(default=0, ge=0, le=1_000_000)
-    crowdsec_gedeeld: bool = True
+    crowdsec_gedeeld: bool = False
     brevo_key: str | None = Field(default=None, max_length=300)
     tmdb_key: str | None = Field(default=None, max_length=600)
     anthropic_admin_key: str | None = Field(default=None, max_length=300)

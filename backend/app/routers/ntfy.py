@@ -23,6 +23,7 @@ from ..models import Notification, Session, User
 from ..monitoring import ntfy
 from ..security import encrypt
 from .oidc import _base_url
+from ..i18n import tr
 
 router = APIRouter(prefix="/api/ntfy", tags=["ntfy"], dependencies=[plugins.guard("ntfy")])
 
@@ -64,7 +65,7 @@ async def _out(db: AsyncSession) -> dict:
     local = datetime.now(timezone.utc).astimezone(ntfy.TZ)
     return {**{k: cfg.get(k) for k in PUBLIC}, "token": bool(cfg.get("token") or cfg.get("_token")),
             "oude_server": bool(ntfy.OLD_URL) and cfg.get("url", "").rstrip("/") == ntfy.OLD_URL,
-            "bronnen": [{"bron": k, "uitleg": v} for k, v in ntfy.FUNCTIONEEL.items()],
+            "bronnen": [{"bron": k, "uitleg": tr(v)} for k, v in ntfy.FUNCTIONEEL.items()],
             "open": ntfy.open_problems(st.value)[:50],
             "volgende": None if not cfg.get("aan") or not cfg.get("dagoverzicht") else
             ("morgen" if cfg.get("laatste_dag") == local.date().isoformat() else "vandaag") + f" om {cfg['uur']}:00"}

@@ -45,3 +45,28 @@ async def test_fabrieksreset_zin_in_het_engels(authed):
     assert p["zin"] == "ERASE EVERYTHING"
     r = await authed.post("/api/fabrieksreset", headers=EN, json={"zin": "nee"})
     assert r.status_code == 400 and r.json()["detail"] == "Type ERASE EVERYTHING to confirm"
+
+
+async def test_testronde_resten_in_het_engels(authed):
+    """Testronde 22/12: plugin-uitleg (Branding), dreigingsfeeds, API-sleutels en het noodplan."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.monitoring import noodplan
+
+    plugins = (await authed.get("/api/plugins", headers=EN)).json()
+    huisstijl = next(p for p in plugins if p["key"] == "huisstijl")
+    assert huisstijl["naam"] == "Branding" and "logo" in huisstijl["uitleg"] and "eigen" not in huisstijl["uitleg"]
+    assert next(p for p in plugins if p["key"] == "ipreputatie")["naam"] == "IP reputation"
+    feeds = (await authed.get("/api/dreiging", headers=EN)).json()["feeds"]
+    assert next(f for f in feeds if f["feed"] == "spamhaus")["uitleg"] == "networks on the DROP list"
+    d = (await authed.get("/api/sleutels", headers=EN)).json()
+    teksten = [x.get("tekst") or "" for a in d["per_app"] for x in a["diensten"]]
+    assert not any("vandaag" in t or "gedeeld met" in t or "nog niet" in t for t in teksten)
+    token = i18n.taal_var.set("en")
+    now = datetime.now(timezone.utc)
+    try:
+        probs = noodplan.problems({"at": (now - timedelta(days=40)).isoformat(), "masked": 1,
+                                   "masked_kinds": ["token"]}, now)
+    finally:
+        i18n.taal_var.reset(token)
+    assert all("geleden" not in t and "geheim" not in t for _, t in probs), probs

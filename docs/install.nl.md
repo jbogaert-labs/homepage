@@ -12,6 +12,8 @@ het; `NONINTERACTIVE=1` slaat de vraag over):
 curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
 ```
 
+Op een minimale Debian: eerst `apt install curl`; als root laat je sudo weg.
+
 Windows 10/11 met Docker Desktop (PowerShell; biedt `winget install -e --id Docker.DockerDesktop` aan als het
 ontbreekt):
 
@@ -31,6 +33,9 @@ toont het adres, de **setup-code** en deze documentatie. **Hetzelfde commando op
 | `HOMEPAGE_TAAL` | `en` | standaardtaal, `en` of `nl` (alleen bij een nieuwe `.env`) |
 | `NONINTERACTIVE` | | `1`: Docker installeren zonder te vragen |
 
+Kan een account niet meer inloggen (wachtwoord vergeten, gsm kwijt)? Draai het commando opnieuw met
+`bash -s -- --reset-admin` voor een tijdelijk wachtwoord met 2FA uit.
+
 ### Vereisten
 
 Gemeten met 150 tegels: de API gebruikt ongeveer 150 MB RAM, de worker 110 MB en de syslog-ontvanger 60 MB. De
@@ -48,7 +53,7 @@ Docker-installaties van vóór deze instelling stemden de database af op het geh
 |---|---|---|
 | CPU | 1 kern, amd64 of arm64 | 2 kernen |
 | RAM | 1 GB | 2 GB |
-| Vrije schijf | 3 GB | 5 GB |
+| Vrije schijf | 5 GB | 10 GB |
 | Software | Linux met Docker Engine en Compose v2, of Windows 10/11 met Docker Desktop (WSL 2) | Recente Docker-versie |
 
 **Met alles** (alle plugins, centrale syslog van veel machines, SSH-terminals, maanden geschiedenis van checks en
@@ -65,6 +70,19 @@ Met de hand: download `compose.yaml` en `deploy/docker/env.example` (als `.env`)
 
 De stack: TimescaleDB (PostgreSQL 17), `api`, `worker` (checks, meldingen, geplande taken), `syslog` (poort 514
 udp/tcp) en `web` (nginx, poort 8080). De gegevens staan in de volumes `db`, `config` en `backups`.
+
+### Verwijderen
+
+Verwijder eerst de containers, de volumes met alle gegevens en de images, en pas daarna de map. **Daarna zijn alle
+gegevens weg** (tegels, geschiedenis, accounts, back-ups in het volume `backups`): download eerst een back-up als je
+iets wilt houden.
+
+```bash
+cd /opt/homepage && docker compose down -v --rmi all
+cd / && rm -rf /opt/homepage
+```
+
+Zonder root zet je `sudo` voor `docker` en `rm`.
 
 ## Debian-container of -VM
 

@@ -45,8 +45,8 @@ MIN_CPUS=1
 REC_CPUS=2
 MIN_RAM_MB=1024
 REC_RAM_MB=2048
-MIN_DISK_MB=3072
-REC_DISK_MB=5120
+MIN_DISK_MB=5120
+REC_DISK_MB=10240
 
 DOCS_URL="https://docs.jbogaert.be/homepage/"
 REPO="${HOMEPAGE_REPO:-jbogaert-labs/homepage}"
@@ -431,7 +431,9 @@ reset_admin() {
   (cd "$dir" && as_root docker compose exec -T api python -m app.beheer gebruikers </dev/null) || true
   user=$(ask_value "Username of the account to restore (Enter: the only one): " "")
   # shellcheck disable=SC2086 # an empty name is no argument
-  (cd "$dir" && as_root docker compose exec api python -m app.beheer herstel $user)
+  # -T and no stdin: under "curl ... | bash" stdin is the script, not a terminal, and plain exec stops with
+  # "the input device is not a TTY". herstel asks nothing; it prints the temporary password.
+  (cd "$dir" && as_root docker compose exec -T api python -m app.beheer herstel $user </dev/null)
 }
 
 wait_until_up() {
@@ -582,8 +584,6 @@ main() {
     if [ "$new_install" = 1 ]; then
       code=$(cd "$dir" && as_root docker compose logs api 2>/dev/null | sed -n 's/.*(setup code for the first account): *//p' | tail -1)
       [ -z "$code" ] || printf '\n  Setup code for the first account: %s\n' "$code"
-    elif has_tty && ask_yes "Restore an account that cannot sign in (temporary password, 2FA off)? [y/N] " n; then
-      reset_admin "$dir" || warn "the account was not restored."
     fi
   else
     warn "homepage did not answer on port $port within 2 minutes. Look at: cd $dir && ${sudo_hint}docker compose logs"

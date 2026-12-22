@@ -108,10 +108,10 @@ async def test_feed_plat_en_van_de_lijst(authed, mock):
     await _wan("5.6.7.8")
     t = datetime.now(timezone.utc)
     notes = await _run(t)
-    assert [n.title for n in notes] == ["Je publieke IP staat op Tor-exits"]
+    assert [n.title for n in notes] == ["Je publieke IP staat op Tor exits"]
     STATE.update(tor="1.2.3.4\n", spamhaus_down=True)
     notes = await _run(t + timedelta(hours=7))
-    assert notes[-1].title == "Je publieke IP staat niet meer op Tor-exits" and notes[-1].level == "ok"
+    assert notes[-1].title == "Je publieke IP staat niet meer op Tor exits" and notes[-1].level == "ok"
     d = (await authed.get("/api/dreiging")).json()
     sp = next(x for x in d["feeds"] if x["feed"] == "spamhaus")
     assert sp["verouderd"] and sp["fout"] == "time-out (geen antwoord)" and sp["data"]["aantal"] == 2

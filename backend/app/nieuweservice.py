@@ -47,6 +47,7 @@ from .masking import mask
 from .models import ApiConnection, AppState, Group, Page, Service, SshHost, User
 from .monitoring import coverage, routes
 from .monitoring.engine import active
+from .i18n import tr
 
 log = logging.getLogger("homepage.nieuweservice")
 
@@ -218,16 +219,16 @@ def _wildcard_zones(certs: list[dict] | None) -> list[str]:
 
 
 def zone_of(sysm: Systems, certs: list[dict] | None) -> tuple[str | None, str]:
-    """(zone, waar ze vandaan komt). De browser kiest het domein nooit."""
+    """(zone, waar ze vandaan komt). De uitleg is al vertaald: ze staat ook midden in een andere zin."""
     if sysm.cf:
         z = domains.clean(sysm.cf.integ.config.get("zone") or "")
-        return (z, "uit Cloudflare DNS") if z else (None, "zone ontbreekt of klopt niet in de Cloudflare DNS-API")
+        return (z, tr("uit Cloudflare DNS")) if z else (None, tr("zone ontbreekt of klopt niet in de Cloudflare DNS-API"))
     zones = _wildcard_zones(certs)
     if len(zones) == 1:
-        return zones[0], "uit het wildcardcertificaat in NPM"
+        return zones[0], tr("uit het wildcardcertificaat in NPM")
     if zones:
-        return None, f"meerdere wildcardcertificaten in NPM ({', '.join(zones)}): maak een Cloudflare DNS-API met de zone"
-    return None, "geen Cloudflare DNS-API en geen wildcardcertificaat in NPM"
+        return None, tr(f"meerdere wildcardcertificaten in NPM ({', '.join(zones)}): maak een Cloudflare DNS-API met de zone")
+    return None, tr("geen Cloudflare DNS-API en geen wildcardcertificaat in NPM")
 
 
 async def zone_light(db: AsyncSession) -> str | None:

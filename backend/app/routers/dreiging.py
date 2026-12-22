@@ -22,6 +22,7 @@ from .. import outside, plugins, secapi, viewer
 from ..db import get_db
 from ..deps import audit, current_user, notify
 from ..models import AppState, User
+from ..i18n import tr
 
 router = APIRouter(prefix="/api/dreiging", tags=["dreiging"], dependencies=[plugins.guard("dreiging")])
 
@@ -29,7 +30,7 @@ PLUGIN = "dreiging"
 TTL = 6 * 3600
 FEEDS = ("threatfox", "urlhaus", "feodo", "spamhaus", "tor")
 NAMEN = {"threatfox": "ThreatFox", "urlhaus": "URLhaus", "feodo": "Feodo Tracker", "spamhaus": "Spamhaus DROP",
-         "tor": "Tor-exits"}
+         "tor": "Tor exits"}
 UITLEG = {"threatfox": "IOC's (laatste 48 uur)", "urlhaus": "recente kwaadaardige URL's", "feodo": "C2-servers van botnets",
           "spamhaus": "netwerken op de DROP-lijst", "tor": "Tor-exitnodes"}
 ABUSECH = ("threatfox", "urlhaus", "feodo")
@@ -153,7 +154,7 @@ async def _out(db: AsyncSession) -> dict:
     feeds = []
     for f in FEEDS:
         v = secapi.view(await secapi.cached_value(db, f"feed:{f}"), TTL)
-        feeds.append({"feed": f, "naam": NAMEN[f], "uitleg": UITLEG[f], "aan": f in cfg["feeds"],
+        feeds.append({"feed": f, "naam": NAMEN[f], "uitleg": tr(UITLEG[f]), "aan": f in cfg["feeds"],
                       "sleutel_nodig": f in ABUSECH, **v})
     return {"feeds": feeds, "wan": await wan_ip(db), "instellingen": secapi.public(cfg, SECRETS)}
 

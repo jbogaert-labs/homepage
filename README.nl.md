@@ -64,6 +64,7 @@
 ```bash
 curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
 ```
+Op een minimale Debian: eerst `apt install curl`; als root laat je sudo weg.
 
 **Windows** (PowerShell, Docker Desktop):
 ```powershell
@@ -80,7 +81,7 @@ Open daarna de URL die het toont en maak het eerste beheerdersaccount aan met de
 |---|---|---|
 | CPU | 1 kern (amd64 of arm64) | 2 kernen |
 | RAM | 1 GB | 2 GB |
-| Schijf | 3 GB | 5 GB |
+| Schijf | 5 GB | 10 GB |
 | Software | Docker Engine met Compose v2 | Recente Docker-versie |
 
 ## Andere manieren om te installeren

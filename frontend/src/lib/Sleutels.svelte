@@ -15,7 +15,7 @@
   let busy = $state(false)
   let ok = $state('')
   // Cloudservices per app (8/12): instellingen van de extra metingen. Sleutels: leeg laten = ongewijzigd.
-  let f = $state({ opensubtitles_url: '', brevo_quotum: 300, anthropic_budget_usd: 0, crowdsec_gedeeld: true })
+  let f = $state({ opensubtitles_url: '', brevo_quotum: 300, anthropic_budget_usd: 0, crowdsec_gedeeld: false })
   let keys = $state({ brevo_key: '', tmdb_key: '', anthropic_admin_key: '' })
   // Of een dienst een sleutel vraagt: vaste waarden van de backend.
   const SOORT = { ja: t('sl.soort_ja'), nee: t('sl.soort_nee'), optioneel: t('sl.soort_opt'), 'enroll-sleutel': t('sl.soort_enroll') }
@@ -24,7 +24,7 @@
     d = x
     const i = x.instellingen || {}
     f = { opensubtitles_url: i.opensubtitles_url || '', brevo_quotum: i.brevo_quotum ?? 300,
-      anthropic_budget_usd: i.anthropic_budget_usd ?? 0, crowdsec_gedeeld: i.crowdsec_gedeeld ?? true }
+      anthropic_budget_usd: i.anthropic_budget_usd ?? 0, crowdsec_gedeeld: i.crowdsec_gedeeld ?? false }
   }
   onMount(async () => { try { fill(await api('/sleutels')) } catch (e) { error = e.message } })
 
@@ -49,7 +49,7 @@
     const i = d.instellingen || {}
     return Object.values(keys).some((v) => v.trim()) || (f.opensubtitles_url || '') !== (i.opensubtitles_url || '')
       || Number(f.brevo_quotum) !== (i.brevo_quotum ?? 300) || Number(f.anthropic_budget_usd) !== (i.anthropic_budget_usd ?? 0)
-      || f.crowdsec_gedeeld !== (i.crowdsec_gedeeld ?? true)
+      || f.crowdsec_gedeeld !== (i.crowdsec_gedeeld ?? false)
   }
   const ST = { ok: 'ok', geweigerd: t('sl.geweigerd'), fout: t('logrules.fout'), 'niet ingesteld': t('sl.niet_ingesteld'),
     'nog niet opgehaald': t('sl.niet_opgehaald'), 'niet gemeten': t('sl.niet_gemeten') }

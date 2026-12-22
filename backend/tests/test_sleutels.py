@@ -4,7 +4,7 @@ quotum en de vervaldatum, zonder zelf iets bij de diensten op te vragen."""
 import json
 from datetime import datetime, timedelta, timezone
 
-from app import secapi
+from app import cloudverbruik, secapi
 from app.db import ensure_state, get_db
 from app.main import app
 from app.models import ApiConnection
@@ -139,7 +139,6 @@ async def test_meldingen_met_probleem_id(authed, cloud):
 import httpx
 import pytest
 
-from app import cloudverbruik
 from app.models import Group, Page, Service, ServiceState
 
 CLOUD = {"mode": "ok", "seen": []}
@@ -256,6 +255,8 @@ async def test_crowdsec_quotum_gedeeld(authed, cloud):
     agen, db = await _db()
     await secapi.save_cfg(db, "ipreputatie", {"crowdsec_quotum": 30}, {"crowdsec_key": "cs-geheim-1234"})
     await secapi.record(db, "crowdsec-cti", ok=True, limiet={"x-ratelimit-remaining": "10"}, now=now)
+    # Standaard uit (testronde 22/12): alleen wie dezelfde sleutel elders gebruikt, zet het aan.
+    await secapi.save_cfg(db, "sleutels", {**cloudverbruik.DEFAULT, "crowdsec_gedeeld": True}, {})
     await db.commit()
     await agen.aclose()
     d = (await authed.get("/api/sleutels")).json()
