@@ -92,6 +92,9 @@ def test_vervangen_zonder_schrijfrecht(tmp_path, monkeypatch):
     ro = tmp_path / "ro"
     ro.mkdir()
     (ro / "setup-token").write_text("oud\n")
+    # Map en bestand alleen-lezen: sinds de code op Debian ook het bestand zelf overschrijft (de map is daar niet van
+    # de dienst), telt alleen een bestand zonder schrijfrecht als "niet te vervangen".
+    (ro / "setup-token").chmod(0o400)
     ro.chmod(0o500)
     monkeypatch.setattr(get_settings(), "setup_token_file", ro / "setup-token")
     try:
