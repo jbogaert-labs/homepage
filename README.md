@@ -79,9 +79,9 @@ Then open the URL it prints and create the first admin account with the setup co
 | | Minimum | Recommended |
 |---|---|---|
 | CPU | 1 core (amd64 or arm64) | 2 cores |
-| RAM | 512 MB | 1 GB |
+| RAM | 1 GB | 2 GB |
 | Disk | 3 GB | 5 GB |
-| Software | Docker 24+ with Compose v2 |  |
+| Software | Docker Engine with Compose v2 | Current Docker version |
 
 ## Other ways to install
 

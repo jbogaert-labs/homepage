@@ -79,9 +79,9 @@ Open daarna de URL die het toont en maak het eerste beheerdersaccount aan met de
 | | Minimum | Aanbevolen |
 |---|---|---|
 | CPU | 1 kern (amd64 of arm64) | 2 kernen |
-| RAM | 512 MB | 1 GB |
+| RAM | 1 GB | 2 GB |
 | Schijf | 3 GB | 5 GB |
-| Software | Docker 24+ met Compose v2 |  |
+| Software | Docker Engine met Compose v2 | Recente Docker-versie |
 
 ## Andere manieren om te installeren
 

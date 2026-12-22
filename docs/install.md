@@ -65,14 +65,21 @@ Manager you don't need it: let NPM do TLS and set `HOMEPAGE_NPM_IP` in `.env`.
 
 ### Requirements
 
-Measured on a fresh Debian 13 container after installing and setting up: about 300 MB RAM in use and 1.8 GB disk.
+Measured with 150 tiles: the API uses about 150 MB RAM, the worker 110 MB and the syslog receiver 60 MB. The database
+comes on top: with Docker about 400 to 500 MB (it is tuned for 1 GB, `DB_MEMORY` in `.env`), on Debian from 50 MB
+with a small history. Disk: about 1.8 GB after installing, plus the history (90 days of checks and 30 days of logs of
+15 machines took 1.2 GB after compression).
+
+Docker installations made before this setting tuned the database to the memory of the whole host. To limit one:
+`docker compose exec db timescaledb-tune --memory=1GB --cpus=2 --max-conns=100 --yes --quiet`, then
+`docker compose restart db`.
 
 **Without optional components** (tiles, checks, alerts, a few integrations; plugins off):
 
 | | Minimum | Recommended |
 |---|---|---|
 | CPU | 1 core, amd64 or arm64 | 2 cores |
-| RAM | 512 MB | 1 GB |
+| RAM | 1 GB | 2 GB |
 | Free disk | 3 GB | 5 GB |
 | Software | Linux with Docker Engine and Compose v2, or Windows 10/11 with Docker Desktop (WSL 2) | Current Docker version |
 
@@ -82,7 +89,7 @@ history):
 | | Minimum | Recommended |
 |---|---|---|
 | CPU | 2 cores | 4 cores |
-| RAM | 1 GB | 2 GB |
+| RAM | 2 GB | 4 GB |
 | Free disk | 10 GB | 20 GB |
 
 By hand: download `compose.yaml` and `deploy/docker/env.example` (as `.env`) from the repository, set
@@ -94,7 +101,7 @@ and `web` (nginx, port 8080). Data lives in the volumes `db`, `config` and `back
 ## Debian container or VM
 
 Requirements: an empty Debian 12 or 13, for example a Proxmox LXC (unprivileged, `nesting=1`), 2 cores, 5 GB disk, and
-2 GB RAM free during the first installation (it builds the app; afterwards it uses about 300 MB). As root:
+2 GB RAM free during the first installation (it builds the app; afterwards about 400 MB with the database). As root:
 
 ```bash
 apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/jbogaert-labs/homepage/main/deploy/bootstrap.sh)
