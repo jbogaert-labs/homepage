@@ -24,6 +24,8 @@ account. Nothing to configure.
   Branding*, or set `HOMEPAGE_EXPERIMENTAL_PLUGINS=1`.
 - Docs: *Configuration → Outgoing connections* lists every address the dashboard contacts, why, how often and how to
   switch it off.
+- README: new screenshots from the English demo with tile icons, and the demo animation at the top. The demo script
+  (`e2e/demo/run.sh`) now runs the worker too and can load icons from GitHub (`ICONS_VIA_GITHUB=1`).
 - README and FAQ: this project is not gethomepage/homepage (homepage.dev), and how to import from it.
 - The CSV export of a tile is sent in blocks of 1,000 rows: 30 days took about 10 seconds.
 - A new tile with an http(s) address is monitored by default: an HTTP(S) check on its URL every 60 seconds, with a

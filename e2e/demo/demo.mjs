@@ -31,7 +31,32 @@ await setup.close()
 
 const pause = (ms) => new Promise((res) => setTimeout(res, ms))
 
+// Tile icons come from cdn.jsdelivr.net; ICONS_VIA_GITHUB=1 takes the same files from the GitHub repositories.
+const NPM_REPOS = { '@mdi/svg/svg': 'Templarian/MaterialDesign-SVG/master/svg', 'simple-icons/icons': 'simple-icons/simple-icons/develop/icons' }
+const routed = new WeakSet()
+function githubUrl(url) {
+  const path = new URL(url).pathname
+  const m = path.match(/^\/gh\/([^/]+)\/([^/@]+)(?:@[^/]+)?\/(.+)$/)
+  if (m) return `https://raw.githubusercontent.com/${m[1]}/${m[2]}/main/${m[3]}`
+  for (const [pkg, repo] of Object.entries(NPM_REPOS)) {
+    if (path.startsWith(`/npm/${pkg}/`)) return `https://raw.githubusercontent.com/${repo}/${path.slice(pkg.length + 6)}`
+  }
+  return null
+}
+async function viaGithub(ctx) {
+  if (!process.env.ICONS_VIA_GITHUB || routed.has(ctx)) return
+  routed.add(ctx)
+  await ctx.route('https://cdn.jsdelivr.net/**', async (route) => {
+    const url = githubUrl(route.request().url())
+    if (!url) return route.abort()
+    const response = await route.fetch({ url })
+    const type = url.endsWith('.svg') ? 'image/svg+xml' : url.endsWith('.webp') ? 'image/webp' : 'image/png'
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-type': type } })
+  })
+}
+
 async function open(ctx) {
+  await viaGithub(ctx)
   const page = await ctx.newPage()
   await page.goto('/')
   await page.locator('.tile').first().waitFor()
@@ -65,7 +90,14 @@ async function open(ctx) {
   for (const [file, go] of Object.entries(shots)) {
     const page = await open(ctx)
     if (go) { await go(page); await pause(2000) }
-    await page.screenshot({ path: join(OUT, file) })
+    // The dashboard: only down to the last tile, not half a screen of empty background.
+    let clip
+    if (!go) {
+      const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.tile')]
+        .map((e) => e.closest('section, .group, .card')?.getBoundingClientRect().bottom || e.getBoundingClientRect().bottom)))
+      clip = { x: 0, y: 0, width: VIEW.width, height: Math.min(VIEW.height, Math.ceil(bottom) + 32) }
+    }
+    await page.screenshot({ path: join(OUT, file), clip })
     await page.close()
   }
   await ctx.close()
