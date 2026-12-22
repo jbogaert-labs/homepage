@@ -235,6 +235,39 @@ async def test_apt_get_update_mislukt_snachts_niet_terugdraaien(authed, monkeypa
     await agen.aclose()
 
 
+async def test_fout_bij_terugdraaien_stopt_de_nacht_niet(authed, monkeypatch):
+    """Bug audit (L2): an unexpected error while rolling back no longer leaves the other runs of the night waiting."""
+    node, hid, ct, agen, db = await _ct_setup(authed, monkeypatch)
+    node.mode = "install"
+
+    async def kapot(*_a, **_k):
+        raise RuntimeError("stuk")
+
+    monkeypatch.setattr(upgrade, "rollback", kapot)
+    runs = [UpdateRun(target=ct, target_name="plex", trigger="auto", status="wacht", snapshot={"kind": "pct"})
+            for _ in range(2)]
+    db.add_all(runs)
+    await db.commit()
+    await upgrade.run_batch(_maker_from(agen), NO_HTTP, [r.id for r in runs], auto_rollback=True)
+    for r in runs:
+        await db.refresh(r)
+        assert r.status == "terugdraaien_mislukt" and "RuntimeError: stuk" in r.error
+    await agen.aclose()
+
+
+async def test_geweigerde_manuele_run_meldt_het(authed, monkeypatch):
+    """Bug audit (L3): a manual run whose plan no longer works ends with the usual notification."""
+    node, hid, ct, agen, db = await _ct_setup(authed, monkeypatch)
+    r = UpdateRun(target="ssh:999", target_name="weg", trigger="manueel", status="wacht")
+    db.add(r)
+    await db.commit()
+    assert await upgrade.execute(_maker_from(agen), r.id, NO_HTTP) == "fout"
+    titles = [n.title for n in (await db.execute(select(Notification).where(Notification.source == "updates")))
+              .scalars()]
+    assert titles == ["Updates op weg mislukt"]
+    await agen.aclose()
+
+
 # --- het dashboard zelf ------------------------------------------------------------------------------------------
 
 def test_eigen_adressen_en_mac_adressen(tmp_path, monkeypatch):
@@ -489,3 +522,15 @@ async def test_api_terugdraaien_en_opruimen_nakijken():
     for rows in ([], None, [{"name": "hp-upd-1"}]):
         with pytest.raises(IntegrationError):
             await upgrade._px_state(Px(rows), snap)
+
+
+def test_nachtelijk_uur_ook_in_de_nacht_naar_het_zomeruur():
+    """Bug audit (L4): on the last Sunday of March 02:00-03:00 does not exist; with hour 2 the run starts at 03:00."""
+    from zoneinfo import ZoneInfo
+
+    tz = ZoneInfo("Europe/Brussels")
+    gap = datetime(2026, 3, 29, 1, 59, tzinfo=tz) + timedelta(minutes=1)  # wall clock jumps to 03:00
+    assert not upgrade.auto_hour(2, datetime(2026, 3, 29, 1, 30, tzinfo=tz))
+    assert upgrade.auto_hour(2, gap.astimezone(timezone.utc).astimezone(tz))
+    assert upgrade.auto_hour(3, datetime(2026, 10, 5, 3, 1, tzinfo=tz))
+    assert not upgrade.auto_hour(3, datetime(2026, 10, 5, 5, 0, tzinfo=tz))

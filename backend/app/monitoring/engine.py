@@ -400,7 +400,12 @@ async def record(db: AsyncSession, service: Service, outcome: Outcome, now: date
         state.redirected_to = (outcome.redirected_to or "")[:255] or None
     state.note = (outcome.note or "")[:120] or None
     if outcome.cert_expires:
-        _cert_notes(db, service, state, outcome.cert_expires, now)
+        if maint:
+            # Bugaudit 22/12 (L1): onderhoud belooft dat er niets gemeld wordt. De vervaldatum wel bijhouden; na het
+            # onderhoud meldt de eerstvolgende check het alsnog.
+            state.cert_expires_at = outcome.cert_expires
+        else:
+            _cert_notes(db, service, state, outcome.cert_expires, now)
     if maint:
         # Onderhoud: niets beslissen en niets melden. Na het onderhoud telt het gewoon weer.
         state.last_error = error

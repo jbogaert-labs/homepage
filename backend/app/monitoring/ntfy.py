@@ -319,7 +319,10 @@ async def _send_now(db: AsyncSession, client: httpx.AsyncClient, cfg: dict, st: 
     if not rows and value.get("wacht") == waiting:
         return
     sent = _prune(value.get("verstuurd") or {}, now)
-    picked = [n for n in rows if functional(n, cfg) and (n.level == "ok" or now - _aware(n.ts) < MEETEN_KEEP)]
+    # Bugaudit 22/12 (L6): wat in een ronde die halverwege mislukte al aankwam, niet nog eens.
+    done_ids = {int(i) for i in value.get("meteen_al") or []}
+    picked = [n for n in rows if n.id not in done_ids and functional(n, cfg)
+              and (n.level == "ok" or now - _aware(n.ts) < MEETEN_KEEP)]
     todo: list[tuple] = []
     for n in picked:
         p = plan(n, cfg, sent, now)
@@ -349,6 +352,7 @@ async def _send_now(db: AsyncSession, client: httpx.AsyncClient, cfg: dict, st: 
         if error:
             break
         _remember(n, sent, now, published=True)
+        done_ids.add(n.id)
     if not error and rest:
         worst = max((n.level for n, _ in rest), key=lambda lv: LEVELS.get(lv, -1))
         lines = "\n".join(f"{ICON.get(n.level, '•')} {t} ({problem_id(n)})" for n, (t, _, _) in rest[-10:])
@@ -356,17 +360,20 @@ async def _send_now(db: AsyncSession, client: httpx.AsyncClient, cfg: dict, st: 
                               priority=PRIO.get(worst, 2), tags=[*TAGS.get(worst, []), "homepage"],
                               click=_click(cfg))
         if not error:
+            # Bugaudit 22/12 (L6): de bundel heeft geen eigen probleem-ID per melding; dus ook geen "Opgelost" per
+            # probleem achteraf. Komt het probleem terug, dan krijgt het zijn eigen bericht.
             for n, _ in rest:
-                _remember(n, sent, now, published=True)
+                _remember(n, sent, now, published=False)
     if error:
         attempts = int(value.get("meteen_pogingen") or 0) + 1
         wait = BACKOFF[min(attempts, len(BACKOFF)) - 1]
-        st.value = {**value, "meteen_pogingen": attempts, "laatste_fout": error,
-                    "laatste_fout_op": now.isoformat(),
+        st.value = {**value, "meteen_pogingen": attempts, "laatste_fout": error, "verstuurd": sent,
+                    "meteen_al": sorted(done_ids)[-500:], "laatste_fout_op": now.isoformat(),
                     "meteen_opnieuw": (now + timedelta(seconds=wait)).isoformat()}
         return
     top = max([cursor] + [n.id for n in rows if n.id > cursor])
     st.value = {**value, "verstuurd": sent, "cursor_meteen": top, "meteen_pogingen": 0, "meteen_opnieuw": None,
+                "meteen_al": [],
                 "wacht": sorted(set(waiting))[-200:],
                 **({"laatst_ok": now.isoformat(), "laatste_fout": None} if todo or rest else {})}
 

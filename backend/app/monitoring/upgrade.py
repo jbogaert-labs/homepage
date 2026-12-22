@@ -620,6 +620,7 @@ async def execute(maker: async_sessionmaker, run_id: int, http: HttpClients, pac
         await db.commit()
     if not plan.can:
         await rn.save(force=True, status="fout", error=plan.why, finished_at=datetime.now(timezone.utc))
+        await _finish(maker, run_id, plan, "fout", plan.why)  # bugaudit 22/12 (L3): ook dan een melding
         return "fout"
     if plan.me:
         rn.say(f"let op: {self_warning(plan)}")
@@ -953,7 +954,16 @@ async def run_batch(maker: async_sessionmaker, http: HttpClients, run_ids: list[
                 has_snap = needs_snapshot(r.snapshot)
                 unused = bool(r.snapshot and r.snapshot.get("unused"))
                 name, err = r.target_name, r.error
-            back = await rollback(maker, rid, http) if has_snap else None
+            try:
+                back = await rollback(maker, rid, http) if has_snap else None
+            except Exception as e:  # bugaudit 22/12 (L2): zoals bij execute(): de andere runs van de nacht gaan door
+                log.exception("terugdraaien mislukt")
+                back = "terugdraaien_mislukt"
+                async with maker() as db:
+                    r = await db.get(UpdateRun, rid)
+                    r.status, r.finished_at = "terugdraaien_mislukt", datetime.now(timezone.utc)
+                    r.error = f"{err or ''}\nterugdraaien: onverwachte fout: {type(e).__name__}: {e}".strip()[:2000]
+                    await db.commit()
             async with maker() as db:
                 notify(db, f"Nachtelijke updates op {name} mislukt" + (", teruggedraaid" if back == "teruggedraaid" else ""),
                        (err or "") + ("\nNiet teruggedraaid: er is niets veranderd. De volgende nacht opnieuw." if unused else ""),
@@ -961,12 +971,19 @@ async def run_batch(maker: async_sessionmaker, http: HttpClients, run_ids: list[
                 await db.commit()
 
 
+def auto_hour(hour: int, now: datetime) -> bool:
+    """Is het tijd voor de nachtelijke updates? Het ingestelde uur, of het uur erna (één keer per dag, zie
+    auto_updates). Bugaudit 22/12 (L4): in de nacht naar het zomeruur bestaat 02:00-03:00 niet; met hour=2 liep er
+    die nacht anders niets."""
+    return hour <= now.hour <= hour + 1
+
+
 async def auto_updates(maker: async_sessionmaker, http: HttpClients, now: datetime | None = None) -> list[int]:
     """Elke nacht op het ingestelde uur: beveiligingsupdates waar een snapshot kan."""
     now = now or datetime.now().astimezone()
     async with maker() as db:
         cfg = await settings(db)
-        if not cfg["auto"] or now.hour != int(cfg["hour"]):
+        if not cfg["auto"] or not auto_hour(int(cfg["hour"]), now):
             return []
         last = await db.get(AppState, AUTO_KEY)
         today = now.date().isoformat()

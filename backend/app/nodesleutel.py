@@ -13,6 +13,7 @@ import shutil
 from datetime import datetime, timedelta, timezone
 
 from cryptography.fernet import InvalidToken
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import get_settings
@@ -67,7 +68,10 @@ async def report(db: AsyncSession, now: datetime | None = None) -> dict:
           "code": cv.CONTENT, "started": cv.STARTED_AT, "stale": cv.api_stale()}
     # Ronde 33 nr. 1: hoeveel de klok van deze node afwijkt van die van de database (seconden, + = voor).
     me["skew"] = await clock_skew(db)
-    st = await db.get(AppState, KEY)
+    # Bugaudit 22/12 (L7): de rij vergrendelen. Twee nodes die tegelijk starten, lazen anders allebei de oude stand en
+    # de laatste die schreef, wiste de andere tot zijn volgende melding (een uur later).
+    st = (await db.execute(select(AppState).where(AppState.key == KEY).with_for_update()
+                           .execution_options(populate_existing=True))).scalar_one_or_none()
     nodes = {h: v for h, v in (dict(st.value) if st else {}).items()
              if isinstance(v, dict) and _recent(v.get("at"), now)}
     nodes[node_name()] = me

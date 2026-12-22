@@ -199,3 +199,21 @@ def test_tag_moet_ondertekend_zijn_met_de_sleutel_van_de_uitgever(ondertekend, t
     else:
         assert r.returncode == 1 and st["toestand"] == "mislukt" and "niet ondertekend" in st["bericht"]
         assert head == prev and (conf / "homepage.env").read_text() == "ORIGINEEL=1\n"
+
+
+def test_aanvraag_tijdens_een_lopende_update_blijft_liggen(tmp_path):
+    """Bug audit (L10): the script takes the lock before it reads the request; a second request waits its turn."""
+    zu, lock = tmp_path / "zu", tmp_path / "zu.lock"
+    inbox = zu / "aanvraag.d"
+    env = {**os.environ, "HOMEPAGE_ZU_DIR": str(zu), "HOMEPAGE_ZU_LOCK": str(lock),
+           "HOMEPAGE_ZU_APP": str(tmp_path / "app"), "HOMEPAGE_ZU_CONF": str(tmp_path / "etc")}
+    holder = subprocess.Popen(["flock", str(lock), "sh", "-c", "echo vast; sleep 20"], stdout=subprocess.PIPE, text=True)
+    try:
+        assert holder.stdout.readline().strip() == "vast"
+        inbox.mkdir(parents=True)
+        (inbox / "aanvraag").write_text("tag=v0.9.1\nid=abc\n")
+        r = subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=30)
+        assert r.returncode == 0 and "Er loopt al een zelfupdate" in r.stdout
+        assert (inbox / "aanvraag").read_text() == "tag=v0.9.1\nid=abc\n"
+    finally:
+        holder.kill()

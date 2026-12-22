@@ -7,6 +7,7 @@ zelf wordt nergens bewaard. Terugzetten: python -m app.health.selfcheck decrypt 
 """
 
 import asyncio
+import contextlib
 import base64
 import hashlib
 import json
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -137,8 +138,12 @@ async def check_worker(db: AsyncSession) -> dict:
     now = datetime.now(timezone.utc)
     hb = await db.get(AppState, HEARTBEAT_KEY)
     status = worker_status(hb.value if hb else None, now)
-    flag = await db.get(AppState, "worker_alert")
-    alerted = bool(flag and flag.value.get("down"))
+    # Bugaudit 22/12 (L8): elke API-node bewaakt de worker. De rij vergrendelen, zodat maar één node de melding maakt
+    # (de andere wacht en ziet dan dat ze er al is).
+    await ensure_state(db, "worker_alert")
+    flag = (await db.execute(select(AppState).where(AppState.key == "worker_alert").with_for_update()
+                             .execution_options(populate_existing=True))).scalar_one_or_none()
+    alerted = bool(flag and (flag.value or {}).get("down"))
     if hb and not status["ok"] and not alerted:
         notify(db, "De worker van LabBeacon draait niet",
                f"{status['why']}. Checks, meldingen en back-up-kopieën staan stil.\n"
@@ -379,6 +384,11 @@ def offsite_copy(src: Path, dst: Path, key_blob: dict | None, now: datetime, ver
             continue
         tmp = dst / f".{d['name']}.part"
         shutil.copyfile(src / d["name"], tmp)
+        # Bugaudit 22/12 (L5): de tijd van de dump meenemen. list_dumps sorteert erop; zonder dit toonde de kopie de
+        # oudste dump als nieuwste. Alleen de tijden (geen copystat): een NAS-share laat chmod vaak niet toe.
+        st = (src / d["name"]).stat()
+        with contextlib.suppress(OSError):
+            os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
         os.replace(tmp, target)
         copied.append(d["name"])
     if key_blob:

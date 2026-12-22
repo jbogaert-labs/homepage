@@ -31,6 +31,16 @@ HEALTH_SEC=${HOMEPAGE_HEALTH_SEC:-180}
 install -d -m 750 -o root -g homepage "$DIR"
 install -d -m 770 -o root -g homepage "$INBOX"
 
+# Eerst het slot, dan pas de aanvraag lezen (bugaudit 22/12, L10): een aanvraag tijdens een lopende update bleef
+# anders weg zonder bericht. Nu blijft ze liggen; homepage-zelfupdate.path start de dienst opnieuw zodra de lopende
+# klaar is en de aanvraag er nog ligt.
+exec 9>"$LOCK"
+if ! flock -n 9; then
+  echo "Er loopt al een zelfupdate."
+  [ "${1:-}" = "--tag" ] && exit 1
+  exit 0
+fi
+
 TAG="" ID="" DOOR=""
 if [ "${1:-}" = "--tag" ]; then
   TAG=${2:-}; ID=hand-$(date +%s); DOOR=root
@@ -61,8 +71,6 @@ status() {  # toestand stap bericht
   mv -f "$tmp" "$DIR/status.json"
 }
 
-exec 9>"$LOCK"
-flock -n 9 || { echo "Er loopt al een zelfupdate."; exit 1; }
 
 # Het log: alles van deze keer (het venster toont het einde).
 LOGTMP=$(mktemp "$DIR/.log.XXXXXX")

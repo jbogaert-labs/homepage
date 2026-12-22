@@ -526,3 +526,23 @@ def test_geen_hersteltest_in_docker():
     assert r["docker"] and attention._restore(r, now, {}) == []
     r = sc.restore_state(None, old, now)
     assert [x["key"] for x in attention._restore(r, now, {})] == ["selfrestore"]
+
+
+def test_kopie_buiten_de_container_houdt_de_volgorde(tmp_path):
+    """Bug audit (L5): the copy keeps the time of each dump, so the newest dump stays the newest."""
+    import os
+    import time
+    from datetime import datetime, timezone
+
+    from app.health import selfcheck as sc
+
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    src.mkdir()
+    dst.mkdir()
+    now = time.time()
+    for i, day in enumerate(("2026-12-20", "2026-12-21", "2026-12-22")):
+        p = src / f"homepage-{day}.dump"
+        p.write_bytes(b"x" * (10 + i))
+        os.utime(p, (now - (2 - i) * 86400, now - (2 - i) * 86400))
+    sc.offsite_copy(src, dst, None, datetime.now(timezone.utc))
+    assert sc.list_dumps(dst)[0]["name"] == "homepage-2026-12-22.dump"

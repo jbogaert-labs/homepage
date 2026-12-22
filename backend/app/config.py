@@ -1,3 +1,4 @@
+import logging
 from functools import lru_cache
 from pathlib import Path
 
@@ -106,13 +107,18 @@ def get_settings() -> Settings:
     return Settings()
 
 
+# Bugaudit 22/12 (L9): één terugvalwaarde voor een ongeldige HOMEPAGE_TIMEZONE, voor tzinfo() en voor het proces
+# (apply_timezone). Vroeger rekende het ene met Europe/Brussels en hield het andere de zone van het systeem.
+FALLBACK_TZ = "Europe/Brussels"
+
+
 def tzinfo():
-    """De ingestelde tijdzone als ZoneInfo (Europe/Brussels als de instelling ongeldig is)."""
+    """De ingestelde tijdzone als ZoneInfo (FALLBACK_TZ als de instelling ongeldig is)."""
     from zoneinfo import ZoneInfo
     try:
         return ZoneInfo((get_settings().timezone or "").strip())
     except (ValueError, KeyError, OSError):
-        return ZoneInfo("Europe/Brussels")
+        return ZoneInfo(FALLBACK_TZ)
 
 
 def apply_timezone() -> str | None:
@@ -124,7 +130,11 @@ def apply_timezone() -> str | None:
     name = (get_settings().timezone or "").strip()
     try:
         ZoneInfo(name)
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        logging.getLogger("homepage").warning("HOMEPAGE_TIMEZONE=%r is geen geldige tijdzone: %s gebruikt", name,
+                                              FALLBACK_TZ)
+        os.environ["TZ"] = FALLBACK_TZ
+        time.tzset()
         return None
     os.environ["TZ"] = name
     time.tzset()
