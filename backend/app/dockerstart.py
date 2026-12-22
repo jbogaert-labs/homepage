@@ -1,9 +1,8 @@
 """Hulp voor de start van de Docker-container (deploy/docker/app-entrypoint.sh). Security review 20/12 (HP-10).
 
 python -m app.dockerstart netten
-    De netwerken waaraan deze container rechtstreeks hangt (uit /proc/net/route), komma-gescheiden. Dat is het
-    netwerk van het compose-project: alleen daarvandaan (de web-container) mag uvicorn X-Forwarded-For geloven. Was
-    '*': dan kon elke container die de API rechtstreeks bereikt, een adres van thuis voorwenden.
+    De netwerken waaraan deze container rechtstreeks hangt (uit /proc/net/route), komma-gescheiden. X-Forwarded-For
+    geldt alleen van de web-container (viaweb.py); is die er niet, dan van deze netwerken.
 
 python -m app.dockerstart setupcode
     Toont de setup-code alleen zolang er nog geen account bestaat. Was: bij elke start, ook lang na de installatie,
@@ -42,6 +41,14 @@ def networks(text: str) -> list[str]:
     return out
 
 
+def own_networks() -> list[str]:
+    try:
+        nets = networks(ROUTE.read_text())
+    except OSError:
+        nets = []
+    return nets or ["127.0.0.1"]
+
+
 async def _accounts() -> int:
     from sqlalchemy import func, select
 
@@ -55,11 +62,7 @@ async def _accounts() -> int:
 def main(argv: list[str]) -> int:
     what = argv[0] if argv else ""
     if what == "netten":
-        try:
-            nets = networks(ROUTE.read_text())
-        except OSError:
-            nets = []
-        print(",".join(nets) or "127.0.0.1")
+        print(",".join(own_networks()))
         return 0
     if what == "setupcode":
         from .config import get_settings

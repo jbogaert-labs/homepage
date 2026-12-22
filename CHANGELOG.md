@@ -98,6 +98,12 @@ for an existing installation see *Installation → Requirements*.
   you use the same key elsewhere.
 - SECURITY.md says that no human third party has audited the project yet; the 0.12.0 release notes call the review
   "a separate AI-assisted security review".
+- Docker: every container now starts with a read-only file system, `no-new-privileges` and only the capabilities it
+  needs. The database image and the base images are pinned by digest; Dependabot proposes the updates. Restoring
+  `secret.key` by hand needs three extra options, see *Backup and restore*.
+- Docker: the API accepts `X-Forwarded-For` and `X-Forwarded-Proto` only from the web container, no longer from the
+  whole compose network. With a compose file of your own without a `web` service nothing changes;
+  `HOMEPAGE_FORWARDED_ALLOW_IPS` still overrides it.
 - CI: a run that has started on `main` is never cancelled; only a pending one is replaced by the run of the newest
   merge. The documentation deploy uses a per-attempt artifact name and retries once after 30 seconds.
 
@@ -137,6 +143,7 @@ for an existing installation see *Installation → Requirements*.
   runbooks, self-healing, cron, log rollout). Before, some of these showed it as succeeded.
 - Rolling back and cleaning up update snapshots: the dashboard now asks Proxmox afterwards whether the machine is on the
   snapshot and running, or whether the snapshot is gone. Only then it counts as done.
+- Debian: the setup code is now replaced after the first account and after a factory reset, as Docker already did.
 
 ### Security
 - Viewing without signing in: the responses now follow the same rules as a read-only account. Editing a tile, its notes
@@ -152,8 +159,7 @@ for an existing installation see *Installation → Requirements*.
 - Failed sign-in, two-factor and re-authentication attempts per account are now counted in the database, so the
   limit holds across processes and cluster nodes (migration 0046). API tokens, push keys and forward-auth use long
   random secrets and keep a local limit.
-- Python dependencies are installed with `--require-hashes` from hash-pinned lock files, and container base images
-  are pinned by digest.
+- Python dependencies are installed with `--require-hashes` from hash-pinned lock files.
 - The self-update checks the signature of the new release tag before it runs anything as root, as soon as a release
   ships a publisher key in `deploy/allowed_signers`. Until then tags are not checked.
 - Upgrading from a version before 0.12.0: replace any secret that was in a monitored cron script and delete database

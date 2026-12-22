@@ -642,8 +642,10 @@ if [ ! -f "$CONF_DIR/secret.key" ]; then
 fi
 if [ ! -f "$CONF_DIR/setup-token" ]; then
   openssl rand -hex 12 > "$CONF_DIR/setup-token"
-  chown root:homepage "$CONF_DIR/setup-token"; chmod 640 "$CONF_DIR/setup-token"
 fi
+# Van de API zelf: na gebruik en na een fabrieksreset schrijft ze er een nieuwe code in (homepage-api.service laat dat
+# ene bestand toe). Ook bij een bestaande installatie, waar het van root was.
+chown homepage:homepage "$CONF_DIR/setup-token"; chmod 600 "$CONF_DIR/setup-token"
 if [ ! -f "$CONF_DIR/homepage.env" ]; then
   install -m 640 -o root -g homepage "$APP_DIR/deploy/homepage.env.example" "$CONF_DIR/homepage.env"
 fi
