@@ -27,6 +27,13 @@ account. Nothing to configure.
 - README: new screenshots from the English demo with tile icons, and the demo animation at the top. The demo script
   (`e2e/demo/run.sh`) now runs the worker too and can load icons from GitHub (`ICONS_VIA_GITHUB=1`).
 - README and FAQ: this project is not gethomepage/homepage (homepage.dev), and how to import from it.
+- Logs: a search word over 7 or 30 days runs on Enter instead of on every typing pause, searches back one day at a
+  time and shows what it found after a few seconds ("searched back to …", *search further back*). The chart follows
+  once the whole period has been searched. Before, a search over 30 days often ended in "Searching took too long".
+- Search bar (Ctrl+K): tiles, windows and the rest come first; log lines follow in a second request, and an older
+  request is cancelled when you keep typing.
+- The moving background stops after 30 seconds without mouse or keyboard, or when the window loses focus, and starts
+  again on the first movement. The widget row no longer refreshes while the tab is hidden.
 - The CSV export of a tile is sent in blocks of 1,000 rows: 30 days took about 10 seconds.
 - A new tile with an http(s) address is monitored by default: an HTTP(S) check on its URL every 60 seconds, with a
   *Monitor this address* box right under the URL to switch it off. Existing tiles are not changed.
@@ -38,6 +45,7 @@ account. Nothing to configure.
   in *API keys and usage*, example placeholders and two window titles are translated. The factory reset asks for
   ERASE EVERYTHING in English (WIS ALLES keeps working). The CSV export of a tile has English column names, and the
   search bar also takes `is:maintenance`, `is:paused` and `is:nocheck`.
+- The `?` shortcut stopped working after the Logs, Terminal or Cron window had been opened once.
 - Backend translation: short templates such as "{0} uur" are now used when the value is a number, so durations like
   "3 uur" become "3 h" instead of staying Dutch.
 - Demo data: `python -m app.demo` no longer crashes on a fresh installation once the worker has run its first

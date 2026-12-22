@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+import time
 from datetime import datetime, timedelta, timezone
 
 import asyncssh
@@ -33,6 +34,9 @@ TOO_SLOW = ("Zoeken duurde te lang; kies een kortere periode of één machine (e
 # Eigen tijdslimieten (de algemene statement_timeout is 60 s): liever na 20 s een duidelijke melding dan na 60 s een
 # 504 van de proxy ervoor. Live meekijken en de lijst met machines horen altijd snel te zijn.
 SEARCH_SECONDS = 20
+# Zoeken over meer dan een dag: per STAP terug, en na ZOEKBUDGET seconden tonen wat er al is.
+STAP = timedelta(days=1)
+ZOEKBUDGET = 6.0
 QUICK_SECONDS = 5
 # Live meekijken toont alleen wat in het laatste uur valt: zo blijft het snel (op TimescaleDB alleen de nieuwste
 # chunk, niet gecomprimeerd).
@@ -106,9 +110,31 @@ async def search(host: list[str] | None = Query(default=None), app: str | None =
         # twee keer, en dubbele laat hij weg. Alleen binnen LIVE: ouder toont live meekijken toch niet.
         last = select(func.max(LogEntry.id)).where(LogEntry.ts > datetime.now(timezone.utc) - LIVE)
         out["last_id"] = (await _execute(db, last, SEARCH_SECONDS)).scalar() or 0
+    if q and q.strip() and span > STAP:
+        # Nakijkronde 22/12 (S1): een zoekwoord over 7 of 30 dagen dag per dag terug, en stoppen na ZOEKBUDGET. Wat al
+        # gevonden is, komt meteen; "searched_to" zegt tot waar er gezocht is (de browser zoekt verder op vraag).
+        end = _aware(before_ts) if before_ts is not None else datetime.now(timezone.utc)
+        rows, out["searched_to"] = await _per_dag(db, conds, datetime.now(timezone.utc) - span, end, limit)
+        return {"items": [_row(e) for e in rows], "more": len(rows) == limit or out["searched_to"] is not None, **out}
     stmt = select(LogEntry).where(*conds).order_by(LogEntry.ts.desc(), LogEntry.id.desc()).limit(limit)
     rows = (await _execute(db, stmt, SEARCH_SECONDS)).scalars().all()
     return {"items": [_row(e) for e in rows], "more": len(rows) == limit, **out}
+
+
+async def _per_dag(db: AsyncSession, conds: list, start: datetime, end: datetime, limit: int):
+    """Regels van end terug tot start, per STAP. (rijen, tot waar gezocht als het budget op was, anders None)."""
+    t0 = time.monotonic()
+    rows: list = []
+    hi = end + timedelta(microseconds=1)  # de eerste stap: ook regels op end zelf (de cursor op id doet de rest)
+    while hi > start and len(rows) < limit:
+        lo = max(start, hi - STAP)
+        stmt = (select(LogEntry).where(*conds, LogEntry.ts >= lo, LogEntry.ts < hi)
+                .order_by(LogEntry.ts.desc(), LogEntry.id.desc()).limit(limit - len(rows)))
+        rows += (await _execute(db, stmt, SEARCH_SECONDS)).scalars().all()
+        hi = lo
+        if hi > start and len(rows) < limit and time.monotonic() - t0 > ZOEKBUDGET:
+            return rows, hi
+    return rows, None
 
 
 @router.get("/hosts")

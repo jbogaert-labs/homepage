@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte'
-  import { api } from './api.js'
+  import { api, poll } from './api.js'
   import { dash } from './dash.svelte.js'
   import { t } from './i18n.js'
 
@@ -23,10 +23,11 @@
 
   onMount(() => {
     load()
-    const t = setInterval(load, 60_000)
+    // Niet als het tabblad verborgen is (nakijkronde 22/12, S7); bij terugkomen meteen.
+    const stop = poll(load, 60_000)
     const again = () => load()
     window.addEventListener('hp:widgets', again)
-    return () => { clearInterval(t); clearTimeout(retry); window.removeEventListener('hp:widgets', again) }
+    return () => { stop(); clearTimeout(retry); window.removeEventListener('hp:widgets', again) }
   })
 
   const icon = { clusterforge: '⎈', zabbix: '⚑', backups: '⛁', nas: '◫', weer: '☀', agenda: '◷', cloud: '☁', beveiliging: '⛨' }

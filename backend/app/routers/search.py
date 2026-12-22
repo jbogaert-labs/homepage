@@ -107,8 +107,10 @@ def _npm_to(versions: list[ConfigVersion], ip: str) -> list[dict]:
 
 
 @router.get("/search")
-async def search(q: str = Query(min_length=2, max_length=100), user: User = Depends(current_user),
-                 db: AsyncSession = Depends(get_db)):
+async def search(q: str = Query(min_length=2, max_length=100), logs: str = Query("ja", pattern="^(ja|nee|alleen)$"),
+                 user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """logs (nakijkronde 22/12, S4): de logregels zijn het trage deel. De zoekbalk vraagt eerst alles zonder (nee) en
+    de logregels apart (alleen), zodat tegels en vensters niet op een dag aan logs wachten."""
     q = q.strip()
     words = [w.lower() for w in q.split()[:5]]
     if not words:
@@ -200,7 +202,21 @@ async def search(q: str = Query(min_length=2, max_length=100), user: User = Depe
                     items.append({"item": v.item, "title": v.name, "sub": hit})
         group("config", "configuratie", items)
 
-    # De laatste logregels.
+    if logs == "nee":
+        return {"groups": groups, "service_ids": sorted(service_ids), "ip": ip, "mac": mac}
+    if logs == "alleen":
+        groups.clear()
+        service_ids.clear()
+    regels = await _logregels(db, ip, mac, words)
+    group("log", f"logregels (laatste {LOG_HOURS} u)", [
+        {"host": e.host, "title": e.msg[:200], "sub": f"{e.host}{' · ' + e.app if e.app else ''}", "ts": e.ts,
+         "severity": e.severity} for e in regels])
+
+    return {"groups": groups, "service_ids": sorted(service_ids), "ip": ip, "mac": mac}
+
+
+async def _logregels(db: AsyncSession, ip: str | None, mac: str | None, words: list[str]) -> list:
+    """De laatste logregels met het IP, de MAC of de woorden (hoogstens 2 s op PostgreSQL)."""
     since = datetime.now(timezone.utc) - timedelta(hours=LOG_HOURS)
     lcond = [LogEntry.msg.ilike(_like(ip or mac or ""), escape="\\")] if ip or mac else _all([LogEntry.msg], words)
     try:
@@ -212,8 +228,4 @@ async def search(q: str = Query(min_length=2, max_length=100), user: User = Depe
     except DBAPIError:
         await db.rollback()
         logs = []
-    group("log", f"logregels (laatste {LOG_HOURS} u)", [
-        {"host": e.host, "title": e.msg[:200], "sub": f"{e.host}{' · ' + e.app if e.app else ''}", "ts": e.ts,
-         "severity": e.severity} for e in logs])
-
-    return {"groups": groups, "service_ids": sorted(service_ids), "ip": ip, "mac": mac}
+    return logs

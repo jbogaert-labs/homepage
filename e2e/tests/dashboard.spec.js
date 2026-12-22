@@ -1575,6 +1575,29 @@ test('zoekveld: niets gevonden, dan de tip en een knop om op het web te zoeken',
   await metZoeken()
 })
 
+test('logs: over 7 dagen pas zoeken op Enter', async () => {
+  // Nakijkronde 22/12 (S1): elke typpauze zocht anders door alle regels van 7 of 30 dagen.
+  await menu('Infrastructuur', 'Logs')
+  await page.getByRole('button', { name: '7d', exact: true }).click()
+  const calls = []
+  const seen = (req) => { if (/\/api\/logs\?.*q=/.test(req.url())) calls.push(req.url()) }
+  page.on('request', seen)
+  const box = page.getByPlaceholder('zoeken in berichten…')
+  await box.fill('sshd')
+  await expect(page.getByText('Druk op Enter om 7d te doorzoeken.')).toBeVisible()
+  await page.waitForTimeout(700)
+  expect(calls).toEqual([])
+  await box.press('Enter')
+  await expect.poll(() => calls.length).toBeGreaterThan(0)
+  await expect(page.getByText('Druk op Enter om 7d te doorzoeken.')).toHaveCount(0)
+  page.off('request', seen)
+  await box.fill('')
+  await box.blur()
+  await page.getByRole('button', { name: '24h', exact: true }).click()
+  await closeButtons().last().click()
+  await expect(closeButtons()).toHaveCount(0)
+})
+
 test('sneltoetsen met ?', async () => {
   // Ronde 9 nr. 7: ? toont de sneltoetsen, maar niet terwijl je typt.
   await page.locator('body').click({ position: { x: 5, y: 5 } })
