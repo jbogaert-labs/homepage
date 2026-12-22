@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .config import get_settings
 from .db import ensure_state, get_db
 from .deps import audit, current_user, recent_auth
 from .models import AppState, User
@@ -62,10 +63,19 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
 }
 
 
+def default(key: str) -> bool:
+    """Aan of uit zolang niemand de plugin zelf aan- of uitzette. Experimentele plugins spreken externe diensten aan
+    (feeds, CT-logs, Shodan, ...): op een nieuwe installatie uit, tenzij HOMEPAGE_EXPERIMENTAL_PLUGINS (nakijkronde
+    22/12, E2). Bestaande installaties houden ze aan via migratie 0044."""
+    if key in EXPERIMENTAL and not get_settings().experimental_plugins:
+        return False
+    return PLUGINS[key][2]
+
+
 async def states(db: AsyncSession) -> dict[str, bool]:
     st = await db.get(AppState, STATE_KEY)
     saved = (st.value or {}) if st else {}
-    return {k: bool(saved.get(k, default)) for k, (_, _, default) in PLUGINS.items()}
+    return {k: bool(saved.get(k, default(k))) for k in PLUGINS}
 
 
 async def enabled(db: AsyncSession, key: str) -> bool:

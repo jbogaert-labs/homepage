@@ -31,6 +31,7 @@ homepage-api homepage-worker homepage-syslog`, of `docker compose up -d`).
 | `HOMEPAGE_SYSLOG_ALLOW` | private netwerken | wie syslog mag sturen |
 | `HOMEPAGE_SYSLOG_KEEP_DAYS` | `30` | hoe lang logregels blijven zonder TimescaleDB; met TimescaleDB (het Docker-image) geldt zijn eigen beleid van 30 dagen |
 | `HOMEPAGE_PUBLIC_IP_CHECK` | `true` | het publieke IP opzoeken (`false` = nooit) |
+| `HOMEPAGE_EXPERIMENTAL_PLUGINS` | `0` | `1`: de experimentele plugins (externe feeds en opzoekingen) staan standaard aan, zie [Uitgaande verbindingen](#uitgaande-verbindingen) |
 | `HOMEPAGE_RELEASE_REPO` | de origin van de code (Docker: de repository waaruit het image gebouwd is) | waar *Over & updates* releases zoekt |
 | `HOMEPAGE_DOCS_URL` | deze site | documentatielink in *Over & updates* |
 | `HOMEPAGE_KOFFIE_URL` | de pagina van het project | knop "Buy me a coffee" in *Over & updates* (leeg = geen knop) |
@@ -45,6 +46,36 @@ zie [Back-up](backup.md).
 
 ## Uitgaande verbindingen
 
-Het dashboard verbindt alleen met de diensten die je toevoegt, plus deze optionele opzoekingen: GitHub (releases,
-*Over & updates*), een dienst voor het publieke IP, het weer (Open-Meteo), beveiligingsfeeds en web push. Elk ervan
-kan uit; er is geen telemetrie.
+Er is geen telemetrie: er gaat niets naar de ontwikkelaar. Naast de diensten die je als tegel of integratie toevoegt,
+maakt het dashboard verbinding met de adressen hieronder. Wie zijn DNS-log bekijkt (Pi-hole, AdGuard, OPNsense), ziet
+precies deze.
+
+**Op een nieuwe installatie, zonder iets in te stellen**
+
+| Adres | Waarvoor | Wanneer | Uitzetten |
+|---|---|---|---|
+| `1.1.1.1` (`/cdn-cgi/trace`), `api.ipify.org` als reserve | je publieke IP, voor *Netwerk* en een melding als het verandert | elke 5 minuten | `HOMEPAGE_PUBLIC_IP_CHECK=false` |
+| `api.github.com` | nieuwe releases in *Beheer → Over & updates* | als je dat venster opent | plugin *Over & updates* (*Instellingen → Huisstijl*) |
+| `cdn.jsdelivr.net` (vanuit je browser) | pictogrammen van tegels (dashboard-icons, selfh.st, Material Design, Simple Icons) | als een tegel met zo'n pictogram getoond wordt | een eigen adres als pictogram op de tegel |
+
+**Alleen als je een experimentele plugin aanzet** (*Instellingen → Huisstijl*; uit op een nieuwe installatie)
+
+| Plugin | Adressen | Wanneer |
+|---|---|---|
+| Blootstelling WAN | `internetdb.shodan.io` (met je publieke IP) | één keer per dag |
+| CVE-radar | `www.cisa.gov` (KEV-catalogus), `api.first.org` (EPSS) | twee keer per dag |
+| Dreigingsfeeds | `www.spamhaus.org`, `check.torproject.org`, `threatfox.abuse.ch`, `urlhaus-api.abuse.ch`, `feodotracker.abuse.ch` | elke 6 uur per feed |
+| Certificaten en domein | `crt.sh`, de RDAP-server van de registry van je domein | elke 6 uur |
+| API-sleutels en verbruik | `api.github.com`, `auth.docker.io` en `registry-1.docker.io` (limieten), plus de diensten waarvoor je een sleutel invulde | elk half uur, elk met een eigen cache |
+| IP-reputatie | `cti.api.crowdsec.net`, `api.abuseipdb.com`, `api.greynoise.io` | alleen als je een IP opzoekt, met je eigen sleutels |
+| Zoeken | de zoekmachine die je kiest (DuckDuckGo, Brave, Bing, Mojeek, SearXNG, Google) | alleen als je zoekt |
+| Cloud-apps | `api.cloudflare.com`, `api.brevo.com`, CrowdSec | alleen voor de bronnen die je instelt |
+
+`HOMEPAGE_EXPERIMENTAL_PLUGINS=1` zet deze plugins standaard aan (zoals in 0.12 en vroeger). Een installatie die al een account
+had, houdt ze na de update aan.
+
+**Alleen als je iets instelt**: het weer (`api.open-meteo.com`, `geocoding-api.open-meteo.com` voor een plaatsnaam),
+een agenda (je ICS-adres), meldingen (je ntfy-server; voor web push de pushdienst van je browser, bv.
+`fcm.googleapis.com` of `updates.push.services.mozilla.com`), de vervaldatum van domeinen onder *Gezondheid →
+Domeinen* (RDAP), de publieke DNS-controle van *Blootstelling* (`1.1.1.1` DNS over HTTPS) en *Over & updates* →
+bijwerken (je Git-origin).
