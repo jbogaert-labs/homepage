@@ -332,7 +332,7 @@ class CloudflareTunnel(Integration):
                 for w in res or [] if isinstance(w, dict)]
 
     async def workers_subdomain(self) -> str | None:
-        """De naam onder workers.dev (bv. jonas), of None als het account er nog geen koos."""
+        """De naam onder workers.dev (bv. alex), of None als het account er nog geen koos."""
         account, auth = self._workers()
         try:
             res = await self._result("GET", f"/accounts/{account}/workers/subdomain", headers=auth)

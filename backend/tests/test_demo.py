@@ -27,7 +27,7 @@ async def test_demo_vult_het_dashboard(authed):
     assert states.count("down") == 1 and states.count("up") == out["services"] - 1
     layout = (await authed.get("/api/layout")).json()
     assert "Jellyfin" in str(layout)
-    # Voor de screenshots (Jonas 14/12): schijven, tijdlijn en CVE-radar, allemaal verzonnen.
+    # Voor de screenshots (14/12): schijven, tijdlijn en CVE-radar, allemaal verzonnen.
     radar = (await authed.get("/api/cveradar")).json()
     assert [r["cve"] for r in radar["data"]["rijen"]][0] == "CVE-2099-0001"
     tijdlijn = str((await authed.get("/api/timeline")).json())

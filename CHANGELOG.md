@@ -19,6 +19,27 @@ account; 0045 adds six indexes. Nothing to configure. Docker: the database is no
 for an existing installation see *Installation → Requirements*.
 
 ### Changed
+- First start: the welcome card starts with *Add a tile* (a page and group are made for you) and an import, then shows
+  the command that loads demo data. Connecting ClusterForge comes first only on an installation that ClusterForge
+  manages or that already has a ClusterForge API; otherwise it is the last step.
+- Without ClusterForge, screens that assume it are hidden or neutral: *API keys and usage* opens on *Details* and
+  hides *Per app* and the Brevo, TMDB, Anthropic and OpenSubtitles settings (they stay once one of them is set), and
+  the ntfy window no longer says that ClusterForge reports outages. *Appearance* no longer names another app.
+- *Settings checklist*: only notifications on your phone, a copy of `secret.key`, an off-site backup, the lock and 2FA
+  count as missing. Every other row is optional and has *I don't have this*, which moves it to the bottom and stops
+  counting it. On phones the buttons sit below the explanation.
+- *Capacity* and *Restore test* appear in the menu once there is a Proxmox (or PBS) tile; before that they are empty.
+  Ctrl+K still finds them.
+- `homepage-beheer` also takes English command names: `users`, `recover`, `password` and `factory-reset` (with
+  `--hours` and `--yes`). The Debian installer takes `CHANNEL=stable|latest` next to `KANAAL=stabiel|nieuwste`.
+- Example addresses in the app use the documentation range `192.0.2.x`; the ntfy guide no longer lists internal
+  addresses.
+- An API tile that gets HTTP 403 shows the reason the API gives instead of always "the token has too few
+  permissions". For `proxy_required` (an app that only accepts requests through its own reverse proxy, such as
+  LookForge) it says to add the dashboard's IP to that app's `TRUSTED_PROXIES` or to use the address via the proxy.
+- First-account page: a language choice, and the path of the setup code for this kind of installation. The 2FA step
+  explains how to get back in without your phone (`homepage-beheer 2fa-reset` as root).
+- Pull requests run the shared repository checks (language and links) from `jbogaert-labs/.github`.
 - **New name: LabBeacon** ("LabBeacon: a dashboard for your homelab"). Only the display name changes: the interface,
   the browser tab and installed web app, the authenticator app entry for new 2FA pairings, installer output, README
   and docs. The repository, images, containers, paths, `HOMEPAGE_*` settings, services, API and existing 2FA codes
@@ -71,6 +92,11 @@ for an existing installation see *Installation → Requirements*.
   "a separate AI-assisted security review".
 
 ### Fixed
+- A fresh installation no longer shows "Emergency plan outdated: something looked like a secret" (the default
+  database password and the default ntfy topic counted as secrets) or "No recent backup" during its first day.
+- Phone: wide tables in a window (audit log, health, API keys) scroll sideways instead of widening the window; the
+  audit log no longer breaks words letter by letter; the cron schedule hour labels no longer overlap; full-screen
+  windows show their name again.
 - English interface: Dutch text left on several screens. *Attention* now says "· for 2 days" for a tile that is
   down; the widget row, *Widgets → Cards* and the *Settings checklist* show English titles; the edit-mode buttons
   (+ page, + group, ✎ page), "nothing" under *Depends on*, the "home network" reason under *Security*, the key column

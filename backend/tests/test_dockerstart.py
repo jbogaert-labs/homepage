@@ -55,7 +55,7 @@ async def test_setup_code_na_gebruik_vervangen(client, monkeypatch, capsys):
     dockerstart.main(["setupcode"])
     assert capsys.readouterr().out == ""
 
-    r = await client.post("/api/auth/setup", json={"token": SETUP_TOKEN, "username": "jonas", "password": PASSWORD})
+    r = await client.post("/api/auth/setup", json={"token": SETUP_TOKEN, "username": "alex", "password": PASSWORD})
     assert r.status_code == 200, r.text
     new = get_settings().setup_token_file.read_text().strip()
     assert new and new != SETUP_TOKEN

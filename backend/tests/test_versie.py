@@ -62,3 +62,29 @@ def test_versiebestand_oud_dan_wint_de_code(tmp_path, monkeypatch):
     # Zelfde commit: het versienummer uit het bestand blijft.
     monkeypatch.setattr(overupdates, "_git_dir", lambda: _git(tmp_path / "x", "b" * 40))
     assert versie.installed()["versie"] == "v0.9.0"
+
+
+async def test_clusterforge_vlag(authed, monkeypatch):
+    # G3/E7: zonder ClusterForge verbergt de UI de ClusterForge-stappen; met een ClusterForge-API of een door
+    # ClusterForge beheerde installatie niet.
+    from app.models import ApiConnection
+    from app.routers import overupdates
+
+    monkeypatch.setattr(overupdates, "CF_MARKERS", ())
+    monkeypatch.setattr(get_settings(), "beheerd_door", "")
+    v = (await authed.get("/api/version")).json()
+    assert v["clusterforge"] is False and v["beheerd_door"] is None
+    assert (await authed.get("/api/sleutels")).json()["clusterforge"] is False
+
+    monkeypatch.setattr(get_settings(), "beheerd_door", "docker")
+    assert (await authed.get("/api/version")).json()["beheerd_door"] == "docker"
+
+    agen, db = await _db()
+    db.add(ApiConnection(name="ClusterForge", kind="clusterforge", url="http://192.0.2.10:8080", config={}))
+    await db.commit()
+    assert (await authed.get("/api/version")).json()["clusterforge"] is True
+    assert (await authed.get("/api/sleutels")).json()["clusterforge"] is True
+    await agen.aclose()
+
+    monkeypatch.setattr(get_settings(), "beheerd_door", "clusterforge")
+    assert (await authed.get("/api/version")).json()["beheerd_door"] == "clusterforge"

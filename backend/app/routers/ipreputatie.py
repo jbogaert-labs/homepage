@@ -1,4 +1,4 @@
-"""Plugin IP-reputatie (Jonas, 2026-12-08): hoe betrouwbaar is een IP-adres, volgens drie gratis bronnen.
+"""Plugin IP-reputatie (2026-12-08): hoe betrouwbaar is een IP-adres, volgens drie gratis bronnen.
 
 - CrowdSec CTI: GET https://cti.api.crowdsec.net/v2/smoke/<ip>, kop x-api-key. Klein maandquotum: de homepage telt
   zelf mee, toont wat er nog over is, en vraagt niets meer als het op is.

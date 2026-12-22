@@ -4,7 +4,7 @@
   import Modal from './Modal.svelte'
   import { dateLocale, t } from './i18n.js'
 
-  // Plugin CVE-radar (Jonas, 2026-12-08): actief misbruikte lekken (CISA KEV) voor je merken, met EPSS en een link
+  // Plugin CVE-radar (2026-12-08): actief misbruikte lekken (CISA KEV) voor je merken, met EPSS en een link
   // naar NVD. Backend: backend/app/routers/cveradar.py.
   let { onclose } = $props()
 

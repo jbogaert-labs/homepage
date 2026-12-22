@@ -1,6 +1,18 @@
 // English texts of changelog.js, by nr: the title, the items and the setup steps (instellen), in the same order and
 // number as the Dutch entry. A new entry in changelog.js needs its English here too (test_changelog.py checks it).
 export const CHANGELOG_EN = {
+  300: {
+    titel: 'A calmer start and better on phones',
+    items: [
+      'The welcome screen starts with Add a tile (a page and group are made for you) and an import, and shows the command for the demo data. ClusterForge comes first only when ClusterForge manages this installation or there is already a ClusterForge API.',
+      'Without ClusterForge you no longer see screens that assume it: API keys and usage opens on Details, and ntfy and Appearance no longer refer to other apps.',
+      "Settings checklist: only notifications on your phone, a copy of secret.key, an off-site backup, the lock and 2FA are still red. The rest is optional and has an I don't have this button.",
+      'Capacity and Restore test appear in the menu once there is a Proxmox or PBS tile (always via Ctrl+K).',
+      'A fresh installation no longer shows false warnings about the emergency plan or a missing backup. An API that refuses (HTTP 403) now says why.',
+      'First account: choose your language, and see where the setup code is. The 2FA step says how to get back in without your phone.',
+      'Phone: wide tables scroll sideways, the audit log no longer breaks letter by letter, the cron schedule hours no longer overlap and large windows show their name.',
+    ],
+  },
   299: {
     titel: 'New name: LabBeacon',
     items: [

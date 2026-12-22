@@ -1,4 +1,4 @@
-"""Plugin API-sleutels en verbruik (Jonas, 2026-12-08): sleutels gemaskeerd, geldig of niet, verbruik tegenover het
+"""Plugin API-sleutels en verbruik (2026-12-08): sleutels gemaskeerd, geldig of niet, verbruik tegenover het
 quotum en de vervaldatum, zonder zelf iets bij de diensten op te vragen."""
 
 import json

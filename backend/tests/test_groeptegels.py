@@ -1,4 +1,4 @@
-"""Plugin Tegels per groep (Jonas, 2026-12-07): per alleen-lezen account (en dus per Authentik-groep) tags kiezen."""
+"""Plugin Tegels per groep (2026-12-07): per alleen-lezen account (en dus per Authentik-groep) tags kiezen."""
 
 from app import viewer
 from app.models import Service

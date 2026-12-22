@@ -366,12 +366,12 @@ async def _run(world, now=T0, **kw):
 async def test_noodplan_inhoud(authed, monkeypatch, tmp_path):
     await _setup(authed, monkeypatch, tmp_path)
     world = World()
-    assert (await _run(world, trigger="knop", user="jonas"))["ok"]
+    assert (await _run(world, trigger="knop", user="alex"))["ok"]
     agen, db = await _db()
     value = await _plan(db)
     html, masked, kinds = await nood.render(db, value, "html")
     md = (await nood.render(db, value, "md"))[0]
-    assert value["trigger"] == "knop" and value["by"] == "jonas" and value["running"] is None
+    assert value["trigger"] == "knop" and value["by"] == "alex" and value["running"] is None
     assert "https://192.168.40.50:8006" in html and "pve50 · 192.168.40.50 (corosync 10.10.10.50) · x86_64" in md
     assert "Proxmox 8.4.1 · online" in md and "MAC a0:8c:fd:11:22:33 (Wake-on-LAN) · Intel i5 · 6 cpu · 32 GB" in md
     # pve51 is offline en had nog nooit een noodplan: het corosync-IP, en de architectuur uit de kopie van CT 102.
@@ -411,7 +411,7 @@ async def test_noodplan_inhoud(authed, monkeypatch, tmp_path):
     assert nood.counts(value["data"]) == {"nodes": 2, "guests": 3, "pbs": 1, "domains": 1, "zonder_backup": 1,
                                           "niet_in_backup": 3}
     ev = (await db.execute(select(Event).where(Event.title == "Noodplan bijgewerkt"))).scalar_one()
-    assert ev.body == "2 nodes, 3 VM's en CT's (op vraag van jonas)" and ev.kind == "gezondheid"
+    assert ev.body == "2 nodes, 3 VM's en CT's (op vraag van alex)" and ev.kind == "gezondheid"
     await agen.aclose()
 
 
@@ -669,13 +669,13 @@ async def test_api(authed, monkeypatch, tmp_path):
     # Pas kijken als de run bij Proxmox is: SQLite in de tests heeft maar één verbinding voor alle sessies.
     await asyncio.wait_for(reached.wait(), 10)
     st = (await authed.get("/api/noodplan")).json()
-    assert st["running"] and st["running_by"] == "jonas"
+    assert st["running"] and st["running_by"] == "alex"
     r = await authed.post("/api/noodplan/run")
     assert r.status_code == 409 and r.json()["detail"] == "Loopt al"
     gate.set()
     await router._task
     st = (await authed.get("/api/noodplan")).json()
-    assert st["at"] and not st["running"] and st["trigger"] == "knop" and st["by"] == "jonas"
+    assert st["at"] and not st["running"] and st["trigger"] == "knop" and st["by"] == "alex"
     assert st["counts"] == {"nodes": 2, "guests": 3, "pbs": 1, "domains": 1, "zonder_backup": 1, "niet_in_backup": 3}
     assert all(x["ok"] for x in st["sources"]) and "data" not in st and st["masked"] == 0
     assert st["next"] is None or st["next"] > st["at"]

@@ -1,4 +1,4 @@
-"""Plugin Dreigingsfeeds (Jonas, 2026-12-08): abuse.ch, Spamhaus DROP en Tor, tellers per feed en je WAN-IP op een lijst."""
+"""Plugin Dreigingsfeeds (2026-12-08): abuse.ch, Spamhaus DROP en Tor, tellers per feed en je WAN-IP op een lijst."""
 
 import json
 from datetime import datetime, timedelta, timezone

@@ -1,6 +1,6 @@
 """De terminal zegt waarom verbinden niet lukt, en waarmee hij aanmeldt.
 
-Jonas zag "Hostsleutel ophalen…" en dacht dat de terminal een login-sleutel zocht; een time-out toonde daarna
+Een gebruiker zag "Hostsleutel ophalen…" en dacht dat de terminal een login-sleutel zocht; een time-out toonde daarna
 alleen "Verbinden mislukt:" zonder reden.
 """
 
@@ -51,9 +51,9 @@ def test_methode_en_geweigerd():
     t = geweigerd(Login("root", None, "pw"))
     assert t.startswith("Aanmelden als root geweigerd (wachtwoord uit ⚙ standaard): klopt het wachtwoord")
     assert "PermitRootLogin" in t and "authorized_keys" not in t
-    t = geweigerd(Login("jonas", key, None, own=True))
+    t = geweigerd(Login("alex", key, None, own=True))
     assert "authorized_keys" in t and "wachtwoord" not in t.split(":", 1)[1]
-    assert "PermitRootLogin" not in geweigerd(Login("jonas", None, "pw"))
+    assert "PermitRootLogin" not in geweigerd(Login("alex", None, "pw"))
     assert "geen wachtwoord of sleutel ingesteld" in geweigerd(Login("root", None, None))
 
 

@@ -1,4 +1,4 @@
-"""Plugin Zoeken (Jonas, 2026-12-07): Whoogle in de homepage, met meerdere bronnen."""
+"""Plugin Zoeken (2026-12-07): Whoogle in de homepage, met meerdere bronnen."""
 
 import json
 
@@ -153,7 +153,7 @@ def test_parsers_lite_bing_mojeek():
 
 
 async def test_ddg_controle_dan_lite(authed, mock):
-    # Jonas 7/12: html.duckduckgo.com geeft 202 (botcontrole). Dan Lite.
+    # 7/12: html.duckduckgo.com geeft 202 (botcontrole). Dan Lite.
     MODE["ddg"] = "lite"
     d = (await authed.get("/api/zoeken", params={"q": "proxmox backup server"})).json()
     assert [x["url"] for x in d["results"]] == ["https://pbs.proxmox.com/docs/"]

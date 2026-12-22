@@ -249,7 +249,7 @@ TEMPLATES: dict[str, dict] = {
                               c("versie", "/api/version", [f("versie", "")], show="detail")]},
     # --- leeg --------------------------------------------------------------------------
     "rest": {"label": "Eigen API (leeg)", "category": "Overig", "match": [], "auth": {"type": "header", "name": "X-Api-Key"}},
-    # --- cloud (plugin Cloud-apps, Jonas 2026-12-07): alleen read-only sleutels -------------------------------------
+    # --- cloud (plugin Cloud-apps, 2026-12-07): alleen read-only sleutels -------------------------------------
     "cloudflarestats": {
         "label": "Cloudflare: CrowdSec-worker, verkeer, Workers, KV en DNS", "category": "Cloud",
         "match": ["cloudflarestats"],

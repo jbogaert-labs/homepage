@@ -3,12 +3,15 @@
   import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
   import { dateLocale, t, tHtml } from './i18n.js'
+  import { dash } from './dash.svelte.js'
 
   // Instellingen → Meldingen (ntfy), plugin ntfy, volgens het centrale meldingsysteem (8/12): alleen de eigen meldingen
   // van de homepage (beveiliging, API-sleutels, tokens), elk als probleem met een vaste ID en een "Opgelost". Diensten
   // die plat liggen meldt ClusterForge. Het dagoverzicht is optioneel. Zet ClusterForge NTFY_URL/NTFY_TOKEN/NTFY_TOPIC,
   // dan staan server, topic en token vast (cfg.bron === 'clusterforge').
   let { onclose } = $props()
+  // G3: zonder ClusterForge geen uitleg die naar ClusterForge verwijst.
+  let cf = $derived(!!dash.version?.clusterforge || cfg?.bron === 'clusterforge')
 
   const PRIOS = { 2: t('ntfy.p2'), 3: t('ntfy.p3'), 4: t('ntfy.p4') }
   const NIVEAUS = { err: t('ntfy.n_err'), warn: t('ntfy.n_warn'), info: t('ntfy.n_info') }
@@ -64,7 +67,7 @@
 </script>
 
 <Modal title="ntfy" {onclose} guard={unsaved}>
-  <p class="hint">{@html t('ntfy.uitleg')}</p>
+  <p class="hint">{@html t(cf ? 'ntfy.uitleg' : 'ntfy.uitleg_los')}</p>
 
   {#if cfg}
     <label class="chk"><input type="checkbox" bind:checked={cfg.aan} /> {t('ntfy.gebruiken')}</label>
@@ -73,11 +76,11 @@
       <p class="good small">{@html tHtml('ntfy.via_cf', { url: cfg.url, topic: cfg.topic })}</p>
     {:else}
       <label class="lbl" for="nt-url">server</label>
-      <input id="nt-url" type="url" placeholder="http://192.168.40.11" bind:value={cfg.url} />
+      <input id="nt-url" type="url" placeholder="http://192.0.2.11" bind:value={cfg.url} />
       <label class="lbl" for="nt-topic">topic</label>
       <input id="nt-topic" placeholder="homepage" bind:value={cfg.topic} autocomplete="off" />
       {#if cfg.oude_server}<p class="err small">{t('ntfy.oud')}</p>{/if}
-      <p class="hint small">{t('ntfy.standaard')}</p>
+      {#if cf}<p class="hint small">{t('ntfy.standaard')}</p>{/if}
       <label class="lbl" for="nt-token">token {cfg.token ? t('ntfy.ingevuld') : t('hostform.optioneel')}</label>
       <input id="nt-token" type="password" autocomplete="new-password" bind:value={token}
         placeholder={cfg.token ? t('alg.leeg_ongewijzigd') : t('ntfy.token_ph')} />
@@ -106,7 +109,7 @@
         </span>
       </div>
     </div>
-    <p class="hint small">{t('ntfy.prio_uitleg')}</p>
+    <p class="hint small">{t(cf ? 'ntfy.prio_uitleg' : 'ntfy.prio_uitleg_los')}</p>
     <label class="chk"><input type="checkbox" bind:checked={cfg.beveiliging} /> {t('ntfy.beveiliging')}</label>
     <label class="chk"><input type="checkbox" bind:checked={cfg.dagoverzicht} /> {t('ntfy.dagoverzicht')}</label>
     {#if cfg.dagoverzicht}

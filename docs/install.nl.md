@@ -125,6 +125,6 @@ buitenaf blijven terminal, updates, acties en downloads dicht zonder volledige l
 
 1. Open het adres, vul de setup-code in, kies een gebruikersnaam en wachtwoord en scan de QR-code met een
    authenticator-app.
-2. Voeg diensten toe: *Beheer → Importeren* (homepage.dev `services.yaml`, Dashy, Homer, Homarr, Glance, Uptime
+2. Voeg diensten toe: *Beheer → Dashboard bewerken → import* (homepage.dev `services.yaml`, Dashy, Homer, Homarr, Glance, Uptime
    Kuma), of de **+** in de bewerkmodus.
 3. Eventueel eerst rondkijken met de [demodata](faq.md#kan-ik-het-uitproberen-met-demodata).

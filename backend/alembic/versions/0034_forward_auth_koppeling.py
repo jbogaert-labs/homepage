@@ -1,5 +1,5 @@
 """forward-auth: een naam die al vanzelf (dezelfde naam) binnenkwam, wordt een expliciete koppeling (SSO-principe,
-Jonas 2026-12-01: nooit meer vanzelf op dezelfde naam koppelen).
+2026-12-01: nooit meer vanzelf op dezelfde naam koppelen).
 
 Alleen de laatste geslaagde login via forward-auth zonder groep, waarvan de naam gelijk is aan het account: die heeft
 de eigenaar al gezien (⚿ → forward-auth, "laatst aangemeld"). Zo valt niemand buiten na de update; voor elke andere

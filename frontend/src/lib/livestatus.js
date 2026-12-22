@@ -1,4 +1,4 @@
-// Plugin Live status (Jonas, 2026-12-07): groen of rood op elke tegel via Zabbix of ClusterForge, ook op tegels zonder
+// Plugin Live status (2026-12-07): groen of rood op elke tegel via Zabbix of ClusterForge, ook op tegels zonder
 // eigen check. Zabbix: de hosts achter de tegel (dash.zbx). ClusterForge: het veld "status" van de tegel (cluster, node
 // of app), zoals de API van ClusterForge het geeft.
 import { t } from './i18n.js'

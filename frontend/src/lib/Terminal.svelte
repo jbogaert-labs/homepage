@@ -82,7 +82,7 @@
     active = uid
   }
 
-  // Snel verbinden zoals in PuTTY/RDM: "root@192.168.40.50:2222", "pve50" of een naam uit de lijst.
+  // Snel verbinden zoals in PuTTY/RDM: "root@192.0.2.50:2222", "pve50" of een naam uit de lijst.
   async function quickConnect(e) {
     e.preventDefault()
     const q = quick.trim()

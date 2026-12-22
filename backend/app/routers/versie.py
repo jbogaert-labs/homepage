@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .. import standalone
 from ..config import get_settings
 from ..db import ensure_state, get_db
 from ..deps import current_user
@@ -50,8 +51,10 @@ async def version(user: User = Depends(current_user), db: AsyncSession = Depends
     seen = (st.value or {}).get(str(user.id)) if st else None
     created = user.created_at if user.created_at.tzinfo else user.created_at.replace(tzinfo=timezone.utc)
     # Een nieuw account hoeft de geschiedenis niet te zien.
+    from .overupdates import managed_by
+
     return {**installed(), "gezien": seen, "nieuw_account": datetime.now(timezone.utc) - created < timedelta(days=1),
-            **await herstart(db)}
+            "beheerd_door": managed_by(), "clusterforge": await standalone.clusterforge(db), **await herstart(db)}
 
 
 async def herstart(db: AsyncSession) -> dict:

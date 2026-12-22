@@ -59,7 +59,7 @@ async def test_overal_zonder_keuze_geen_login(authed, monkeypatch):
     async with _client(LAN) as c:
         s = (await c.get("/api/auth/state")).json()
         assert s["mfa_ok"] is True and s["zonder_login"] is True and s["sessie"] is False
-        assert s["user"]["username"] == "jonas"
+        assert s["user"]["username"] == "alex"
         assert (await c.get("/api/layout")).status_code == 200
     async with _client(WAN) as c:
         assert (await c.get("/api/auth/state")).json()["mfa_ok"] is True
@@ -80,7 +80,7 @@ async def test_eerst_setup_en_2fa(client):
     await agen.aclose()
     async with _client(LAN) as c:
         assert (await c.get("/api/auth/state")).json()["mfa_ok"] is False
-        r = await c.post("/api/auth/setup", json={"token": SETUP_TOKEN, "username": "jonas", "password": PASSWORD})
+        r = await c.post("/api/auth/setup", json={"token": SETUP_TOKEN, "username": "alex", "password": PASSWORD})
         assert r.status_code == 200, r.text
     async with _client(LAN) as other:
         # Wachtwoord gezet, 2FA nog niet: een ander krijgt dat account niet zonder login.
@@ -177,7 +177,7 @@ async def test_gevoelig_vraagt_ook_thuis_een_echte_login(authed):
         assert r.status_code == 403 and r.json()["detail"] == "reauth_required", r.text
         r = await c.post("/api/auth/reauth", json={"code": pyotp.TOTP(authed.totp_secret).now()})
         assert r.status_code == 401 and r.json()["detail"] == "login_required", r.text
-        r = await c.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+        r = await c.post("/api/auth/login", json={"username": "alex", "password": PASSWORD,
                                                    "code": pyotp.TOTP(authed.totp_secret).now()})
         assert r.status_code == 200, r.text
         r = await c.put("/api/outside/settings", json={"home_ip": False, "networks": []})
@@ -250,14 +250,14 @@ async def test_aanmelden_van_buitenaf_alleen_strenger(authed):
 
 
 async def test_strenger_van_buitenaf_overschrijft_thuis_niet(authed, monkeypatch):
-    """Zet Jonas thuis net 'altijd met 2FA' terwijl een bezoeker van buitenaf 'thuis zonder' kiest, dan wint die lossere
+    """Zet de beheerder thuis net 'altijd met 2FA' terwijl een bezoeker van buitenaf 'thuis zonder' kiest, dan wint die lossere
     stand niet: de controle kijkt naar de stand die overschreven wordt."""
     from app.routers import outside as outside_router
 
     await _mode(authed, "overal")
     orig = outside_router.ensure_state
 
-    async def thuis_eerst(db, key, value=None):  # Jonas' verzoek komt net ertussen
+    async def thuis_eerst(db, key, value=None):  # het verzoek van de beheerder komt net ertussen
         st = await orig(db, zonderlogin.KEY, {})
         st.value = {"mode": "uit"}
         await db.commit()
@@ -315,7 +315,7 @@ async def test_echte_login_naast_zonder_login(authed):
     zoals met aanmelden aan (webcheck 20/12; vroeger nooit zonder login)."""
     await _mode(authed, "overal")
     async with _client(LAN) as c:
-        r = await c.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+        r = await c.post("/api/auth/login", json={"username": "alex", "password": PASSWORD,
                                                    "code": pyotp.TOTP(authed.totp_secret).now()})
         assert r.status_code == 200, r.text
         s = (await c.get("/api/auth/state")).json()

@@ -54,15 +54,14 @@ Wat altijd komt, ongeacht het niveau:
 
 ## ntfy
 
-Plugin **Meldingen (ntfy)** (aan/uit onder Instellingen → Huisstijl). Sinds 8/12/2026 draait ntfy centraal via
-ClusterForge (cluster Mailrelay, VIP `192.168.40.11`, topic `homepage`); de oude server `192.168.40.172:8093`
-(topic `alerts`) wordt uitgefaseerd en het venster waarschuwt als die nog ingesteld staat.
+Plugin **Meldingen (ntfy)** (aan/uit onder Instellingen → Huisstijl). Je eigen ntfy-server of ntfy.sh vul je in
+het venster in; met ClusterForge zet die server, topic en token zelf.
 
-**Via ClusterForge (normaal).** ClusterForge zet in de omgeving van `cf-homepage-api` en `cf-homepage-worker`:
+**Via ClusterForge.** ClusterForge zet in de omgeving van `cf-homepage-api` en `cf-homepage-worker`:
 
 | Variabele | Standaard | |
 |---|---|---|
-| `NTFY_URL` | `http://192.168.40.11` | het interne VIP-adres, zodat melden werkt als NPM of Cloudflare plat ligt |
+| `NTFY_URL` | leeg | het adres van je ntfy-server; liefst een intern adres, zodat melden werkt als de proxy plat ligt |
 | `NTFY_TOKEN` | leeg | het token van gebruiker `app-homepage` (alleen schrijven op `homepage` en `homepage-*`); leeg = melden uit |
 | `NTFY_TOPIC` | `homepage` | |
 
@@ -71,7 +70,7 @@ wijzigen, en het token komt nooit in de database, de browser of de logs. Uitzett
 
 ### Centraal meldingsysteem (8/12/2026)
 
-Eén meldingsysteem voor heel het homelab, met ntfy als transport en één topic per applicatie. Afspraken:
+Eén meldingsysteem voor al je apps, met ntfy als transport en één topic per applicatie. Afspraken:
 
 1. **Niets dubbel.** ClusterForge meldt alle infra: een dienst up/down, schijf, back-ups, certificaten van diensten,
    updates, DB-replica's, en stuurt dat naar het kanaal van de betreffende app. LabBeacon stuurt daarom **geen**

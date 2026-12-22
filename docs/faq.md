@@ -31,8 +31,8 @@ and *Infrastructure → Health*.
 
 ## I lost my authenticator app or password
 
-As root on the server: `homepage-beheer 2fa-reset` or `homepage-beheer wachtwoord` (`homepage-beheer gebruikers`
-lists the accounts). With Docker: `docker compose exec api python -m app.beheer 2fa-reset`. The login page also has *Forgot password or can't log
+As root on the server: `homepage-beheer 2fa-reset` or `homepage-beheer password` (`homepage-beheer users` lists the
+accounts; the Dutch names `wachtwoord` and `gebruikers` work too). With Docker: `docker compose exec api python -m app.beheer 2fa-reset`. The login page also has *Forgot password or can't log
 in?*, which gives a code for an administrator.
 
 ## Can I use single sign-on?
@@ -42,7 +42,8 @@ in when Authentik is down.
 
 ## Which languages are there?
 
-English and Dutch. A new language is one file in `frontend/src/lib/i18n/`; pull requests are welcome.
+English and Dutch. A new language is two files: the interface texts in `frontend/src/lib/i18n/` and the server texts in
+`backend/app/vertalingen/`; pull requests are welcome.
 
 ## How do I report a security problem?
 

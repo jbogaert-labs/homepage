@@ -1,4 +1,4 @@
-"""Meertaligheid (Jonas, 2026-12-13): welke taal het dashboard toont.
+"""Meertaligheid (2026-12-13): welke taal het dashboard toont.
 
 - De talen zijn de vertaalbestanden in frontend/src/lib/i18n/<code>.json (een taal toevoegen = een bestand toevoegen).
 - Per gebruiker een eigen keuze (of de standaard volgen), per installatie een standaardtaal: in Weergave, anders

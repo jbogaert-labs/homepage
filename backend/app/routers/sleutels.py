@@ -1,4 +1,4 @@
-"""Plugin API-sleutels en verbruik (Jonas, 2026-12-08): per dienst die de homepage gebruikt de sleutel (alleen de
+"""Plugin API-sleutels en verbruik (2026-12-08): per dienst die de homepage gebruikt de sleutel (alleen de
 laatste 4 tekens), of hij geldig is, het verbruik vandaag en deze maand tegenover het quotum, en waar de dienst dat
 vertelt de vervaldatum.
 
@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import cloudverbruik, outside, plugins, secapi, viewer
+from .. import cloudverbruik, outside, plugins, secapi, standalone, viewer
 from ..config import tzinfo
 from ..db import ensure_state, get_db
 from ..deps import audit, current_user, notify
@@ -250,6 +250,7 @@ async def overview(db: AsyncSession) -> dict:
     o["extra"] = await cloudverbruik.read_all(db, cfg)
     o["per_app"] = per_app(o, o["extra"], inst)
     o["instellingen"] = inst
+    o["clusterforge"] = await standalone.clusterforge(db)
     return o
 
 

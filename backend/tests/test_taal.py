@@ -1,4 +1,4 @@
-"""Meertaligheid (Jonas, 2026-12-13): talen uit de vertaalbestanden, een taal per gebruiker en een standaardtaal per
+"""Meertaligheid (2026-12-13): talen uit de vertaalbestanden, een taal per gebruiker en een standaardtaal per
 installatie (Engels tenzij ingesteld)."""
 
 from app.config import get_settings

@@ -1,4 +1,4 @@
-"""Plugins (Jonas, 2026-12-07): onderdelen die je aan- en uitzet onder Instellingen → Huisstijl, zonder dat de rest van
+"""Plugins (2026-12-07): onderdelen die je aan- en uitzet onder Instellingen → Huisstijl, zonder dat de rest van
 het dashboard ervan afhangt. Een plugin heeft een eigen router en een eigen venster; staat hij uit, dan geven zijn
 routes 404 en verdwijnt wat hij toont (het dashboard valt terug op de gewone kleuren en het gewone loginscherm).
 
@@ -98,7 +98,7 @@ class AanIn(BaseModel):
     aan: bool
 
 
-# Nog niet stabiel (Jonas 14/12: label "Experimental" in de app): de parsers zijn alleen tegen nagebootste antwoorden
+# Nog niet stabiel (14/12: label "Experimental" in de app): de parsers zijn alleen tegen nagebootste antwoorden
 # getest, niet tegen de echte API's. Haal een plugin hier weg zodra hij een tijd echt gedraaid heeft.
 EXPERIMENTAL = frozenset({"cloudapps", "zoeken", "wan", "ipreputatie", "cveradar", "dreiging", "certdomein", "bans",
                           "sleutels"})

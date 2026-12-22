@@ -1,4 +1,4 @@
-"""Ronde 17 (Jonas, zoals Uptime Kuma): checks die een protocol spreken, omgekeerd, en meldingen per check."""
+"""Ronde 17 (zoals Uptime Kuma): checks die een protocol spreken, omgekeerd, en meldingen per check."""
 
 import asyncio
 import json

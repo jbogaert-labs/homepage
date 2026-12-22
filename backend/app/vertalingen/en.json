@@ -2895,7 +2895,7 @@
  "Magic packet naar {0} via {1}.": "Magic packet to {0} via {1}.",
  "Wekker verstuurd naar {0} ({1})": "Wake-up sent to {0} ({1})",
  "Geef de tegel een naam": "Give the tile a name",
- "Alleen een IP-adres op je eigen netwerk (bv. 192.168.40.27)": "Only an IP address on your own network (e.g. 192.168.40.27)",
+ "Alleen een IP-adres op je eigen netwerk (bv. 192.168.1.27)": "Only an IP address on your own network (e.g. 192.168.1.27)",
  "Run niet gevonden": "Run not found",
  "Kan niet: {0}": "Not possible: {0}",
  "Kies een tegel of geef een naam": "Choose a tile or give a name",

@@ -47,8 +47,10 @@
     return {}
   }
 
-  // Een venster van een plugin die uit staat, staat niet in het menu.
-  const items = (menu) => WINDOWS.filter((w) => w.menu === menu && (!w.plugin || plug[w.plugin]))
+  // Een venster van een plugin die uit staat, staat niet in het menu; een venster dat een tegeltype nodig heeft
+  // (Proxmox, PBS) pas als er zo'n tegel is.
+  const has = (types) => dash.services.some((s) => types.includes(s.type))
+  const items = (menu) => WINDOWS.filter((w) => w.menu === menu && (!w.plugin || plug[w.plugin]) && (!w.needs || has(w.needs)))
 
   function toggle(e, which) {
     if (open === which) return (open = null)

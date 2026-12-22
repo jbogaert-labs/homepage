@@ -16,7 +16,7 @@ def _iso(days):
 USERS = [
     {"username": "akadmin", "name": "authentik Default Admin", "is_superuser": True, "is_active": True,
      "type": "internal", "last_login": _iso(200)},
-    {"username": "jonas", "name": "Jonas", "is_superuser": True, "is_active": True, "type": "internal",
+    {"username": "alex", "name": "Alex", "is_superuser": True, "is_active": True, "type": "internal",
      "last_login": _iso(1)},
     {"username": "gast", "name": "gast", "is_superuser": False, "is_active": True, "type": "external",
      "last_login": None},
@@ -50,7 +50,7 @@ async def test_mini_dashboard():
     info = {f["label"]: f["value"] for f in d["sections"][0]["items"]}
     assert info["beheerders"] == 2
     by = {s["title"]: s for s in d["sections"]}
-    assert [r[0]["v"] for r in by["beheerders"]["rows"]] == ["akadmin (authentik Default Admin)", "jonas (Jonas)"]
+    assert [r[0]["v"] for r in by["beheerders"]["rows"]] == ["akadmin (authentik Default Admin)", "alex (Alex)"]
     idle = by["actief, maar 90 dagen niet ingelogd"]["rows"]
     assert [r[0]["v"] for r in idle] == ["gast", "akadmin (authentik Default Admin)"]
     assert idle[0][1] == {"v": "nooit", "level": "warn"}

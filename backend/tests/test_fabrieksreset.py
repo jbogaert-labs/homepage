@@ -57,7 +57,7 @@ async def test_reset_wist_alles_en_terug_naar_setup(authed):
     # Wat een verse installatie meekrijgt: de standaard logregel en het spoor van de reset zelf.
     assert [r.name for r in (await db.execute(select(LogRule))).scalars()] == ["Kritieke meldingen"]
     audit = (await db.execute(select(AuditLog))).scalars().all()
-    assert [(a.action, a.detail.get("door"), a.user_id) for a in audit] == [("fabrieksreset", "jonas", None)]
+    assert [(a.action, a.detail.get("door"), a.user_id) for a in audit] == [("fabrieksreset", "alex", None)]
     assert await db.get(AppState, fabrieksreset.LEGACY_KEY) is not None
     await agen.aclose()
 
@@ -65,7 +65,7 @@ async def test_reset_wist_alles_en_terug_naar_setup(authed):
     authed.cookies.clear()
     st = (await authed.get("/api/auth/state")).json()
     assert st["setup_required"] is True and st["user"] is None
-    r = await authed.post("/api/auth/setup", json={"token": SETUP_TOKEN, "username": "jonas", "password": "een-lang-wachtwoord"})
+    r = await authed.post("/api/auth/setup", json={"token": SETUP_TOKEN, "username": "alex", "password": "een-lang-wachtwoord"})
     assert r.status_code == 403  # the installation's code no longer works
     await do_setup(authed, code)
     assert (await authed.get("/api/auth/state")).json()["mfa_ok"] is True
@@ -254,7 +254,7 @@ async def test_cli_2fa_reset_en_wachtwoord(authed, monkeypatch, capsys):
     from app import beheer
     monkeypatch.setattr(beheer, "get_maker", lambda: _Maker())
     assert await beheer.gebruikers() == 0
-    assert "jonas\t2FA aan" in capsys.readouterr().out
+    assert "alex\t2FA aan" in capsys.readouterr().out
 
     assert await beheer.tfa_reset(None) == 0
     agen, db = await _db()
@@ -267,7 +267,7 @@ async def test_cli_2fa_reset_en_wachtwoord(authed, monkeypatch, capsys):
     st = (await authed.get("/api/auth/state")).json()
     assert st["setup_required"] is False and st["mfa_ok"] is False
     from .conftest import PASSWORD
-    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD})
+    r = await authed.post("/api/auth/login", json={"username": "alex", "password": PASSWORD})
     assert r.status_code == 200, r.text
     assert (await authed.get("/api/auth/state")).json()["user"]["totp_enabled"] is False
     secret = (await authed.get("/api/auth/totp/enroll")).json()["secret"]
@@ -279,15 +279,15 @@ async def test_cli_2fa_reset_en_wachtwoord(authed, monkeypatch, capsys):
     assert (await authed.get("/api/layout", headers={"Authorization": f"Bearer {tok}"}, cookies={})).status_code == 200
     pw = iter(["nieuw-wachtwoord-123", "nieuw-wachtwoord-123"])
     monkeypatch.setattr(beheer.getpass, "getpass", lambda *_: next(pw))
-    assert await beheer.wachtwoord("jonas") == 0
+    assert await beheer.wachtwoord("alex") == 0
     from app.models import ApiToken
     agen, db = await _db()
     assert (await db.execute(select(func.count()).select_from(ApiToken))).scalar_one() == 0
     await agen.aclose()
     authed.cookies.clear()
-    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD})
+    r = await authed.post("/api/auth/login", json={"username": "alex", "password": PASSWORD})
     assert r.status_code == 401
-    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": "nieuw-wachtwoord-123"})
+    r = await authed.post("/api/auth/login", json={"username": "alex", "password": "nieuw-wachtwoord-123"})
     assert r.status_code == 200 and r.json().get("code_required")
     with pytest.raises(SystemExit):
         await beheer.tfa_reset("bestaat-niet")
@@ -322,7 +322,7 @@ async def test_cli_herstel_tijdelijk_wachtwoord(authed, monkeypatch, capsys):
     from app import beheer
     from .conftest import PASSWORD
     monkeypatch.setattr(beheer, "get_maker", lambda: _Maker())
-    assert await beheer.herstel("JONAS") == 0
+    assert await beheer.herstel("ALEX") == 0
     out = capsys.readouterr().out
     pw = re.search(r"Tijdelijk wachtwoord: (\S+)", out).group(1)
     assert len(pw) == 19
@@ -338,9 +338,9 @@ async def test_cli_herstel_tijdelijk_wachtwoord(authed, monkeypatch, capsys):
     authed.cookies.clear()
     st = (await authed.get("/api/auth/state")).json()
     assert st["mfa_ok"] is False and st["herstel_commando"].endswith(("homepage-beheer", "beheer.sh"))
-    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD})
+    r = await authed.post("/api/auth/login", json={"username": "alex", "password": PASSWORD})
     assert r.status_code == 401
-    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": pw})
+    r = await authed.post("/api/auth/login", json={"username": "alex", "password": pw})
     assert r.status_code == 200 and r.json()["nieuw_wachtwoord"] is True and r.json()["mfa_ok"] is False
     assert (await authed.get("/api/auth/state")).json()["user"]["nieuw_wachtwoord"] is True
     # Eerst een eigen wachtwoord: 2FA instellen of het dashboard openen kan nog niet.
@@ -374,7 +374,7 @@ async def test_cli_herstel_verlopen(authed, monkeypatch, capsys):
     await db.commit()
     await agen.aclose()
     authed.cookies.clear()
-    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": pw})
+    r = await authed.post("/api/auth/login", json={"username": "alex", "password": pw})
     assert r.status_code == 401 and "verlopen" in r.json()["detail"]
     assert (await authed.get("/api/auth/state")).json()["mfa_ok"] is False
 
@@ -388,7 +388,7 @@ async def test_herstel_met_code_van_de_inlogpagina(authed, monkeypatch, capsys):
     from app.models import HerstelVerzoek
     monkeypatch.setattr(beheer, "get_maker", lambda: _Maker())
     authed.cookies.clear()
-    r1 = await authed.post("/api/auth/herstel", json={"login": "Jonas"})
+    r1 = await authed.post("/api/auth/herstel", json={"login": "Alex"})
     r2 = await authed.post("/api/auth/herstel", json={"login": "bestaat-niet@voorbeeld.be"})
     assert r1.status_code == r2.status_code == 200
     assert set(r1.json()) == set(r2.json()) == {"code", "geldig_tot", "commando"}
@@ -397,7 +397,7 @@ async def test_herstel_met_code_van_de_inlogpagina(authed, monkeypatch, capsys):
     assert r1.json()["commando"].endswith(f"herstel {code}")
     agen, db = await _db()
     rows = (await db.execute(select(HerstelVerzoek).order_by(HerstelVerzoek.id))).scalars().all()
-    assert [v.login for v in rows] == ["Jonas", "bestaat-niet@voorbeeld.be"]
+    assert [v.login for v in rows] == ["Alex", "bestaat-niet@voorbeeld.be"]
     assert all(code not in v.code_hash and len(v.code_hash) == 64 for v in rows)  # alleen de hash
     assert (await db.execute(select(func.count()).select_from(AuditLog)
                              .where(AuditLog.action == "herstel_aangevraagd"))).scalar_one() == 2
@@ -413,7 +413,7 @@ async def test_herstel_met_code_van_de_inlogpagina(authed, monkeypatch, capsys):
     pw = re.search(r"Tijdelijk wachtwoord: (\S+)", capsys.readouterr().out).group(1)
     with pytest.raises(SystemExit, match="al gebruikt"):
         await beheer.herstel(code)
-    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": pw})
+    r = await authed.post("/api/auth/login", json={"username": "alex", "password": pw})
     assert r.status_code == 200 and r.json()["nieuw_wachtwoord"] is True
 
     # Hoogstens login_max_failures aanvragen per IP per venster.
@@ -427,7 +427,7 @@ async def test_herstel_code_verlopen(authed, monkeypatch):
     from app import beheer
     from app.models import HerstelVerzoek
     monkeypatch.setattr(beheer, "get_maker", lambda: _Maker())
-    code = (await authed.post("/api/auth/herstel", json={"login": "jonas"})).json()["code"]
+    code = (await authed.post("/api/auth/herstel", json={"login": "alex"})).json()["code"]
     agen, db = await _db()
     await db.execute(update(HerstelVerzoek).values(expires_at=datetime.now(timezone.utc) - timedelta(minutes=1)))
     await db.commit()

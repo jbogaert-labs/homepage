@@ -16,11 +16,11 @@ def ev(ip, name=None, hours=1):
 
 
 def test_per_ip():
-    events = [ev("203.0.113.7", f"u{i}") for i in range(6)] + [ev("198.51.100.1", "jonas"), ev("198.51.100.1", "jonas"),
+    events = [ev("203.0.113.7", f"u{i}") for i in range(6)] + [ev("198.51.100.1", "alex"), ev("198.51.100.1", "alex"),
                                                               ev(None)]
     rows = [[c["v"] for c in r] for r in by_ip(events)]
     assert rows[0] == ["203.0.113.7", 6, "u0, u1, u2, u3, u4 …"]
-    assert rows[1] == ["198.51.100.1", 2, "jonas"]
+    assert rows[1] == ["198.51.100.1", 2, "alex"]
     assert rows[2] == ["—", 1, "—"]
     assert by_ip(events)[0][1]["level"] == "warn" and by_ip(events)[1][1]["level"] is None
     assert len(by_ip([ev(f"10.0.0.{i}") for i in range(9)])) == 5

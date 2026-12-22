@@ -1,6 +1,6 @@
 """Instellingen-checklist (aandacht → instellingen): per functie of ze werkt, half ingesteld is of nog niet.
 
-Veel functies werken pas als Jonas iets invult: een token, een webhook, een MAC-adres. Per rij: state ok, half of
+Veel functies werken pas als de beheerder iets invult: een token, een webhook, een MAC-adres. Per rij: state ok, half of
 none, wat er ontbreekt (todo) en welk venster het oplost (fix). optional: "nog niet" is dan geen probleem.
 """
 
@@ -712,7 +712,7 @@ async def nieuweservice_row(db: AsyncSession) -> dict:
     last = next(iter(ns.runs_of(await _state(db, ns.STATE_KEY))), None)
     if last and ns.effective(last)["status"] in ("gestopt", "onderbroken") and not last.get("undone_by"):
         todo.append("De laatste run stopte halverwege: Beheer → Nieuwe service → geschiedenis")
-    # Zoals "alleen proef" bij de nachtelijke updates: half tot Jonas het zelf aanzet.
+    # Zoals "alleen proef" bij de nachtelijke updates: half tot de beheerder het zelf aanzet.
     proef_only = [] if (await ns.real(db))["on"] else [
         "Echt uitvoeren staat uit: alleen de proef werkt. Klopt een proef op je echte systemen, zet dan 'echt "
         "uitvoeren' aan in Beheer → Nieuwe service (vraagt je 2FA-code)."]

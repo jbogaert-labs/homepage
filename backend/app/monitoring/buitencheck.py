@@ -526,7 +526,7 @@ def _with_hints(body: str, ctx: Inside) -> str:
 
 
 def quiet_reason(sid: int, entry: dict, s: dict, ctx: Inside) -> str | None:
-    """Waarom deze tegel nu niets meldt (en wie het Jonas al zei), of None."""
+    """Waarom deze tegel nu niets meldt (en wie het de beheerder al zei), of None."""
     if ctx.dashboard:
         return "dashboard"
     if s.get("mass"):
@@ -811,7 +811,7 @@ async def watch_stall(db: AsyncSession, now: datetime | None = None) -> None:
 
 async def suggestions(db: AsyncSession) -> dict:
     """Welke tegels voor de lijst in aanmerking komen, zonder iets op te vragen: alleen de tabel van NPM. Aangevinkt
-    als NPM de naam kent zonder toegangslijst (of als er geen tabel is); de rest kiest Jonas zelf."""
+    als NPM de naam kent zonder toegangslijst (of als er geen tabel is); de rest kiest de beheerder zelf."""
     cfg = await config(db)
     listed = set(cfg["services"])
     table = await routes.load(db)

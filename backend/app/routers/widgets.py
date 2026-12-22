@@ -1,11 +1,11 @@
-"""Plugin Widgets (Jonas, 2026-12-07): een rij bovenaan het dashboard met wat je in één oogopslag wil zien.
+"""Plugin Widgets (2026-12-07): een rij bovenaan het dashboard met wat je in één oogopslag wil zien.
 
 - clusterforge: lopende taken (als ClusterForge ze geeft op /tasks) en open incidenten uit de laatste sync;
 - zabbix: de open problemen uit de laatste ronde van de worker;
 - backups: VM's en CT's zonder recente back-up (back-updekking);
 - nas: de opslag uit Proxmox waarvan de naam het filter bevat (standaard "nas"), met vrije ruimte;
 - weer: het weer van nu (zoals bovenaan, Instellingen → Weergave);
-- agenda: de volgende afspraken uit een ICS-adres (standaard dat van Jonas).
+- agenda: de volgende afspraken uit een ICS-adres.
 
 Bijna alles komt uit wat de worker al bewaart (snel, geen extra verkeer). Alleen het weer, de agenda en de taken van
 ClusterForge worden opgehaald, met een cache. Een widget die faalt, geeft zijn fout; de andere werken door.

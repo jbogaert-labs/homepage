@@ -45,7 +45,7 @@ def _client(ip: str, device: str | None = None) -> AsyncClient:
     return c
 
 
-async def _login(c: AsyncClient, password: str = PASSWORD, code: str | None = None, username: str = "jonas"):
+async def _login(c: AsyncClient, password: str = PASSWORD, code: str | None = None, username: str = "alex"):
     body = {"username": username, "password": password}
     if code:
         body["code"] = code
@@ -207,11 +207,11 @@ async def test_failed_logins_from_one_ip_do_not_lock_out_owner(authed):
     attacker = AsyncClient(transport=ASGITransport(app=app, client=("203.0.113.9", 1234)), base_url="http://test",
                            headers=H)
     for _ in range(6):
-        await attacker.post("/api/auth/login", json={"username": "jonas", "password": "fout-wachtwoord"})
-    assert (await attacker.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD})).status_code == 429
+        await attacker.post("/api/auth/login", json={"username": "alex", "password": "fout-wachtwoord"})
+    assert (await attacker.post("/api/auth/login", json={"username": "alex", "password": PASSWORD})).status_code == 429
     owner = AsyncClient(transport=ASGITransport(app=app, client=("192.168.40.10", 1234)), base_url="http://test",
                         headers=H)
-    r = await owner.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+    r = await owner.post("/api/auth/login", json={"username": "alex", "password": PASSWORD,
                                                   "code": pyotp.TOTP(secret).now()})
     assert r.status_code == 200, r.text
     await attacker.aclose()
@@ -223,7 +223,7 @@ async def test_parallel_wrong_logins_count_before_check(authed):
     attacker = _client("203.0.113.9")
     rs = await asyncio.gather(*(_login(attacker, "fout-wachtwoord") for _ in range(20)))
     assert sorted(r.status_code for r in rs) == [401] * 5 + [429] * 15
-    assert len(limiter._fails["ip:203.0.113.9"]) == 5 and len(limiter._fails["user:jonas"]) == 5
+    assert len(limiter._fails["ip:203.0.113.9"]) == 5 and len(limiter._fails["user:alex"]) == 5
     await attacker.aclose()
 
 
@@ -310,7 +310,7 @@ async def test_password_checks_capped(authed, monkeypatch):
     rs = await asyncio.gather(*(_login(c, "fout-wachtwoord") for c in clients))
     assert sorted(r.status_code for r in rs) == [401] * 8 + [429] * 4
     assert {r.json()["detail"] for r in rs if r.status_code == 429} == {"Even te druk, probeer zo opnieuw"}
-    assert len([k for k in limiter._fails if k.startswith("ip:")]) == 8 and len(limiter._fails["user:jonas"]) == 8
+    assert len([k for k in limiter._fails if k.startswith("ip:")]) == 8 and len(limiter._fails["user:alex"]) == 8
     assert security._pending == 0
     for c in clients:
         await c.aclose()
@@ -391,7 +391,7 @@ async def test_device_cookie_tampered_or_other_name_ignored(authed):
     device = owner.cookies.get(DEVICE_COOKIE)
     i = len(device) // 2
     tampered = device[:i] + ("A" if device[i] != "A" else "B") + device[i + 1:]
-    limiter.fail(*["user:jonas"] * 30, *["user:admin"] * 30)
+    limiter.fail(*["user:alex"] * 30, *["user:admin"] * 30)
     async with _client("198.51.100.7", tampered) as c:
         assert (await _login(c, code=pyotp.TOTP(secret).now())).status_code == 429
     async with _client("198.51.100.8", device) as c:
@@ -415,7 +415,7 @@ async def test_known_device_has_own_limit(authed):
         r = await _login(c, code=pyotp.TOTP(secret).now())
         assert r.status_code == 429 and r.json()["detail"] == "Te veel pogingen, probeer later opnieuw"
     # Die pogingen telden niet per gebruikersnaam: een ander toestel kan gewoon inloggen.
-    assert "user:jonas" not in limiter._fails
+    assert "user:alex" not in limiter._fails
     async with _client("198.51.100.7") as c:
         assert (await _login(c, code=pyotp.TOTP(secret).now())).status_code == 200
     await owner.aclose()
@@ -431,7 +431,7 @@ async def test_state_sets_device_cookie_for_logged_in_session(authed):
     assert DEVICE_COOKIE not in (await authed.get("/api/auth/state")).headers.get("set-cookie", "")
     async with _client("198.51.100.7") as c:
         assert DEVICE_COOKIE not in (await c.get("/api/auth/state")).headers.get("set-cookie", "")
-    limiter.fail(*["user:jonas"] * 30)
+    limiter.fail(*["user:alex"] * 30)
     await authed.post("/api/auth/logout")
     assert (await _login(authed, code=pyotp.TOTP(authed.totp_secret).now())).status_code == 200
 
@@ -503,10 +503,10 @@ async def test_new_ip_alert_mentions_known_device(authed):
 def test_limiter_memory_bounded(monkeypatch):
     monkeypatch.setattr(LoginLimiter, "MAX_KEYS", 100)
     lim = LoginLimiter()
-    lim.fail(*["user:jonas"] * 5)
+    lim.fail(*["user:alex"] * 5)
     for i in range(1000):
         lim.fail(f"ip:10.0.{i // 256}.{i % 256}")
-    assert len(lim._fails) <= 101 and len(lim._fails["user:jonas"]) == 5
+    assert len(lim._fails) <= 101 and len(lim._fails["user:alex"]) == 5
     # Wat buiten het venster valt, gaat als eerste weg.
     lim = LoginLimiter()
     for i in range(100):
@@ -551,9 +551,9 @@ async def test_totp_code_cannot_be_reused(authed):
     assert (await authed.post("/api/auth/reauth", json={"code": code})).status_code == 200
     assert (await authed.post("/api/auth/reauth", json={"code": code})).status_code == 401
     await authed.post("/api/auth/logout")
-    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD, "code": code})
+    r = await authed.post("/api/auth/login", json={"username": "alex", "password": PASSWORD, "code": code})
     assert r.status_code == 401
-    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+    r = await authed.post("/api/auth/login", json={"username": "alex", "password": PASSWORD,
                                                    "code": pyotp.TOTP(authed.totp_secret).now()})
     assert r.status_code == 200
 
@@ -606,7 +606,7 @@ async def test_mislukte_logins_gedeeld_over_nodes(authed):
     now = datetime.now(timezone.utc)
     agen, db = await _db()
     for i in range(5):
-        db.add(AuditLog(action="login_failed", ip=ip, detail={"username": "jonas"}, ts=now - timedelta(seconds=10 + i),
+        db.add(AuditLog(action="login_failed", ip=ip, detail={"username": "alex"}, ts=now - timedelta(seconds=10 + i),
                         node="node-twee"))
     # Outside the window: does not count.
     db.add(AuditLog(action="login_failed", ip="203.0.113.78", ts=now - timedelta(hours=5), detail={}))

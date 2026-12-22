@@ -90,7 +90,7 @@ async def _seed(authed) -> dict:
     db.add(AppState(key=sc.HEARTBEAT_KEY, value={"at": stil.isoformat(), "started": stil.isoformat()}))
     db.add(AppState(key=hw.STATE_KEY, value={"hosts": [{"name": "pve50", "cpu_temp": 91, "pools": [],
                                                         "disks": [{"name": "sda", "level": "warn"}]}]}))
-    db.add(AppState(key=ACK_KEY, value={"items": {"weg:al-lang": {"sig": "x", "at": now.isoformat(), "by": "jonas"}}}))
+    db.add(AppState(key=ACK_KEY, value={"items": {"weg:al-lang": {"sig": "x", "at": now.isoformat(), "by": "alex"}}}))
     db.add(Notification(title="Eerste", level="info", source="system"))
     db.add(Notification(title="Gelezen", level="warn", source="system", read_at=now))
     await db.commit()

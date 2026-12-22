@@ -347,15 +347,15 @@ async def test_vervalste_header_deelt_de_limieten(authed):
         clients.append(c)
         return c
 
-    bad = {"username": "jonas", "password": "fout-wachtwoord"}
+    bad = {"username": "alex", "password": "fout-wachtwoord"}
     for i in range(5):
         assert (await client(f"203.0.113.{i}", FORGED).post("/api/auth/login", json=bad)).status_code == 401
     assert (await client("203.0.113.99", FORGED).post("/api/auth/login", json=bad)).status_code == 429
     # Zonder vervalste header telt elk IP apart; de eigenaar komt gewoon binnen.
     owner = client("192.168.40.10")
-    r = await owner.post("/api/auth/login", json={"username": "jonas", "password": "fout-wachtwoord"})
+    r = await owner.post("/api/auth/login", json={"username": "alex", "password": "fout-wachtwoord"})
     assert r.status_code == 401
-    r = await owner.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+    r = await owner.post("/api/auth/login", json={"username": "alex", "password": PASSWORD,
                                                   "code": pyotp.TOTP(authed.totp_secret).now()})
     assert r.status_code == 200, r.text
 
@@ -503,11 +503,11 @@ def test_regels_herschrijven():
             f"ssh-ed25519 {BLOB} homepage-homepage\n"
             f'command="echo hi there",no-pty ssh-ed25519 {BLOB} met opties\n'
             f'from="10.0.0.1",no-pty ssh-ed25519 {BLOB}\n'
-            "ssh-ed25519 AAAAandere jonas@pc\n")
+            "ssh-ed25519 AAAAandere alex@pc\n")
     new, n = ssh_pin.rewrite(text, BLOB, "192.168.50.156")
     assert n == 3
     lines = new.splitlines()
-    assert lines[0].startswith("# commentaar") and lines[4] == "ssh-ed25519 AAAAandere jonas@pc"
+    assert lines[0].startswith("# commentaar") and lines[4] == "ssh-ed25519 AAAAandere alex@pc"
     assert lines[1] == f'from="192.168.50.156" ssh-ed25519 {BLOB} homepage-homepage'
     assert lines[2] == f'from="192.168.50.156",command="echo hi there",no-pty ssh-ed25519 {BLOB} met opties'
     assert lines[3] == f'from="192.168.50.156",no-pty ssh-ed25519 {BLOB}'
@@ -521,7 +521,7 @@ def test_regels_herschrijven():
 @pytest.mark.parametrize("sep", ["\r", "\x0b", "\x0c", "\x1c", "\x85", "\u2028", "\u2029"])
 def test_alleen_een_newline_is_een_nieuwe_regel(sep):
     """What sshd reads as one line stays one line: a comment cannot turn into a key of its own."""
-    other = f"ssh-ed25519 AAAAandere jonas@pc{sep}ssh-ed25519 AAAAderde x"
+    other = f"ssh-ed25519 AAAAandere alex@pc{sep}ssh-ed25519 AAAAderde x"
     new, n = ssh_pin.rewrite(f"{other}\nssh-ed25519 {BLOB} hp", BLOB, "192.168.50.156")
     assert n == 1 and new == f'{other}\nfrom="192.168.50.156" ssh-ed25519 {BLOB} hp'
     assert ssh_pin.control_chars(other) is (sep not in "\u2028\u2029")
@@ -591,7 +591,7 @@ async def pin_sshd(tmp_path):
     (home / ".ssh").mkdir(parents=True)
     key = asyncssh.generate_private_key("ssh-ed25519", comment="homepage-test")
     ak = home / ".ssh" / "authorized_keys"
-    ak.write_text("ssh-ed25519 AAAAandere jonas@pc\n" + key.export_public_key().decode())
+    ak.write_text("ssh-ed25519 AAAAandere alex@pc\n" + key.export_public_key().decode())
     state = {"client": "127.0.0.1"}
 
     async def handle(process):
@@ -652,7 +652,7 @@ async def test_sleutel_vastzetten_en_losmaken(authed, pin_sshd):
     res = r.json()["results"][str(hid)]
     assert res["state"] == "vast" and res["changed"] == 1, res
     text = pin_sshd["ak"].read_text()
-    assert 'from="127.0.0.1" ssh-ed25519' in text and text.startswith("ssh-ed25519 AAAAandere jonas@pc\n")
+    assert 'from="127.0.0.1" ssh-ed25519' in text and text.startswith("ssh-ed25519 AAAAandere alex@pc\n")
     assert (pin_sshd["ak"].parent / "authorized_keys.homepage-bak").exists()
     # Het dashboard kan er nog in (de controle na het vastzetten deed dat al; hier nog eens via de status).
     assert (await authed.post("/api/ssh/pin/check")).json()["hosts"][str(hid)]["state"] == "vast"

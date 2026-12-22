@@ -69,11 +69,11 @@ async def test_handdruk_en_tegel():
 
 
 async def test_aanmelding_en_fouten():
-    fake = FakeTransmission(auth="jonas:geheim")
+    fake = FakeTransmission(auth="alex:geheim")
     with pytest.raises(IntegrationError) as e:
         await _integ(fake).rpc("session-stats")
     assert e.value.status == 401
-    assert (await _integ(fake, {"username": "jonas", "password": "geheim"}).rpc("session-stats"))["torrentCount"] == 3
+    assert (await _integ(fake, {"username": "alex", "password": "geheim"}).rpc("session-stats"))["torrentCount"] == 3
 
     with pytest.raises(IntegrationError, match="method name not recognized"):
         await _integ(FakeTransmission()).rpc("bestaat-niet")

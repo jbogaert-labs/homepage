@@ -956,7 +956,7 @@ buitensluit: [docs/authentik.md](authentik.md).
   Advanced, het nginx-blok van Authentik), dan meldt het dashboard je meteen aan met je naam van Authentik. Het gelooft
   die naam alleen met het geheim dat NPM meestuurt (`X-Homepage-Forward-Secret`, de regels toont ⚿ na Opslaan); wie
   NPM overslaat, logt gewoon in. Een naam bij Authentik komt alleen binnen op een account waaraan jij hem koppelt
-  (`akadmin=jonas`, of `jonas=jonas`; nooit vanzelf op dezelfde naam, en er komt nooit een account bij), en een
+  (`akadmin=alex`, of `alex=alex`; nooit vanzelf op dezelfde naam, en er komt nooit een account bij), en een
   groep bij Authentik naar een account voor wie er geen eigen heeft (`homepage-kijkers=huisgenoot`: een kijker, zonder
   2FA; NPM geeft de groepen door met `X-authentik-groups`; bij OIDC kies je de claim met *Groepen uit claim*,
   standaard `groups`). Komt iemand voor het eerst via een groep binnen, dan krijg je een melding; ⚿ → authentik toont
@@ -1160,7 +1160,7 @@ Instellen in **Infrastructuur → Netwerk → check van buitenaf**, op een van t
   Cloudflare-API (soort *Cloudflare Tunnel*, adres `https://api.cloudflare.com/client/v4`, zonder *zelfondertekend
   certificaat toestaan*, instelling `account` = account-id) als geheim `workers_token`, naast het leestoken voor de
   tunnels. Gebruikte je nog nooit Workers, open
-  dan in Cloudflare één keer *Workers & Pages* en kies een naam onder workers.dev (bv. `jonas`). Vul in het venster
+  dan in Cloudflare één keer *Workers & Pages* en kies een naam onder workers.dev (bv. `alex`). Vul in het venster
   de domeinen in (`example.com`), kies onder *voorstel* de tegels (aangevinkt zijn de namen die NPM kent zonder
   toegangslijst), bekijk de **proef** (welke calls, met welk token, het volledige script) en klik **In Cloudflare
   zetten** (2FA). Daarna kan het token weg (*token weghalen*): het is alleen nodig om de Worker opnieuw te zetten.

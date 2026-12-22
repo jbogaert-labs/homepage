@@ -1,10 +1,10 @@
-"""Gedeelde basis voor de security-plugins (Jonas, 2026-12-08): WAN-blootstelling, IP-reputatie, CVE-radar,
+"""Gedeelde basis voor de security-plugins (2026-12-08): WAN-blootstelling, IP-reputatie, CVE-radar,
 dreigingsfeeds, certificaten en domein, actieve bans, en API-sleutels en verbruik.
 
-Regels uit de vraag van Jonas, voor elke plugin:
+Regels voor elke plugin:
 - alles alleen lezen (GET), met een eigen cache en time-outs;
 - faalt een API, dan blijft de laatste waarde staan, met "verouderd" en de fout (zonder sleutel of adres met sleutel);
-- sleutels vult Jonas zelf in: versleuteld bewaard, nooit terug naar de browser (alleen de laatste 4 tekens), nooit in
+- sleutels vult de beheerder zelf in: versleuteld bewaard, nooit terug naar de browser (alleen de laatste 4 tekens), nooit in
   een log, een melding of een foutmelding;
 - elke oproep telt mee in het verbruik per dienst (vandaag en deze maand, met de limieten uit de antwoordkoppen zoals
   X-RateLimit-*): dat toont de plugin "API-sleutels en verbruik".

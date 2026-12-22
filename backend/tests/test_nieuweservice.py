@@ -532,7 +532,7 @@ async def test_lan_met_portforward_patroon_vraagt_een_lijst(lab, authed):
     lab.access_lists += [
         {"id": 2, "name": "Iedereen", "satisfy_any": 0, "items": [],
          "clients": [{"address": "0.0.0.0/0", "directive": "allow"}]},
-        {"id": 3, "name": "Wachtwoord", "satisfy_any": 1, "items": [{"username": "jonas"}],
+        {"id": 3, "name": "Wachtwoord", "satisfy_any": 1, "items": [{"username": "alex"}],
          "clients": [{"address": "192.168.0.0/16", "directive": "allow"}]}]
     plan = await _proef(authed, _body(lab, exposure="lan"))
     assert plan["kan"] is False and any("toegangslijst" in w for w in plan["waarom"])
@@ -747,7 +747,7 @@ async def test_zonder_echt_uitvoeren_alleen_de_proef(lab, authed):
     await _stale()
     r = await authed.put("/api/nieuweservice/echt", json={"on": False})
     assert r.status_code == 200, r.text
-    assert r.json()["on"] is False and r.json()["by"] == "jonas" and r.json()["at"]
+    assert r.json()["on"] is False and r.json()["by"] == "alex" and r.json()["at"]
     lab.calls.clear()
     body = _body(lab, name="emby")
     plan = await _proef(authed, body)
@@ -889,7 +889,7 @@ async def test_ongedaan_maken_van_een_onbekende_stap(lab, authed):
 
 async def test_herstart_markeert_onderbroken(lab, authed):
     agen, db = await _db()
-    run = {"id": "ns-20261011-153012-a1b2", "kind": "maken", "of": None, "fqdn": FQDN, "by": "jonas",
+    run = {"id": "ns-20261011-153012-a1b2", "kind": "maken", "of": None, "fqdn": FQDN, "by": "alex",
            "at": "2026-10-11T15:30:12+00:00", "updated_at": "2026-10-11T15:30:19+00:00", "status": "bezig",
            "warning": None, "input": {}, "hash": "0" * 16,
            "steps": [{"nr": 1, "key": "npm_host", "title": "proxy host in NPM", "call": "POST x", "status": "bezig",

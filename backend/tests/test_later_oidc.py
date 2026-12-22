@@ -23,7 +23,7 @@ from .test_capacity import _db
 
 ISSUER = "https://auth.example.com/application/o/homepage/"
 # Subject mode "Based on the User's hashed ID" in Authentik: een vaste hash, los van naam en e-mail.
-SUB = hashlib.sha256(b"authentik-gebruiker-jonas").hexdigest()
+SUB = hashlib.sha256(b"authentik-gebruiker-alex").hexdigest()
 
 
 def b64(b: bytes) -> str:
@@ -65,7 +65,7 @@ class Provider:
 
     def id_token(self) -> str:
         c = {"iss": self.issuer, "sub": SUB, "aud": "homepage", "exp": time.time() + 300, "iat": time.time(),
-             "nonce": self.nonce, "preferred_username": "Jonas", "email": "admin@example.com", "amr": ["pwd", "mfa"],
+             "nonce": self.nonce, "preferred_username": "Alex", "email": "admin@example.com", "amr": ["pwd", "mfa"],
              **self.claims}
         return jwt({k: v for k, v in c.items() if v is not None}, self.token_key, self.token_alg, secret="geheim")
 
@@ -136,7 +136,7 @@ def _target(r) -> tuple[str, dict]:
 
 
 async def _password_login(c):
-    r = await c.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+    r = await c.post("/api/auth/login", json={"username": "alex", "password": PASSWORD,
                                                "code": pyotp.TOTP(c.totp_secret).now()})
     assert r.status_code == 200 and r.json()["mfa_ok"], r.text
 
@@ -159,9 +159,9 @@ async def _audit(action: str) -> list[AuditLog]:
     return rows
 
 
-async def _jonas() -> User:
+async def _alex() -> User:
     agen, db = await _db()
-    user = (await db.execute(select(User).where(User.username == "jonas"))).scalar_one()
+    user = (await db.execute(select(User).where(User.username == "alex"))).scalar_one()
     await agen.aclose()
     return user
 
@@ -180,17 +180,17 @@ async def test_oidc_login(authed, provider):
     r = await _link(authed, provider)
     assert _target(r) == ("/", {"open": "security", "tab": "sso"}), r.text
     st = (await authed.get("/api/auth/oidc/settings")).json()
-    assert st["linked"] and st["linked_name"] == "Jonas" and st["linked_issuer"] == ISSUER
+    assert st["linked"] and st["linked_name"] == "Alex" and st["linked_issuer"] == ISSUER
     assert SUB not in json.dumps(st)  # de sub zelf gaat niet naar de browser
     assert len((await authed.get("/api/auth/sessions")).json()) == sessions
-    user = await _jonas()
-    assert (user.oidc_sub, user.oidc_issuer, user.oidc_name) == (SUB, ISSUER, "Jonas")
+    user = await _alex()
+    assert (user.oidc_sub, user.oidc_issuer, user.oidc_name) == (SUB, ISSUER, "Alex")
     linked = await _audit("oidc_linked")
-    assert len(linked) == 1 and linked[0].user_id == user.id and linked[0].detail["name"] == "Jonas"
+    assert len(linked) == 1 and linked[0].user_id == user.id and linked[0].detail["name"] == "Alex"
     agen, db = await _db()
     note = (await db.execute(select(Notification).where(Notification.title == "Authentik-account gekoppeld"))) \
         .scalar_one()
-    assert note.level == "warn" and note.source == "auth" and "Jonas" in note.body
+    assert note.level == "warn" and note.source == "auth" and "Alex" in note.body
     await agen.aclose()
 
     await authed.post("/api/auth/logout")
@@ -202,7 +202,7 @@ async def test_oidc_login(authed, provider):
     # PKCE: de verifier hoort bij de challenge.
     assert provider.form["code_verifier"] and provider.form["grant_type"] == ["authorization_code"]
     st = (await authed.get("/api/auth/state")).json()
-    assert st["user"]["username"] == "jonas" and st["mfa_ok"]
+    assert st["user"]["username"] == "alex" and st["mfa_ok"]
     audit = (await authed.get("/api/auth/audit", params={"action": "login"})).json()["items"]
     assert audit[0]["detail"]["method"] == "oidc"
 
@@ -221,7 +221,7 @@ async def test_oidc_niet_gekoppeld(authed, provider):
                                       "koppel het onder ⚿ → authentik")
     assert (await authed.get("/api/auth/state")).json()["user"] is None
     failed = await _audit("login_failed_oidc")
-    assert failed[-1].detail["username"] == "Jonas" and failed[-1].detail["sub"] == SUB and failed[-1].user_id is None
+    assert failed[-1].detail["username"] == "Alex" and failed[-1].detail["sub"] == SUB and failed[-1].user_id is None
 
     # Wachtwoord en 2FA werken gewoon; na het koppelen staat de checklist in orde.
     await _password_login(authed)
@@ -230,7 +230,7 @@ async def test_oidc_niet_gekoppeld(authed, provider):
     assert rows["authentik"]["state"] == "ok"
 
 
-@pytest.mark.parametrize("name", ["Jonas", "jonas", "JONAS"])
+@pytest.mark.parametrize("name", ["Alex", "alex", "ALEX"])
 async def test_oidc_zelfde_naam_andere_sub(authed, provider, name):
     """Een ander Authentik-account met dezelfde naam (of een hoofdlettervariant) komt er niet in."""
     await authed.put("/api/auth/oidc/settings", json=SETTINGS)
@@ -242,7 +242,7 @@ async def test_oidc_zelfde_naam_andere_sub(authed, provider, name):
     assert _target(r)[1]["login_error"] == oidc_router.NOT_LINKED
     assert (await authed.get("/api/auth/state")).json()["user"] is None
     assert (await _audit("login_failed_oidc"))[-1].detail["sub"] == provider.claims["sub"]
-    assert (await _jonas()).oidc_sub == SUB
+    assert (await _alex()).oidc_sub == SUB
 
 
 async def test_oidc_naam_gewijzigd(authed, provider):
@@ -250,10 +250,10 @@ async def test_oidc_naam_gewijzigd(authed, provider):
     await authed.put("/api/auth/oidc/settings", json=SETTINGS)
     await _link(authed, provider)
     await authed.post("/api/auth/logout")
-    provider.claims = {"preferred_username": "jonas-nieuw"}
+    provider.claims = {"preferred_username": "alex-nieuw"}
     r = await _login(authed, provider)
     assert (await authed.get("/api/auth/state")).json()["mfa_ok"], r.text
-    assert (await authed.get("/api/auth/oidc/settings")).json()["linked_name"] == "jonas-nieuw"
+    assert (await authed.get("/api/auth/oidc/settings")).json()["linked_name"] == "alex-nieuw"
 
 
 async def test_oidc_andere_uitgever(authed, provider):
@@ -322,8 +322,8 @@ async def test_oidc_issuer_veranderd(authed, provider):
 
 async def test_oidc_naam_uit_claim_sub(authed, provider):
     """Staat "naam tonen uit claim" op sub, dan is een sub met de hashed ID nog altijd geen naam: koppelen lukt."""
-    assert oidc.subject_is_name({"sub": SUB, "preferred_username": "Jonas"}, "sub") is False
-    assert oidc.subject_is_name({"sub": "jonas", "preferred_username": "Jonas"}, "sub") is True
+    assert oidc.subject_is_name({"sub": SUB, "preferred_username": "Alex"}, "sub") is False
+    assert oidc.subject_is_name({"sub": "alex", "preferred_username": "Alex"}, "sub") is True
     await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "username_claim": "sub"})
     r = await _link(authed, provider)
     assert "oidc_error" not in _target(r)[1]
@@ -420,7 +420,7 @@ async def test_oidc_link_needs_recent_2fa_and_a_session(authed, provider):
 
 
 @pytest.mark.parametrize("claims", [
-    {"sub": "Jonas"},  # Subject mode: op gebruikersnaam
+    {"sub": "Alex"},  # Subject mode: op gebruikersnaam
     {"sub": "admin@example.com"},  # op e-mailadres
     {"sub": "ADMIN@example.com", "email": "admin@example.com"},
 ])
@@ -433,7 +433,7 @@ async def test_oidc_link_refuses_name_as_sub(authed, provider, claims):
     assert "Subject mode" in q["oidc_error"] and "Based on the User's hashed ID" in q["oidc_error"]
     assert (await authed.get("/api/auth/oidc/settings")).json()["linked"] is False
     failed = await _audit("oidc_link_failed")
-    assert len(failed) == 1 and failed[0].user_id == (await _jonas()).id
+    assert len(failed) == 1 and failed[0].user_id == (await _alex()).id
     assert not await _audit("oidc_linked")
     # Nog steeds ingelogd: koppelen raakt de sessie niet.
     assert (await authed.get("/api/auth/state")).json()["mfa_ok"]
@@ -445,7 +445,7 @@ async def test_oidc_link_refused_without_sub_or_mfa(authed, provider):
     assert "zonder sub" in _target(await _link(authed, provider))[1]["oidc_error"]
     provider.claims = {"amr": ["pwd"]}
     assert "geen 2FA" in _target(await _link(authed, provider))[1]["oidc_error"]
-    assert (await _jonas()).oidc_sub is None and len(await _audit("oidc_link_failed")) == 2
+    assert (await _alex()).oidc_sub is None and len(await _audit("oidc_link_failed")) == 2
 
 
 async def test_oidc_link_after_logout(authed, provider):
@@ -457,7 +457,7 @@ async def test_oidc_link_after_logout(authed, provider):
     await authed.post("/api/auth/logout")
     r = await authed.get("/api/auth/oidc/callback", params={"code": "abc", "state": q["state"][0]})
     assert "afgemeld" in _target(r)[1]["login_error"]
-    assert (await _jonas()).oidc_sub is None
+    assert (await _alex()).oidc_sub is None
     assert (await _audit("oidc_link_failed"))[-1].detail["reason"].startswith("Koppelen mislukt")
     assert (await authed.get("/api/auth/state")).json()["user"] is None
 
@@ -467,7 +467,7 @@ async def test_oidc_login_flow_never_links(authed, provider):
     await authed.put("/api/auth/oidc/settings", json=SETTINGS)
     r = await _login(authed, provider)
     assert _target(r)[1]["login_error"] == oidc_router.NOT_LINKED
-    assert (await _jonas()).oidc_sub is None and not await _audit("oidc_linked")
+    assert (await _alex()).oidc_sub is None and not await _audit("oidc_linked")
 
 
 async def test_oidc_link_expired_state(authed, provider):
@@ -478,13 +478,13 @@ async def test_oidc_link_expired_state(authed, provider):
     provider.nonce = q["nonce"][0]
     # Elf minuten later teruggekomen: het state-cookie is te oud.
     saved = json.loads(decrypt(authed.cookies["hp_oidc"]))
-    assert saved["m"] == "link" and saved["sid"] and saved["u"] == (await _jonas()).id
+    assert saved["m"] == "link" and saved["sid"] and saved["u"] == (await _alex()).id
     authed.cookies.set("hp_oidc", encrypt(json.dumps({**saved, "t": saved["t"] - oidc_router.STATE_TTL - 60})),
                        domain="test.local", path="/api/auth/oidc")
     assert [c.name for c in authed.cookies.jar].count("hp_oidc") == 1
     r = await authed.get("/api/auth/oidc/callback", params={"code": "abc", "state": q["state"][0]})
     assert _target(r)[1]["oidc_error"] == "Koppelen verlopen of ongeldig, probeer opnieuw"
-    assert (await _jonas()).oidc_sub is None
+    assert (await _alex()).oidc_sub is None
 
 
 async def test_oidc_link_taken_by_other_user(authed, provider):
@@ -495,7 +495,7 @@ async def test_oidc_link_taken_by_other_user(authed, provider):
     await agen.aclose()
     r = await _link(authed, provider)
     assert _target(r)[1]["oidc_error"] == "Dit Authentik-account is al gekoppeld aan oud"
-    assert (await _jonas()).oidc_sub is None
+    assert (await _alex()).oidc_sub is None
 
 
 async def test_oidc_unlink(authed, provider):
@@ -504,16 +504,16 @@ async def test_oidc_unlink(authed, provider):
     await _stale(authed)
     r = await authed.delete("/api/auth/oidc/link")
     assert r.status_code == 403 and r.json()["detail"] == "reauth_required"
-    assert (await _jonas()).oidc_sub == SUB
+    assert (await _alex()).oidc_sub == SUB
 
     r = await authed.post("/api/auth/reauth", json={"code": pyotp.TOTP(authed.totp_secret).now()})
     assert r.status_code == 200, r.text
     r = await authed.delete("/api/auth/oidc/link")
     assert r.status_code == 200 and r.json()["linked"] is False and r.json()["linked_name"] == ""
-    user = await _jonas()
+    user = await _alex()
     assert (user.oidc_sub, user.oidc_issuer, user.oidc_name) == (None, None, None)
     unlinked = await _audit("oidc_unlinked")
-    assert len(unlinked) == 1 and unlinked[0].detail == {"name": "Jonas", "sub": SUB, "afgemeld": 0}
+    assert len(unlinked) == 1 and unlinked[0].detail == {"name": "Alex", "sub": SUB, "afgemeld": 0}
     titles = [i["title"] for i in (await authed.get("/api/timeline")).json()["items"]]
     assert "Authentik-account ontkoppeld" in titles
 
@@ -556,8 +556,8 @@ async def test_oidc_groep_wordt_kijker(authed, provider):
     r = await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "groups": {"homepage-kijkers": "bestaat-niet"}})
     assert r.status_code == 422 and "bestaat-niet" in r.text
     r = await authed.put("/api/auth/oidc/settings",
-                         json={**SETTINGS, "groups": {" homepage-kijkers ": "kijkers", "homepage-admins": "jonas", "": "x"}})
-    assert r.status_code == 200 and r.json()["groups"] == {"homepage-kijkers": "kijkers", "homepage-admins": "jonas"}
+                         json={**SETTINGS, "groups": {" homepage-kijkers ": "kijkers", "homepage-admins": "alex", "": "x"}})
+    assert r.status_code == 200 and r.json()["groups"] == {"homepage-kijkers": "kijkers", "homepage-admins": "alex"}
     await authed.post("/api/auth/logout")
 
     # Geen groep die past: niet gekoppeld, zoals voorheen.
@@ -582,11 +582,11 @@ async def test_oidc_groep_wordt_kijker(authed, provider):
     assert len(notes) == 1 and "gast" in notes[0].body and "via Authentik" in notes[0].body
     await authed.post("/api/auth/logout")
 
-    # Een groep die naar een beheerder wijst: dat account moet 2FA hebben (jonas heeft dat).
+    # Een groep die naar een beheerder wijst: dat account moet 2FA hebben (alex heeft dat).
     provider.claims["groups"] = ["homepage-admins"]
     await _login(authed, provider)
-    assert (await authed.get("/api/auth/state")).json()["user"]["username"] == "jonas"
-    assert (await _jonas()).oidc_name is None  # een groep koppelt niets
+    assert (await authed.get("/api/auth/state")).json()["user"]["username"] == "alex"
+    assert (await _alex()).oidc_name is None  # een groep koppelt niets
     await authed.post("/api/auth/logout")
 
     # Nog steeds: Authentik moet een tweede factor melden.
@@ -617,7 +617,7 @@ async def test_oidc_groep_weg_sessies_weg(authed, provider):
     assert (await authed.get("/api/auth/state")).json()["user"]["username"] == "kijkers"
     authed.cookies.set("hp_session", authed_cookie)
     assert (await authed.put("/api/auth/oidc/settings",
-                             json={**SETTINGS, "groups": {"homepage-kijkers": "jonas"}})).status_code == 200
+                             json={**SETTINGS, "groups": {"homepage-kijkers": "alex"}})).status_code == 200
     assert (await _audit("oidc_settings_changed"))[-1].detail["sessions_revoked"] == 1
     authed.cookies.set("hp_session", viewer)
     assert (await authed.get("/api/auth/state")).json()["user"] is None
@@ -635,11 +635,11 @@ async def test_oidc_laatst_en_test(authed, provider):
     await authed.post("/api/auth/logout")
     await _login(authed, provider)
     last = (await authed.get("/api/auth/oidc/settings")).json()["last"]
-    assert last["name"] == "Jonas" and last["user"] == "jonas" and last["group"] is None and last["at"]
+    assert last["name"] == "Alex" and last["user"] == "alex" and last["group"] is None and last["at"]
     # Opslaan houdt "laatst" vast.
     await authed.post("/api/auth/logout")
     await _password_login(authed)
-    assert (await authed.put("/api/auth/oidc/settings", json=SETTINGS)).json()["last"]["user"] == "jonas"
+    assert (await authed.put("/api/auth/oidc/settings", json=SETTINGS)).json()["last"]["user"] == "alex"
 
     # Authentik zonder sleutels: de test zegt wat er mis is.
     orig = provider.__class__.__call__

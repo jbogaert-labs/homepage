@@ -4,7 +4,7 @@
   import Modal from './Modal.svelte'
   import { dateLocale, t } from './i18n.js'
 
-  // Plugin Blootstelling WAN (Jonas, 2026-12-08): wat Shodan InternetDB over je publieke IP weet (open poorten, CVE's,
+  // Plugin Blootstelling WAN (2026-12-08): wat Shodan InternetDB over je publieke IP weet (open poorten, CVE's,
   // tags). De worker kijkt één keer per dag; een nieuwe poort of CVE is een melding (ook via ntfy). Backend:
   // backend/app/routers/wan.py.
   let { onclose } = $props()

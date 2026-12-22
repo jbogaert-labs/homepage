@@ -1,4 +1,4 @@
-"""Plugin Actieve bans (Jonas, 2026-12-08): hoeveel IP-adressen CrowdSec nu blokkeert, via de lokale API (LAPI) met een
+"""Plugin Actieve bans (2026-12-08): hoeveel IP-adressen CrowdSec nu blokkeert, via de lokale API (LAPI) met een
 bouncer-sleutel. Die mag alleen beslissingen lezen: de homepage kan niets bannen of vrijgeven.
 
 - GET <LAPI>/v1/decisions met kop X-Api-Key (maak de sleutel met `cscli bouncers add homepage-dashboard`).

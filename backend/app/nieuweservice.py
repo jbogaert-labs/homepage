@@ -52,7 +52,7 @@ from .i18n import tr
 log = logging.getLogger("homepage.nieuweservice")
 
 STATE_KEY = "nieuwe_service"        # {"runs": [run, ...]}, nieuwste eerst
-# Echt uitvoeren (maken, opruimen, ongedaan maken) staat standaard uit, ook op een bestaande installatie: tot Jonas
+# Echt uitvoeren (maken, opruimen, ongedaan maken) staat standaard uit, ook op een bestaande installatie: tot de beheerder
 # het zelf aanzet nadat een proef op zijn echte systemen klopte. {"on": bool, "at": iso, "by": gebruiker}
 REAL_KEY = "nieuwe_service_echt"
 REAL_OFF = ("Echt uitvoeren staat uit: maken, opruimen en ongedaan maken lopen alleen als proef. Klopt een proef op je "

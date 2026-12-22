@@ -64,5 +64,5 @@ fouten van de API en de worker.
 
 Het dashboard maakt zelf geen back-ups van je VM's en containers; het kijkt na of Proxmox en Proxmox Backup Server dat
 doen: welke gast in welke job zit, op hoeveel PBS'en, hoe oud de nieuwste back-up is, en één keer per maand een echte
-hersteltest van een container. Zie *Infrastructuur → Hardware → Back-ups* en de
+hersteltest van een container. Zie *Infrastructuur → Gezondheid → back-ups* en de
 [uitgebreide uitleg](https://github.com/jbogaert-labs/homepage/blob/main/docs/backups.md).

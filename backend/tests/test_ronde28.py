@@ -99,10 +99,10 @@ async def _lokaal() -> list[dict]:
 async def test_aandacht_geen_lokale_beheerder(authed):
     assert await _lokaal() == []  # zonder SSO: niets
     await _oidc()
-    assert await _lokaal() == []  # jonas heeft wachtwoord en 2FA
+    assert await _lokaal() == []  # alex heeft wachtwoord en 2FA
     keys = {i["key"] for i in (await authed.get("/api/attention")).json()["items"]}
     assert "lokale-beheerder" not in keys
-    await _set_user("jonas", totp_enabled=False)
+    await _set_user("alex", totp_enabled=False)
     (it,) = await _lokaal()
     assert it["key"] == "lokale-beheerder" and it["level"] == "err" and "OIDC" in it["text"]
 
@@ -113,7 +113,7 @@ async def test_aandacht_kijker_telt_niet(authed):
     assert r.status_code == 201, r.text
     await _set_user("lezer", password_hash="$argon2id$x", totp_enabled=True)
     await _oidc()
-    await _set_user("jonas", totp_enabled=False)
+    await _set_user("alex", totp_enabled=False)
     assert [i["key"] for i in await _lokaal()] == ["lokale-beheerder"]
 
 
@@ -207,7 +207,7 @@ async def test_beheerder_ziet_alle_tokens(authed):
 
     assert [t["name"] for t in (await authed.get("/api/tokens")).json()] == ["eigen"]
     alle = (await authed.get("/api/tokens?alle=1")).json()
-    assert [(t["owner"], t["name"]) for t in alle] == [("jonas", "eigen"), ("lezer", "extensie")]
+    assert [(t["owner"], t["name"]) for t in alle] == [("alex", "eigen"), ("lezer", "extensie")]
     ext = next(t for t in alle if t["name"] == "extensie")
     assert (await authed.delete(f"/api/tokens/{ext['id']}")).status_code == 200
     assert [t["name"] for t in (await authed.get("/api/tokens?alle=1")).json()] == ["eigen"]
@@ -258,10 +258,10 @@ async def test_elk_gedocumenteerd_adres_werkt_met_een_token(authed):
 
 def test_kijker_kopie_zonder_geheimen():
     from app.apitokens import _reader
-    u = User(id=7, username="jonas", password_hash="$argon2id$geheim", totp_secret="GEHEIM", totp_enabled=True,
+    u = User(id=7, username="alex", password_hash="$argon2id$geheim", totp_secret="GEHEIM", totp_enabled=True,
              role="admin", oidc_sub="abc")
     r = _reader(u)
-    assert r.role == "kijker" and r.password_hash == "!" and r.totp_secret is None and r.username == "jonas"
+    assert r.role == "kijker" and r.password_hash == "!" and r.totp_secret is None and r.username == "alex"
 
 
 async def test_token_van_verwijderd_account(authed):

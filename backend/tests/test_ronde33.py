@@ -114,7 +114,7 @@ async def test_login_totp_fout_met_klokhint(authed):
     from .conftest import PASSWORD
 
     await authed.post("/api/auth/logout")
-    body = {"username": "jonas", "password": PASSWORD, "code": "000000"}
+    body = {"username": "alex", "password": PASSWORD, "code": "000000"}
     await _zet_skew(2.0)
     r = await authed.post("/api/auth/login", json=body)
     assert r.status_code == 401 and r.json()["detail"] == "2FA-code klopt niet"

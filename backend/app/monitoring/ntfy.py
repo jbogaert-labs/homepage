@@ -1,7 +1,6 @@
 """ntfy: alleen de eigen, functionele meldingen van de homepage, als problemen met een vaste ID.
 
-Centraal meldingsysteem (plan goedgekeurd door Jonas, 2026-12-08), transport ntfy op het Mailrelay-cluster (VIP
-192.168.40.11), één topic per applicatie (hier "homepage"):
+Centraal meldingsysteem (2026-12-08): transport ntfy, één topic per applicatie (hier "homepage"):
 
 1. Niets overlappend. ClusterForge meldt ALLE infra: een dienst up/down, schijf, back-ups, certificaten van diensten,
    updates, DB-replica's. De homepage stuurt daarom niets meer over tegels die plat liggen of traag zijn (ook niet

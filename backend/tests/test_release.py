@@ -21,7 +21,7 @@ def test_notes_voor_elke_versie_in_de_changelog():
 
 
 def test_release_workflow():
-    """Vaste regel (Jonas 14/12): de workflow draait op een gepubliceerde release; zelf maakt hij er geen."""
+    """Vaste regel (14/12): de workflow draait op een gepubliceerde release; zelf maakt hij er geen."""
     text = (ROOT / ".github" / "workflows" / "release.yml").read_text()
     wf = yaml.safe_load(text)
     # PyYAML leest de sleutel "on" als True.

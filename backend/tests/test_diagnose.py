@@ -312,7 +312,7 @@ async def test_proef_begrensd(authed):
 
 
 def _ns_run(i: int, **kw) -> dict:
-    return {"id": f"ns-{i}", "kind": "maken", "of": None, "fqdn": f"s{i}.example.com", "by": "jonas",
+    return {"id": f"ns-{i}", "kind": "maken", "of": None, "fqdn": f"s{i}.example.com", "by": "alex",
             "at": f"2026-10-{10 + i:02d}T10:00:00+00:00", "updated_at": f"2026-10-{10 + i:02d}T10:01:00+00:00",
             "status": "klaar", "warning": None, "input": {"name": f"s{i}", "ip": "192.168.40.27", "port": 8096},
             "hash": "0123456789abcdef",
@@ -356,7 +356,7 @@ async def test_nieuwe_service_runs_in_de_export(authed):
     assert not {"input", "hash", "call", "spec"} & set(first)
     # Aan: wie het aanzette en wanneer.
     assert (await authed.put("/api/nieuweservice/echt", json={"on": True})).status_code == 200
-    assert (await _diagnose(authed))["nieuwe_service"]["echt"]["by"] == "jonas"
+    assert (await _diagnose(authed))["nieuwe_service"]["echt"]["by"] == "alex"
 
 
 async def test_noodplan_in_de_export(authed):
@@ -587,7 +587,7 @@ async def test_cronregels_en_mislukte_loginnamen_niet_in_de_export(authed):
         Event(kind="cron", title="Cronjob weg op nas", body=None),
         Event(kind="melding", title="Back-up klaar", body="plex: 2 GB"),
         AuditLog(action="login_failed", detail={"username": "MijnEchtWachtwoord!"}, ip="192.168.40.10"),
-        AuditLog(action="login_failed", detail={"username": "jonas"}, ip="192.168.40.11"),
+        AuditLog(action="login_failed", detail={"username": "alex"}, ip="192.168.40.11"),
     ])
     await db.commit()
     await agen.aclose()
@@ -601,7 +601,7 @@ async def test_cronregels_en_mislukte_loginnamen_niet_in_de_export(authed):
     assert bodies["Cronjob weg op nas"] is None and bodies["Back-up klaar"] == "plex: 2 GB"
     # Een bestaande gebruiker blijft staan: dan is het een gewone mislukte login.
     failed = {a["ip"]: a["detail"] for a in d["audit"] if a["action"] == "login_failed"}
-    assert failed == {"192.168.40.10": {"username": "***"}, "192.168.40.11": {"username": "jonas"}}
+    assert failed == {"192.168.40.10": {"username": "***"}, "192.168.40.11": {"username": "alex"}}
 
 
 async def test_zwak_wachtwoord_niet_overal_vervangen(authed):
@@ -652,7 +652,7 @@ async def test_geen_bijwerkingen(authed):
     assert (await authed.get("/api/layout")).status_code == 200
     agen, db = await _db()
     # Een genegeerd punt dat er niet meer is: het overzicht ruimt het op, de export niet.
-    db.add(AppState(key="attention_ack", value={"items": {"weg:1": {"sig": "x", "at": "2026-10-01", "by": "jonas"}}}))
+    db.add(AppState(key="attention_ack", value={"items": {"weg:1": {"sig": "x", "at": "2026-10-01", "by": "alex"}}}))
     await db.commit()
 
     async def snapshot():

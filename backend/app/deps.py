@@ -229,7 +229,7 @@ async def current_user(conn: HTTPConnection, sess: Session = Depends(current_ses
 
 async def recent_auth(sess: Session = Depends(current_session), user: User = Depends(current_user)) -> User:
     """Voor gevoelige acties (terminal, runbooks, sleutels, API's, instellingen, fabrieksreset, ...): een echte login
-    met een verse 2FA, ook zonder login en ook thuis (webcheck Jonas 20/12: "geen login op het LAN, ook niet voor
+    met een verse 2FA, ook zonder login en ook thuis (webcheck 20/12: "geen login op het LAN, ook niet voor
     gevaarlijke functies"). Zonder login blijft het dashboard bekijken vrij; wie iets gevaarlijks doet, logt in met
     wachtwoord en 2FA-code (ReauthDialog doet dat in het venster zelf) en bevestigt daarna zoals met aanmelden aan."""
     if getattr(sess, "vluchtig", False):

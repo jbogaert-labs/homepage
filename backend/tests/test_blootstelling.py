@@ -109,7 +109,7 @@ APPS = [
     {"id": "88888888-8888-4888-8888-888888888888", "name": "Blog", "type": "self_hosted", "domain": "blog.example.com",
      "policies": [{"decision": "bypass", "include": [{"everyone": {}}]}]},
 ]
-DOCS_POLICIES = [{"id": "p1", "decision": "allow", "include": [{"email": {"email": "jonas@voorbeeld.be"}}]}]
+DOCS_POLICIES = [{"id": "p1", "decision": "allow", "include": [{"email": {"email": "alex@voorbeeld.be"}}]}]
 
 # OPNsense: 443 naar NPM alleen van Cloudflare (urltable), WireGuard voor iedereen.
 OPN_CF = """<?xml version="1.0"?>
@@ -337,7 +337,7 @@ def test_access_apps_soorten():
                     "self_hosted_domains": ["extra.example.com"],
                     "destinations": [{"type": "public", "uri": "App.example.com/beheer"},
                                      {"type": "private", "uri": "10.0.0.1"}],
-                    "policies": [{"decision": "allow", "include": [{"email": {"email": "jonas@voorbeeld.be"}}]}]})
+                    "policies": [{"decision": "allow", "include": [{"email": {"email": "alex@voorbeeld.be"}}]}]})
     assert a == {"name": "A", "type": "self_hosted", "hosts": [{"host": "app.example.com", "path": "/beheer"}],
                  "verdict": "login"}
     b = access_app({"name": "B", "type": "ssh", "domain": "ssh.example.com", "policies": []})
@@ -347,7 +347,7 @@ def test_access_apps_soorten():
         return access_app({"type": "self_hosted", "domain": "x.example.com", "policies": list(policies)})["verdict"]
 
     everyone = {"decision": "allow", "include": [{"everyone": {}}]}
-    login = {"decision": "allow", "include": [{"email": {"email": "jonas@voorbeeld.be"}}]}
+    login = {"decision": "allow", "include": [{"email": {"email": "alex@voorbeeld.be"}}]}
     assert verdict(everyone) == "everyone"
     assert verdict({"decision": "allow", "include": [{"email_domain": {"domain": "gmail.com"}}]}) == "public_mail"
     assert verdict({"decision": "allow", "include": [{"email_domain": {"domain": "example.com"}}]}) == "login"
@@ -356,10 +356,10 @@ def test_access_apps_soorten():
     assert verdict({"decision": "allow", "include": [{"everyone": {}}], "require": [{"group": {"id": "g"}}]}) == "login"
     assert verdict(login, everyone) == "everyone"  # de zwakste regel telt
     # De include-regels gelden met "of": één open regel naast een echte maakt de policy open.
-    assert verdict({"decision": "allow", "include": [{"everyone": {}}, {"email": {"email": "jonas@voorbeeld.be"}}]}) == \
+    assert verdict({"decision": "allow", "include": [{"everyone": {}}, {"email": {"email": "alex@voorbeeld.be"}}]}) == \
         "everyone"
     assert verdict({"decision": "allow", "include": [{"email_domain": {"domain": "gmail.com"}},
-                                                     {"email": {"email": "jonas@voorbeeld.be"}}]}) == "public_mail"
+                                                     {"email": {"email": "alex@voorbeeld.be"}}]}) == "public_mail"
     assert verdict({"decision": "allow", "include": [{"geo": {"country_code": "BE"}}]}) == "everyone"
     # Bypass voor heel België: iedereen in België komt erin zonder login (ronde 3, Veiligheid).
     assert verdict({"decision": "bypass", "include": [{"geo": {"country_code": "BE"}}]}) == "bypass"
@@ -370,7 +370,7 @@ def test_access_apps_soorten():
     assert verdict({"decision": "allow", "include": [{"everyone": {}}],
                     "require": [{"email_domain": {"domain": "gmail.com"}}]}) == "public_mail"
     assert set(a) == {"name", "type", "hosts", "verdict"}
-    assert "jonas@" not in json.dumps([a, b]) and "aud-geheim" not in json.dumps(a)
+    assert "alex@" not in json.dumps([a, b]) and "aud-geheim" not in json.dumps(a)
 
 
 async def test_access_apps_haalt_ontbrekende_policies(pub):
@@ -690,7 +690,7 @@ def test_vingerafdruk_en_markeringen():
                     ctx(forwards=OPN_OK_CF()))
     blog = rows["blog.example.com"]
     value = {**out, "at": "2026-10-11T10:00:00+00:00"}
-    marked = ex.apply_marks(value, {"blog.example.com": {"reason": "publieke blog", "by": "jonas", "at": "x",
+    marked = ex.apply_marks(value, {"blog.example.com": {"reason": "publieke blog", "by": "alex", "at": "x",
                                                          "sig": blog["sig"]}})
     m = {r["name"]: r for r in marked["rows"]}["blog.example.com"]
     assert (m["state"], m["level"], m["base"]) == ("bewust", "info", "open") and m["why"] == "Bewust zo: publieke blog"
@@ -923,7 +923,7 @@ async def test_geen_geheimen_naar_de_browser(authed, pub):
     await _run(pub)
     text = (await authed.get("/api/exposure")).text + (await authed.get("/api/exposure/proef")).text
     for secret in ("cf-token", "npm-geheim", "jwt-npm-sessie", "gast-gebruiker", "hint-geheim", "eigen-nginx-tekst",
-                   "X-Geheim", "outpost.goauthentik", "jonas@voorbeeld.be", "aud-geheim", "header-geheim",
+                   "X-Geheim", "outpost.goauthentik", "alex@voorbeeld.be", "aud-geheim", "header-geheim",
                    "notitie-in-dns", "geheim-label", "hash-geheim", "igb0", "lookups", "alarm"):
         assert secret not in text, secret
 
@@ -1147,7 +1147,7 @@ async def test_bewust_vraagt_2fa(authed, pub):
     assert r.status_code == 200, r.text
     row = {x["name"]: x for x in r.json()["rows"]}["jellyfin.example.com"]
     assert (row["state"], row["level"], row["base"]) == ("bewust", "info", "open")
-    assert row["intended"]["reason"] == "publieke mediaserver met eigen login" and row["intended"]["by"] == "jonas"
+    assert row["intended"]["reason"] == "publieke mediaserver met eigen login" and row["intended"]["by"] == "alex"
     agen, db = await _db()
     audit = [(a.action, a.detail) for a in (await db.execute(select(AuditLog).order_by(AuditLog.id))).scalars()]
     note = (await db.execute(select(Notification).where(Notification.source == "auth"))).scalars().all()

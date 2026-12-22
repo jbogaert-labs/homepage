@@ -1,4 +1,4 @@
-"""Plugin Iconen raden (Jonas, 2026-12-07)."""
+"""Plugin Iconen raden (2026-12-07)."""
 
 from app import icoonraden
 from app.clusterforge_sync import _desired

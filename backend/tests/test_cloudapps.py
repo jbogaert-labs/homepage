@@ -1,4 +1,4 @@
-"""Plugin Cloud-apps (Jonas, 2026-12-07): Cloudflare, Brevo, CrowdSec en eigen bronnen in één oogopslag."""
+"""Plugin Cloud-apps (2026-12-07): Cloudflare, Brevo, CrowdSec en eigen bronnen in één oogopslag."""
 
 import json
 from datetime import datetime, timezone

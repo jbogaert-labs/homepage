@@ -137,7 +137,7 @@ async def test_proef_vm_via_api_zonder_geheimen_en_zonder_open_transactie(authed
     db.add(key)
     await db.flush()
     h = await db.get(SshHost, hid)
-    h.key_id, h.password, h.username = key.id, encrypt(HOST_PW), "jonas"
+    h.key_id, h.password, h.username = key.id, encrypt(HOST_PW), "alex"
     await db.commit()
     vm_key = f"ssh:{hid}"
     await _updates_state(db, [_t(vm_key, "opnsense", "host"), _t(f"pve:{sid}:pve50", "pve50", "node")])
@@ -156,11 +156,11 @@ async def test_proef_vm_via_api_zonder_geheimen_en_zonder_open_transactie(authed
     assert snap["who"] == "API-token homepage-acties@pve!acties"
     name = snap["data"]["snapname"]
     assert name.startswith("hp-upd-") and snap["data"]["description"].startswith("voor updates via LabBeacon")
-    assert inst["machine"] == f"opnsense (jonas@127.0.0.1:{port})" and inst["who"] == "jonas met sudo -n"
+    assert inst["machine"] == f"opnsense (alex@127.0.0.1:{port})" and inst["who"] == "alex met sudo -n"
     assert inst["script"].startswith("sudo -n sh -c")
     assert back["call"] == f"POST /api2/json/nodes/pve50/qemu/100/snapshot/{name}/rollback" and back["data"] == {"start": 1}
     checks = {c["what"]: c for c in p["checks"]}
-    assert checks["opnsense: inloggen als jonas"]["ok"] is None
+    assert checks["opnsense: inloggen als alex"]["ok"] is None
     assert checks["opnsense: snapshot via de Proxmox-API"]["ok"] is True
     assert checks["opnsense: gekoppelde services"]["ok"] is None
     assert "staat nog niet in de terminal" in {x["what"]: x["why"] for x in p["skipped"]}["pve50"]

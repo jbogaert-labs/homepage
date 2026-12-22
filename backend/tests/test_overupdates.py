@@ -1,4 +1,4 @@
-"""Plugin Over & updates (Jonas, 2026-12-13): versie, releases van GitHub met notes, instelbare links, en de
+"""Plugin Over & updates (2026-12-13): versie, releases van GitHub met notes, instelbare links, en de
 zelfupdate (een aanvraag voor homepage-zelfupdate, nooit op ClusterForge)."""
 
 import json
@@ -176,7 +176,7 @@ async def test_zelfupdate_aanvraag(authed, env):
     r = await authed.post("/api/over/update", json={"tag": "v1.1.0"})
     assert r.status_code == 200, r.text
     text = (inbox / "aanvraag").read_text()
-    assert "tag=v1.1.0\n" in text and "door=jonas\n" in text
+    assert "tag=v1.1.0\n" in text and "door=alex\n" in text
     assert list(inbox.iterdir()) == [inbox / "aanvraag"]
     # Een update die loopt: geen tweede.
     (env / "zelfupdate" / "status.json").write_text(json.dumps(
@@ -239,7 +239,7 @@ def test_zelfupdate_script_tag_controle(tag, ok):
 
 
 def test_steunknoppen_standaard():
-    """Jonas 14/12: Sponsor on GitHub en Buy me a coffee in Over & updates, met deze adressen als standaard."""
+    """14/12: Sponsor on GitHub en Buy me a coffee in Over & updates, met deze adressen als standaard."""
     from app.config import Settings
     s = Settings()
     assert s.koffie_url == "https://buymeacoffee.com/jbogaertlabs"

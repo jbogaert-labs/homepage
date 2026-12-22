@@ -77,13 +77,13 @@ async def test_fout_token_wordt_afgeremd(authed):
 async def test_aandacht_groep_naar_beheerder(authed):
     """Ronde 27 nr. 3: een Authentik-groep die naar een beheerder wijst, staat in Aandacht; naar een kijker niet."""
     assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
-    r = await authed.put("/api/auth/forward/settings", json={"enabled": True, "groups": {"homepage-admins": "jonas",
+    r = await authed.put("/api/auth/forward/settings", json={"enabled": True, "groups": {"homepage-admins": "alex",
                                                                                          "homepage-kijkers": "kijkers"}})
     assert r.status_code == 200
     items = (await authed.get("/api/attention")).json()["items"]
     titles = [i["title"] for i in items if i["key"].startswith("ssogroep:")]
-    assert titles == ["Authentik-groep homepage-admins meldt aan als beheerder jonas"]
-    await authed.put("/api/auth/forward/settings", json={"enabled": False, "groups": {"homepage-admins": "jonas"}})
+    assert titles == ["Authentik-groep homepage-admins meldt aan als beheerder alex"]
+    await authed.put("/api/auth/forward/settings", json={"enabled": False, "groups": {"homepage-admins": "alex"}})
     items = (await authed.get("/api/attention")).json()["items"]
     assert not [i for i in items if i["key"].startswith("ssogroep:")]
 
@@ -152,3 +152,22 @@ async def test_token_kan_geen_tokens_maken_en_kijker_niet(authed):
         assert (await k.post("/api/tokens", json={"name": "x"})).status_code == 403
     finally:
         await k.aclose()
+
+
+def test_beheer_engelse_namen(monkeypatch):
+    # E6: Engelse namen naast de Nederlandse.
+    from app import beheer
+
+    calls = []
+
+    async def fake(*a):
+        calls.append(a)
+        return 0
+
+    for name in ("gebruikers", "herstel", "wachtwoord", "fabrieksreset"):
+        monkeypatch.setattr(beheer, name, fake)
+    assert beheer.main(["users"]) == 0
+    assert beheer.main(["recover", "HR-AAAA", "--hours", "3"]) == 0
+    assert beheer.main(["password", "alex"]) == 0
+    assert beheer.main(["factory-reset", "--yes"]) == 0
+    assert calls == [(), ("HR-AAAA", 3), ("alex",), (True,)]

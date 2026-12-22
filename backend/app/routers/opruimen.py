@@ -191,7 +191,7 @@ async def restore(service_id: int, request: Request, user: User = Depends(curren
     return {"ok": True}
 
 
-# --- Plugin Iconen raden (Jonas, 2026-12-07) ----------------------------------------------------------------------
+# --- Plugin Iconen raden (2026-12-07) ----------------------------------------------------------------------
 async def _zonder_icoon(db: AsyncSession) -> list[tuple[Service, str]]:
     from .. import icoonraden
 

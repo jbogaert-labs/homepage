@@ -129,7 +129,7 @@ def test_kuma_wat_niet_meekomt():
 
     mons = [
         {"id": 1, "name": "basic", "type": "http", "url": "https://a.example", "authMethod": "basic",
-         "basic_auth_user": "jonas", "basic_auth_pass": "geheim"},
+         "basic_auth_user": "alex", "basic_auth_pass": "geheim"},
         {"id": 2, "name": "oud", "type": "http", "url": "https://b.example", "basic_auth_user": "x"},
         {"id": 3, "name": "mtls", "type": "keyword", "url": "https://c.example", "keyword": "ok", "authMethod": "mtls",
          "tlsCert": "-----BEGIN CERTIFICATE-----"},

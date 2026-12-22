@@ -106,7 +106,7 @@ def _staat(etc: Path) -> dict:
 
 def test_update_van_voor_de_regel_laat_het_lan_open(tmp_path, etc):
     """Het IP van NPM in een oude homepage.env is niet nagekeken: de update zet het LAN niet zelf dicht. Pas als
-    Jonas HOMEPAGE_LAN_OPEN=0 zet, gaat het dicht, en dan blijft het dicht."""
+    de beheerder HOMEPAGE_LAN_OPEN=0 zet, gaat het dicht, en dan blijft het dicht."""
     (etc / "homepage.env").write_text(OUD)
     v = _install(tmp_path)
     assert (v["NPM_IP"], v["NPM_GOK"], v["BIJGEWERKT"], v["LAN_DICHT"]) == ("192.168.40.245", "", "1", "0")
@@ -115,12 +115,12 @@ def test_update_van_voor_de_regel_laat_het_lan_open(tmp_path, etc):
     row = lan_row()
     assert row["state"] == "half" and row["todo"][0].startswith("Bijgewerkt van een installatie van voor deze regel")
 
-    # Een volgende update zonder dat Jonas iets deed: nog altijd open, met dezelfde uitleg.
+    # Een volgende update zonder dat de beheerder iets deed: nog altijd open, met dezelfde uitleg.
     v = _install(tmp_path)
     assert (v["BIJGEWERKT"], v["LAN_DICHT"], v["LAN_REDEN"]) == ("", "0", "bijgewerkt")
     assert _env(etc) == ["HOMEPAGE_LAN_OPEN=1"]
 
-    # Werkt het via NPM: Jonas zet 0 en voert install.sh uit. Dicht, ook bij elke volgende update.
+    # Werkt het via NPM: de beheerder zet 0 en voert install.sh uit. Dicht, ook bij elke volgende update.
     env = etc / "homepage.env"
     env.write_text(env.read_text().replace("HOMEPAGE_LAN_OPEN=1", "HOMEPAGE_LAN_OPEN=0"))
     for _ in range(2):

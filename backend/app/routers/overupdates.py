@@ -1,4 +1,4 @@
-"""Plugin Over & updates (Jonas, 2026-12-13): Beheer → Over & updates.
+"""Plugin Over & updates (2026-12-13): Beheer → Over & updates.
 
 - Welke versie er draait: versie, commit, kanaal en wanneer ze gebouwd/geïnstalleerd is (/etc/homepage/versie van
   install.sh, anders rechtstreeks uit de git-repository van de code).

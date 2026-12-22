@@ -1,4 +1,4 @@
-"""Plugin CVE-radar (Jonas, 2026-12-08): lekken die nu actief misbruikt worden, voor de merken die je gebruikt.
+"""Plugin CVE-radar (2026-12-08): lekken die nu actief misbruikt worden, voor de merken die je gebruikt.
 
 - CISA KEV (Known Exploited Vulnerabilities, JSON, zonder sleutel), twee keer per dag door de worker.
 - EPSS van FIRST (kans op misbruik in de komende 30 dagen) voor de CVE's die bij je merken passen, in één oproep.

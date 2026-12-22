@@ -1,4 +1,4 @@
-"""Plugins Huisstijl en Loginscherm (Jonas, 2026-12-07)."""
+"""Plugins Huisstijl en Loginscherm (2026-12-07)."""
 import pyotp  # noqa: F401 - zelfde fixtures als de andere tests
 
 from app import plugins
@@ -15,9 +15,9 @@ async def test_standaard_aan_en_leeg(authed):
 
 
 async def test_kleur_en_naam(authed):
-    r = await authed.put("/api/huisstijl", json={"accent": "#1E90FF", "titel": " Jonas\x07 lab "})
+    r = await authed.put("/api/huisstijl", json={"accent": "#1E90FF", "titel": " Alex\x07 lab "})
     assert r.status_code == 200, r.text
-    assert r.json()["accent"] == "#1e90ff" and r.json()["titel"] == "Jonas lab"
+    assert r.json()["accent"] == "#1e90ff" and r.json()["titel"] == "Alex lab"
     for bad in ("red", "#12345", "#gggggg", "rgb(1,2,3)", "#1234567"):
         assert (await authed.put("/api/huisstijl", json={"accent": bad})).status_code == 422, bad
     assert (await authed.put("/api/huisstijl", json={"titel": "x" * 41})).status_code == 422
@@ -98,7 +98,7 @@ async def test_kijker_ziet_welke_plugins_aan_staan():
 
 
 async def test_plugins_experimental_label(authed):
-    """Jonas 14/12: plugins die nog niet stabiel zijn, krijgen het label Experimental."""
+    """14/12: plugins die nog niet stabiel zijn, krijgen het label Experimental."""
     from app import plugins
     lst = {p["key"]: p for p in (await authed.get("/api/plugins")).json()}
     assert lst["cveradar"]["experimental"] is True and lst["huisstijl"]["experimental"] is False

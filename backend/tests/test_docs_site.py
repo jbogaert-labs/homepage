@@ -1,5 +1,5 @@
 """De documentatiesite (mkdocs.yml + docs/): elke pagina in het Engels en het Nederlands, volgens de vaste regel
-publieke release (Jonas 14/12): docs/ met pagina.md + pagina.nl.md, mkdocs.yml in de root, geen eigen Pages-workflow."""
+publieke release (14/12): docs/ met pagina.md + pagina.nl.md, mkdocs.yml in de root, geen eigen Pages-workflow."""
 from pathlib import Path
 
 import yaml

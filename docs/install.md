@@ -126,7 +126,7 @@ The installer sets up PostgreSQL with TimescaleDB, nginx, the app (in `/opt/home
 and the nightly backup. It asks which channel you want: `stabiel` (the latest release, recommended) or `nieuwste`
 (the newest build). Run the same command again to update.
 
-Useful options: `NPM_IP=<ip>` (the address of your reverse proxy), `KANAAL=stabiel` or `KANAAL=nieuwste`.
+Useful options: `NPM_IP=<ip>` (the address of your reverse proxy), `CHANNEL=stable` or `CHANNEL=latest` (the Dutch `KANAAL=stabiel|nieuwste` works too).
 
 ## Behind a reverse proxy
 
@@ -154,6 +154,6 @@ From outside, the terminal, updates, actions and downloads stay closed without a
 
 1. Open the address, enter the setup code, choose a user name and password and scan the QR code with an
    authenticator app.
-2. Add services: *Manage → Import* (homepage.dev `services.yaml`, Dashy, Homer, Homarr, Glance, Uptime Kuma), or
+2. Add services: *Manage → Edit dashboard → import* (homepage.dev `services.yaml`, Dashy, Homer, Homarr, Glance, Uptime Kuma), or
    the **+** in edit mode.
 3. Optional: try the [demo data](faq.md#can-i-try-it-with-demo-data) first.

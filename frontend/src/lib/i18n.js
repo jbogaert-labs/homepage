@@ -1,4 +1,4 @@
-// Meertaligheid (Jonas, 2026-12-13): alle teksten staan in src/lib/i18n/<taal>.json, één bestand per taal. Een taal
+// Meertaligheid (2026-12-13): alle teksten staan in src/lib/i18n/<taal>.json, één bestand per taal. Een taal
 // toevoegen = alleen een bestand toevoegen (met "_naam": de naam van de taal in die taal zelf); de backend
 // (routers/taal.py) leest dezelfde map voor de lijst van talen.
 //

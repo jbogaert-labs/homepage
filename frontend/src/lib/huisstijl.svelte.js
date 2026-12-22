@@ -1,4 +1,4 @@
-// Plugins Huisstijl en Loginscherm (Jonas, 2026-12-07): eigen logo, naam en accentkleur. De backend staat in
+// Plugins Huisstijl en Loginscherm (2026-12-07): eigen logo, naam en accentkleur. De backend staat in
 // backend/app/routers/huisstijl.py. De kleur komt op <body> als --accent ("r, g, b", zoals app.css), zodat ze voorgaat
 // op het thema van cssthema (dat op <html> staat) en terugvalt zodra de plugin uit staat.
 import { api } from './api.js'

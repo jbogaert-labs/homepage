@@ -230,13 +230,13 @@ CASES = {
     "alleen Access": ({"X-Forwarded-For": "203.0.113.9", "Cf-Access-Jwt-Assertion": "eyJ.x.y"}, NPM,
                       _want("203.0.113.9", forged="1")),
     # Authentik (forward-auth in NPM): van NPM, ook zonder Cloudflare; niet rechtstreeks en niet bij vervalste headers.
-    "Authentik": ({"X-Forwarded-For": "203.0.113.9", "X-authentik-username": "jonas"}, NPM,
+    "Authentik": ({"X-Forwarded-For": "203.0.113.9", "X-authentik-username": "alex"}, NPM,
                   _want("203.0.113.9", access="authentik")),
     "Authentik via Cloudflare": ({"X-Forwarded-For": "172.70.1.2", "CF-Connecting-IP": "81.82.83.84",
-                                  "X-authentik-username": "jonas"}, NPM,
+                                  "X-authentik-username": "alex"}, NPM,
                                  _want("81.82.83.84", via="1", access="authentik")),
-    "Authentik niet van NPM": ({"X-authentik-username": "jonas"}, OTHER, _want(OTHER)),
-    "Authentik met vervalste CF": ({"X-Forwarded-For": "203.0.113.9", **CF_IP, "X-authentik-username": "jonas"}, NPM,
+    "Authentik niet van NPM": ({"X-authentik-username": "alex"}, OTHER, _want(OTHER)),
+    "Authentik met vervalste CF": ({"X-Forwarded-For": "203.0.113.9", **CF_IP, "X-authentik-username": "alex"}, NPM,
                                    _want("203.0.113.9", forged="1")),
     # Eigen X-Homepage-headers van de bezoeker worden altijd overschreven.
     "eigen headers": ({"X-Forwarded-For": "81.82.83.84", "X-Homepage-Cf-Forged": "0", "X-Homepage-Via-Cf": "1",

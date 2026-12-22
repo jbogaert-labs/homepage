@@ -17,9 +17,12 @@ def _uses():
 
 
 def test_elke_action_vast_op_een_commit():
+    # The shared checks of our own organisation have no version tags: pinned to a commit of main, with that date.
+    own = re.compile(r"\s+#\s+main \d{4}-\d{2}-\d{2}")
     loose = [f"{f}: {ref}" for f, ref, rest in _uses()
              if not ref.startswith("./") and not (re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", ref)
-                                                 and re.match(r"\s+#\s+v\d+\.\d+\.\d+", rest))]
+                                                 and (re.match(r"\s+#\s+v\d+\.\d+\.\d+", rest)
+                                                      or (ref.startswith("jbogaert-labs/") and own.match(rest))))]
     assert not loose, f"pin these actions to a commit SHA with '# vX.Y.Z': {loose}"
 
 

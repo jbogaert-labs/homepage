@@ -184,7 +184,7 @@ async def client(migrated):
 
 
 async def do_setup(c: AsyncClient, token: str = SETUP_TOKEN) -> str:
-    r = await c.post("/api/auth/setup", json={"token": token, "username": "jonas", "password": PASSWORD})
+    r = await c.post("/api/auth/setup", json={"token": token, "username": "alex", "password": PASSWORD})
     assert r.status_code == 200, r.text
     r = await c.get("/api/auth/totp/enroll")
     secret = r.json()["secret"]

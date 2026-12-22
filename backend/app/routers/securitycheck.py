@@ -21,7 +21,7 @@ async def check(user: User = Depends(current_user), db: AsyncSession = Depends(g
 
 @router.post("/secret-key-saved")
 async def secret_key_saved(request: Request, user: User = Depends(recent_auth), db: AsyncSession = Depends(get_db)):
-    """Jonas bevestigt dat hij /etc/homepage/secret.key zelf ergens veilig bewaard heeft."""
+    """De beheerder bevestigt dat hij /etc/homepage/secret.key zelf ergens veilig bewaard heeft."""
     st = await ensure_state(db, security.SECRET_SAVED, {})
     st.value = {"at": datetime.now(timezone.utc).isoformat(), "by": user.username}
     await audit(db, request, user, "secret_key_saved")

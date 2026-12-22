@@ -4,13 +4,15 @@
 //
 // big: een groot venster dat geladen blijft als het dicht is (terminalsessies lopen door); de rest is een gewoon venster.
 // code: de oude korte naam uit de titelbalk (hw, df, ...), nog klein te zien in het menu.
+// needs: het venster staat pas in het menu zodra er een tegel van dat type is (zonder is het leeg; G10). Via Ctrl+K
+// en de links in Aandacht blijft het altijd bereikbaar.
 export const WINDOWS = [
   { id: 'attention', label: 'Aandacht', hint: 'alles wat nu mis is', load: () => import('./Attention.svelte') },
   { id: 'notifications', label: 'Meldingen', hint: 'gebeurtenissen' },
 
   { id: 'health', menu: 'infra', label: 'Gezondheid', code: 'hw', big: true,
     hint: 'schijven, temperatuur, snapshots, domeinen, cluster, back-ups', load: () => import('./Health.svelte') },
-  { id: 'capacity', menu: 'infra', label: 'Capaciteit', code: 'df', hint: 'opslag, cpu, ram, stroom en prognose',
+  { id: 'capacity', menu: 'infra', label: 'Capaciteit', code: 'df', needs: ['proxmox', 'pbs'], hint: 'opslag, cpu, ram, stroom en prognose',
     load: () => import('./Capacity.svelte') },
   { id: 'network', menu: 'infra', label: 'Netwerk', code: 'net', hint: 'internet, publiek, apparaten, kaart, firewall, Wake-on-LAN, check van buitenaf',
     load: () => import('./Network.svelte') },
@@ -37,7 +39,7 @@ export const WINDOWS = [
     load: () => import('./Runbooks.svelte') },
   { id: 'opruimen', menu: 'beheer', label: 'Tegels opruimen', hint: 'archief en wat al lang down is, in één keer weg',
     load: () => import('./Opruimen.svelte') },
-  { id: 'restoretest', menu: 'beheer', label: 'Hersteltest', hint: 'back-ups maandelijks echt terugzetten (PBS)',
+  { id: 'restoretest', menu: 'beheer', label: 'Hersteltest', needs: ['proxmox'], hint: 'back-ups maandelijks echt terugzetten (PBS)',
     load: () => import('./RestoreTestWindow.svelte') },
   { id: 'overupdates', menu: 'beheer', label: 'Over & updates', plugin: 'overupdates', hint: 'versie, nieuwe releases, bijwerken met één knop, documentatie',
     load: () => import('./OverUpdates.svelte') },

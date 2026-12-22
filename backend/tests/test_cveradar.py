@@ -1,4 +1,4 @@
-"""Plugin CVE-radar (Jonas, 2026-12-08): CISA KEV gefilterd op merken, EPSS erbij, meldingen voor nieuwe lekken."""
+"""Plugin CVE-radar (2026-12-08): CISA KEV gefilterd op merken, EPSS erbij, meldingen voor nieuwe lekken."""
 
 from datetime import datetime, timedelta, timezone
 

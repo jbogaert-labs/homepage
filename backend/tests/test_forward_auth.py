@@ -16,7 +16,7 @@ async def _setup(authed, **extra):
 
 
 async def test_aanmelden_met_geheim(authed):
-    out = await _setup(authed, users={"akadmin": "jonas"})
+    out = await _setup(authed, users={"akadmin": "alex"})
     secret = out["secret"]
     assert f'X-Homepage-Forward-Secret "{secret}"' in out["snippet"] and "$authentik_username" in out["snippet"]
     settings = (await authed.get("/api/auth/forward/settings")).json()
@@ -26,14 +26,14 @@ async def test_aanmelden_met_geheim(authed):
     authed.cookies.clear()
     assert (await authed.get("/api/layout")).status_code == 401
     # Zonder geheim (rechtstreeks op het VIP, of een vervalste header): niets.
-    r = await authed.post("/api/auth/forward", headers={USER: "jonas"})
+    r = await authed.post("/api/auth/forward", headers={USER: "alex"})
     assert r.status_code == 403
-    r = await authed.post("/api/auth/forward", headers={USER: "jonas", "X-Homepage-Forward-Secret": "fout"})
+    r = await authed.post("/api/auth/forward", headers={USER: "alex", "X-Homepage-Forward-Secret": "fout"})
     assert r.status_code == 403
-    # Met geheim, naam via de koppeling akadmin → jonas.
+    # Met geheim, naam via de koppeling akadmin → alex.
     r = await authed.post("/api/auth/forward", headers={USER: "akadmin", "X-Homepage-Forward-Secret": secret})
     assert r.status_code == 200, r.text
-    assert r.json()["username"] == "jonas"
+    assert r.json()["username"] == "alex"
     assert (await authed.get("/api/layout")).status_code == 200
     # Aangemeld, maar geen verse 2FA: een gevaarlijke actie vraagt nog de eigen code.
     agen, db = await _db()
@@ -50,7 +50,7 @@ async def test_onbekende_naam_en_nieuw_geheim(authed):
     second = (await _setup(authed, new_secret=True))["secret"]
     assert second != first
     authed.cookies.clear()
-    r = await authed.post("/api/auth/forward", headers={USER: "jonas", "X-Homepage-Forward-Secret": first})
+    r = await authed.post("/api/auth/forward", headers={USER: "alex", "X-Homepage-Forward-Secret": first})
     assert r.status_code == 403  # het oude geheim werkt niet meer
     first = second
     r = await authed.post("/api/auth/forward", headers={USER: "iemand", "X-Homepage-Forward-Secret": first})
@@ -65,7 +65,7 @@ async def test_uit_en_onbekend_account(authed):
     r = await authed.put("/api/auth/forward/settings", json={"enabled": False})
     assert r.status_code == 200
     authed.cookies.clear()
-    r = await authed.post("/api/auth/forward", headers={USER: "jonas", "X-Homepage-Forward-Secret": "x"})
+    r = await authed.post("/api/auth/forward", headers={USER: "alex", "X-Homepage-Forward-Secret": "x"})
     assert r.status_code == 404
 
 
@@ -74,7 +74,7 @@ async def test_groep_wordt_kijker(authed):
     assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
     r = await authed.put("/api/auth/forward/settings", json={"enabled": True, "groups": {"bestaatniet": "niemand"}})
     assert r.status_code == 422 and "niemand" in r.json()["detail"]
-    out = await _setup(authed, users={"jonas": "jonas"}, groups={"homepage-kijkers": "kijkers", "homepage-admins": "jonas"})
+    out = await _setup(authed, users={"alex": "alex"}, groups={"homepage-kijkers": "kijkers", "homepage-admins": "alex"})
     secret = out["secret"]
     assert "X-authentik-groups $authentik_groups" in out["snippet"]
     assert (await authed.get("/api/auth/forward/settings")).json()["groups"]["homepage-kijkers"] == "kijkers"
@@ -98,16 +98,16 @@ async def test_groep_wordt_kijker(authed):
     assert (await authed.get("/api/apis")).status_code == 403
     authed.cookies.clear()
     # Een gekoppelde naam gaat voor de groep.
-    r = await authed.post("/api/auth/forward", headers={**h, USER: "jonas", "X-authentik-groups": "homepage-kijkers"})
-    assert r.json()["username"] == "jonas"
+    r = await authed.post("/api/auth/forward", headers={**h, USER: "alex", "X-authentik-groups": "homepage-kijkers"})
+    assert r.json()["username"] == "alex"
 
 
 async def test_sessies_tonen_de_methode(authed):
     """Ronde 1 nr. 6: ⚿ → sessies zegt hoe elke sessie aanmeldde."""
-    secret = (await _setup(authed, users={"jonas": "jonas"}))["secret"]
+    secret = (await _setup(authed, users={"alex": "alex"}))["secret"]
     assert {s["method"] for s in (await authed.get("/api/auth/sessions")).json()} == {"wachtwoord"}
     authed.cookies.clear()
-    r = await authed.post("/api/auth/forward", headers={USER: "jonas", "X-Homepage-Forward-Secret": secret})
+    r = await authed.post("/api/auth/forward", headers={USER: "alex", "X-Homepage-Forward-Secret": secret})
     assert r.status_code == 200
     got = {s["method"] for s in (await authed.get("/api/auth/sessions")).json() if s["current"]}
     assert got == {"forward"}
@@ -117,13 +117,13 @@ async def test_afmelden_ook_bij_authentik(authed, monkeypatch):
     """Ronde 1 nr. 5: wie via Authentik binnenkwam, krijgt bij afmelden het afmeldadres van Authentik mee."""
     from app.routers import oidc as oidc_router
 
-    secret = (await _setup(authed, users={"jonas": "jonas"}))["secret"]
+    secret = (await _setup(authed, users={"alex": "alex"}))["secret"]
     # Met wachtwoord: niets.
     r = await authed.post("/api/auth/logout")
     assert r.status_code == 200 and "authentik_logout" not in r.json()
     # Via forward-auth: de outpost op dezelfde host.
     authed.cookies.clear()
-    r = await authed.post("/api/auth/forward", headers={USER: "jonas", "X-Homepage-Forward-Secret": secret})
+    r = await authed.post("/api/auth/forward", headers={USER: "alex", "X-Homepage-Forward-Secret": secret})
     assert r.status_code == 200
     r = await authed.post("/api/auth/logout")
     assert r.json()["authentik_logout"] == "/outpost.goauthentik.io/sign_out"
@@ -150,26 +150,26 @@ async def test_groep_weg_sessies_weg(authed):
     from .conftest import PASSWORD
 
     assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
-    secret = (await _setup(authed, users={"jonas": "jonas"}, groups={"Homepage-Kijkers": "kijkers"}))["secret"]
+    secret = (await _setup(authed, users={"alex": "alex"}, groups={"Homepage-Kijkers": "kijkers"}))["secret"]
     h = {"X-Homepage-Forward-Secret": secret}
     authed.cookies.clear()
     assert (await authed.post("/api/auth/forward", headers={**h, USER: "gast", "X-authentik-groups": "homepage-kijkers"})
             ).json()["username"] == "kijkers"
     viewer = authed.cookies.get("hp_session")
     authed.cookies.clear()
-    assert (await authed.post("/api/auth/forward", headers={**h, USER: "jonas"})).json()["username"] == "jonas"
+    assert (await authed.post("/api/auth/forward", headers={**h, USER: "alex"})).json()["username"] == "alex"
     own = authed.cookies.get("hp_session")
     rows = (await authed.get("/api/auth/sessions")).json()
     assert next(s for s in rows if s["current"])["via_group"] is None
 
     # Opnieuw met wachtwoord en 2FA (instellingen vragen een verse 2FA) en de groep anders hoofdletters: blijft.
     authed.cookies.clear()
-    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+    r = await authed.post("/api/auth/login", json={"username": "alex", "password": PASSWORD,
                                                    "code": pyotp.TOTP(authed.totp_secret).now()})
     assert r.status_code == 200
     r = await authed.put("/api/auth/forward/settings", json={"enabled": True, "groups": {"homepage-kijkers": "kijkers"}})
     assert r.status_code == 200 and "sessions_revoked" not in r.json()
-    # Weg: de kijker is afgemeld, jonas (zonder groep) niet.
+    # Weg: de kijker is afgemeld, alex (zonder groep) niet.
     r = await authed.put("/api/auth/forward/settings", json={"enabled": True, "groups": {}})
     assert r.json()["sessions_revoked"] == 1
     agen, db = await _db()
@@ -182,7 +182,7 @@ async def test_groep_weg_sessies_weg(authed):
     authed.cookies.set("hp_session", viewer)
     assert (await authed.get("/api/auth/state")).json()["user"] is None
     authed.cookies.set("hp_session", own)
-    assert (await authed.get("/api/auth/state")).json()["user"]["username"] == "jonas"
+    assert (await authed.get("/api/auth/state")).json()["user"]["username"] == "alex"
 
 
 
@@ -202,7 +202,7 @@ async def test_eerste_login_via_groep_geeft_melding(authed):
     """Ronde 4 nr. 3: de eerste keer dat iemand via een groep binnenkomt (per groep en naam bij Authentik), een
     melding met naam, groep en IP. De tweede keer niet meer; een andere naam in dezelfde groep wel."""
     assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
-    secret = (await _setup(authed, groups={"homepage-kijkers": "kijkers"}, users={"akadmin": "jonas"}))["secret"]
+    secret = (await _setup(authed, groups={"homepage-kijkers": "kijkers"}, users={"akadmin": "alex"}))["secret"]
     h = {"X-Homepage-Forward-Secret": secret}
 
     async def login(name, groups="homepage-kijkers"):
@@ -244,7 +244,7 @@ async def test_groep_logins_lijst_en_vergeten(authed):
     # Als kijker: niet te zien.
     assert (await authed.get("/api/auth/groep-logins")).status_code == 403
     authed.cookies.clear()
-    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+    r = await authed.post("/api/auth/login", json={"username": "alex", "password": PASSWORD,
                                                    "code": pyotp.TOTP(authed.totp_secret).now()})
     assert r.status_code == 200
     rows = (await authed.get("/api/auth/groep-logins")).json()
