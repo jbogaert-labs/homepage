@@ -511,3 +511,18 @@ async def test_bronnen_gemeten(authed, monkeypatch, caplog):
     assert set(att.TIMINGS) == {fn.__name__ for fn in att.SOURCES}
     assert all(v >= 0 for v in att.TIMINGS.values())
     assert any("Aandacht: bron services duurde" in r.getMessage() for r in caplog.records)
+
+
+def test_geen_hersteltest_in_docker():
+    """Bug audit (M4): Docker has no monthly restore test, so no warning that it did not run."""
+    from datetime import datetime, timedelta, timezone
+
+    from app import attention
+    from app.health import selfcheck as sc
+
+    now = datetime.now(timezone.utc)
+    old = {"missing_since": (now - timedelta(days=41)).isoformat()}
+    r = sc.restore_state(None, old, now, docker=True)
+    assert r["docker"] and attention._restore(r, now, {}) == []
+    r = sc.restore_state(None, old, now)
+    assert [x["key"] for x in attention._restore(r, now, {})] == ["selfrestore"]

@@ -92,9 +92,13 @@ Loopt er iets mis: homepage-diagnose zet alles samen in één bestand.
 
 async def heartbeat(db: AsyncSession, started: datetime) -> None:
     now = datetime.now(timezone.utc).replace(microsecond=0)
+    from ..codeversie import CONTENT
     from ..codeversie import STARTED as code
+    from ..models import this_node
 
-    value = {"at": now.isoformat(), "started": started.isoformat(), "pid": os.getpid(), "code": code}
+    # node en inhoud: zo kan een andere node nagaan of de worker dezelfde versie draait (bugaudit M3).
+    value = {"at": now.isoformat(), "started": started.isoformat(), "pid": os.getpid(), "code": code,
+             "node": this_node(), "content": CONTENT}
     st = await db.get(AppState, HEARTBEAT_KEY)
     if st:
         st.value = value
@@ -224,12 +228,13 @@ def read_restore(folder: Path) -> dict | None:
             "log": v.get("log") == "1"}
 
 
-def restore_state(found: dict | None, prev: dict, now: datetime) -> dict:
+def restore_state(found: dict | None, prev: dict, now: datetime, docker: bool = False) -> dict:
     """Wat de zelfcontrole van de test bijhoudt: het laatste resultaat, wanneer de test laatst lukte, en sinds wanneer
-    er nog geen is (voor de waarschuwing na RESTORE_STALE)."""
+    er nog geen is (voor de waarschuwing na RESTORE_STALE). Bugaudit 22/12 (M4): in Docker bestaat de maandelijkse
+    test niet (het is een systemd-timer); dan geen waarschuwing dat hij niet liep (docker=True)."""
     if found is None:
         return {"status": None, "last_ok": prev.get("last_ok"),
-                "missing_since": prev.get("missing_since") or now.isoformat()}
+                "missing_since": prev.get("missing_since") or now.isoformat(), "docker": docker}
     return {**found, "last_ok": found["at"] if found["status"] == "ok" else prev.get("last_ok")}
 
 
@@ -492,7 +497,8 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     alerts["connections"] = bool(conn_why)
 
     # De maandelijkse test van de back-up: één melding per mislukte test.
-    restore = restore_state(read_restore(s.backup_dir), prev.get("restore") or {}, now)
+    restore = restore_state(read_restore(s.backup_dir), prev.get("restore") or {}, now,
+                            docker=s.beheerd_door.strip().lower() == "docker")
     if restore["status"] == "fout" and alerts.get("restore") != restore["at"]:
         notify(db, "Back-up van LabBeacon lukt niet terug te zetten",
                f"{restore['dump'] or 'De nieuwste dump'}: {restore['why'] or 'onbekende fout'}\n" +

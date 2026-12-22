@@ -16,3 +16,16 @@ async def test_herstart_nodig(authed, monkeypatch):
 def test_worker_vergelijkt_zijn_eigen_code(monkeypatch):
     monkeypatch.setattr(cv, "on_disk", lambda: "b")
     assert cv.worker_stale({"code": "a"}) and not cv.worker_stale({"code": "b"}) and not cv.worker_stale({})
+
+
+def test_worker_op_een_andere_node_vergelijkt_de_inhoud(monkeypatch):
+    """Bug audit (M3): another node built the same code at another moment: its file times differ, the content not."""
+    from app.models import this_node
+
+    monkeypatch.setattr(cv, "on_disk", lambda: "tijd-hier")
+    monkeypatch.setattr(cv, "content_on_disk", lambda: "inhoud")
+    hb = {"code": "tijd-daar", "node": "andere-node", "content": "inhoud"}
+    assert not cv.worker_stale(hb)
+    assert cv.worker_stale({**hb, "content": "oud"})
+    assert not cv.worker_stale({"code": "tijd-daar", "node": "andere-node"})  # a worker from before this fix
+    assert cv.worker_stale({**hb, "node": this_node()})  # on its own node the file times still count

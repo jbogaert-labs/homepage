@@ -50,6 +50,23 @@ def api_stale() -> bool:
     return on_disk() not in (STARTED, "?")
 
 
+def content_on_disk() -> str:
+    """De inhoud van nu (hoogstens elke 5 min opnieuw gelezen: dat leest alle bestanden)."""
+    now = time.monotonic()
+    if now - float(_CACHE.get("c_at", float("-inf"))) > 300:
+        _CACHE.update(c_at=now, c=content())
+    return str(_CACHE["c"])
+
+
 def worker_stale(heartbeat: dict | None) -> bool:
-    code = (heartbeat or {}).get("code")
-    return bool(code) and on_disk() not in (code, "?")
+    """Draait de worker oudere code dan er nu op schijf staat? Bugaudit 22/12 (M3): de tijdsvingerafdruk geldt
+    alleen op de node van de worker zelf; elke node bouwt op een eigen moment. Een andere node vergelijkt de inhoud."""
+    from .models import this_node
+
+    hb = heartbeat or {}
+    node = hb.get("node")
+    if not node or node == this_node():
+        code = hb.get("code")
+        return bool(code) and on_disk() not in (code, "?")
+    worker = hb.get("content")
+    return bool(worker) and worker != "?" and content_on_disk() not in (worker, "?")

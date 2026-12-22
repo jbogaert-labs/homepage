@@ -216,3 +216,11 @@ def test_geen_extra_netwerken(tmp_path, etc, rc):
     v = _install(tmp_path, ip6="", ip_rc=rc)
     assert (v["LAN_NETS"], v["LAN_GEO"], v["LAN_DICHT"]) == ("", "", "1")
     assert "!! " not in v["uitvoer"] and _staat(etc)["netten"] == ""
+
+
+@pytest.mark.parametrize("waarde", ["192.168.1.4/30,192.168.1.5", "fd00:1::/64", "192.168.1.5"])
+def test_npm_ip_met_netwerk_wordt_bewaard(etc, tmp_path, waarde):
+    """Bug audit (M1): a network in HOMEPAGE_NPM_IP contains the sed delimiter and stopped every update."""
+    (etc / "homepage.env").write_text("HOMEPAGE_NPM_IP=192.168.1.9\nANDER=1\n")
+    _install(tmp_path, waarde)
+    assert (etc / "homepage.env").read_text().splitlines()[:2] == [f"HOMEPAGE_NPM_IP={waarde}", "ANDER=1"]

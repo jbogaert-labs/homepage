@@ -403,6 +403,8 @@
           <p class="small e">{t('hl.rt_fout', { tijd: ago(rt.at) })} — {rt.why}</p>
         {:else if rt.status === 'overgeslagen'}
           <p class="small w">{t('hl.rt_skip', { tijd: ago(rt.at) })} — {rt.why}</p>
+        {:else if sc.checked_at && rt.docker}
+          <p class="dim small">{t('hl.rt_docker')}</p>
         {:else if sc.checked_at}
           <p class="dim small">{t('hl.rt_nog')}: <code>systemctl start homepage-backuptest</code></p>
         {/if}

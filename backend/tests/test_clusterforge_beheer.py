@@ -145,6 +145,13 @@ async def test_beheer_builds_and_keeps_the_dashboard_in_sync(authed, cfn):
     assert len(r["held_names"]) == 5 and r["held_names"] == sorted(r["held_names"], key=str.lower)
     note = (await db.execute(select(Notification).where(Notification.push_key == "clusterforge-rem"))).scalars().first()
     assert r["held_names"][0] in note.body
+    # Bug audit (M2): the next rounds with the same list add no new notification.
+    for _ in range(2):
+        r = await cfs.sync(db, http)
+        await db.commit()
+        assert r["held"] == 5
+    notes = (await db.execute(select(Notification).where(Notification.push_key == "clusterforge-rem"))).scalars().all()
+    assert len(notes) == 1
     await db.close()
     assert (await authed.get("/api/clusterforge/beheer")).json()["last"]["held_names"] == r["held_names"]
     r = (await authed.post("/api/clusterforge/beheer/sync", json={"force": True})).json()

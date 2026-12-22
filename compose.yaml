@@ -22,6 +22,9 @@ x-app: &app
     HOMEPAGE_NPM_IP: ${HOMEPAGE_NPM_IP:-}
     # From whom the API accepts X-Forwarded-For/-Proto. Empty = only the web container.
     HOMEPAGE_FORWARDED_ALLOW_IPS: ${HOMEPAGE_FORWARDED_ALLOW_IPS:-}
+    # One fixed node name for api, worker and syslog. The container id changes with every update and would show up
+    # as a new node each time.
+    HOMEPAGE_NODE_NAME: ${HOMEPAGE_NODE_NAME:-docker}
   volumes:
     - config:/etc/homepage
     - backups:/var/backups/homepage

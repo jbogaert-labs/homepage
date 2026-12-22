@@ -102,3 +102,11 @@ async def test_nieuwe_service_van_een_andere_node(client):
         assert [r["status"] for r in runs] == ["onderbroken", "onderbroken"]
     finally:
         await agen.aclose()
+
+
+def test_vaste_nodenaam_in_docker(monkeypatch):
+    """Bug audit (M5): in Docker the hostname is the container id; compose.yaml sets one fixed name."""
+    monkeypatch.setenv("HOMEPAGE_NODE_NAME", "Docker")
+    assert this_node() == "docker"
+    monkeypatch.setenv("HOMEPAGE_NODE_NAME", " ")
+    assert this_node() != ""

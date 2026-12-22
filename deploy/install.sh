@@ -661,7 +661,12 @@ sysctl -q -w net.ipv4.ping_group_range="0 2147483647" 2>/dev/null || warn "ping_
 NPM_BEWAAR="$NPM_IP"
 [ -z "$NPM_GOK" ] || NPM_BEWAAR=""
 if grep -q '^HOMEPAGE_NPM_IP=' "$CONF_DIR/homepage.env"; then
-  sed -i "s/^HOMEPAGE_NPM_IP=.*/HOMEPAGE_NPM_IP=$NPM_BEWAAR/" "$CONF_DIR/homepage.env"
+  # Zonder sed: een netwerk (192.168.1.4/30) bevat het scheidingsteken van sed en stopte zo de hele update.
+  NPM_ENV_TMP=$(mktemp)
+  NPM_BEWAAR="$NPM_BEWAAR" awk '/^HOMEPAGE_NPM_IP=/ { print "HOMEPAGE_NPM_IP=" ENVIRON["NPM_BEWAAR"]; next } { print }' \
+    "$CONF_DIR/homepage.env" > "$NPM_ENV_TMP"
+  cat "$NPM_ENV_TMP" > "$CONF_DIR/homepage.env"
+  rm -f "$NPM_ENV_TMP"
 else
   echo "HOMEPAGE_NPM_IP=$NPM_BEWAAR" >> "$CONF_DIR/homepage.env"
 fi

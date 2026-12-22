@@ -1,3 +1,4 @@
+import os
 import socket
 from datetime import datetime, timezone
 
@@ -16,8 +17,11 @@ def utcnow() -> datetime:
 
 
 def this_node() -> str:
-    """De naam van deze node (hostname zonder domein), zoals nodesleutel.py hem meldt."""
-    return (socket.gethostname().split(".")[0].lower() or "node")[:64]
+    """De naam van deze node (hostname zonder domein), zoals nodesleutel.py hem meldt. Bugaudit 22/12 (M5): in Docker
+    is de hostname de id van de container, elke update een andere en per container een andere: daar zet compose.yaml
+    een vaste naam in HOMEPAGE_NODE_NAME, voor api, worker en syslog dezelfde."""
+    name = os.environ.get("HOMEPAGE_NODE_NAME", "").strip() or socket.gethostname()
+    return (name.split(".")[0].lower() or "node")[:64]
 
 
 class Base(DeclarativeBase):
