@@ -108,6 +108,38 @@ for an existing installation see *Installation → Requirements*.
   merge. The documentation deploy uses a per-attempt artifact name and retries once after 30 seconds.
 
 ### Fixed
+- One secret that a node cannot decrypt (a different `secret.key`, or a dump restored on a new installation) no
+  longer breaks the dashboard with HTTP 500. The tile shows "secret unreadable" and the secrets can be entered again;
+  integrations, SSH scans and self-healing report a clear error; signing in with 2FA explains how to recover.
+- Cluster: an API that starts no longer marks manual updates and new-service runs of another node as interrupted
+  (migration 0048). A run of another node only counts as interrupted once that node is gone.
+- The installer no longer stops when `HOMEPAGE_NPM_IP` contains a network such as `192.168.1.4/30`.
+- The ClusterForge safety brake notifies once (again when the list changes, or after a day) instead of every five
+  minutes.
+- Cluster: "the worker still runs the old version" no longer appears on nodes that built the same code at another
+  moment; the heartbeat now carries the node and a content fingerprint.
+- Docker: no more warning about a monthly restore test that does not exist there, and one fixed node name for all
+  containers (`HOMEPAGE_NODE_NAME`, default `docker`) so updates no longer leave ghost nodes behind.
+- Docker: the web container looks up the API through Docker's DNS on every request, so restarting only the API no
+  longer gives 502 errors.
+- No certificate notification during maintenance; the expiry date is still kept.
+- Nightly updates: an unexpected error while rolling back no longer stops the other runs of the night; with the hour
+  set to 2 the updates also run in the night of the change to summer time.
+- A manual update that can no longer run now sends the usual notification.
+- Rolling back and cleaning up update snapshots look up the current node of a VM or container after a migration.
+- The off-site copy keeps the time of each dump, so Health shows the newest dump as newest.
+- ntfy: a failure halfway through a round no longer sends the first messages again; messages bundled into "N more"
+  get no separate "resolved" message later.
+- Cluster: nodes that start at the same time no longer overwrite each other's report; only one node sends "the
+  worker is not running".
+- An invalid `HOMEPAGE_TIMEZONE` uses the same fallback everywhere, with a line in the log.
+- Self-update: a request made while an update runs waits for its turn instead of disappearing; a local tag with the
+  same name and another commit no longer makes the update fail.
+- ClusterForge: a short failure to fetch the security overview no longer repeats the critical notification;
+  cluster messages no longer say "same Proxmox version" when only the patch level differs, or "back in order" when
+  a Proxmox tile was removed.
+- English interface: the remaining fixed Dutch texts are translated (capacity, API manager, tile form, maintenance
+  question, confirmation buttons, slow and loss notes); a test keeps new ones out.
 - ntfy messages started with "Homepage:" instead of the new name; they now start with "LabBeacon:".
 - A fresh installation no longer shows "Emergency plan outdated: something looked like a secret" (the default
   database password and the default ntfy topic counted as secrets) or "No recent backup" during its first day.

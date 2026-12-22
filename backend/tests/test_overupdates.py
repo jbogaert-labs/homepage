@@ -222,7 +222,7 @@ def test_installer_zet_de_zelfupdate_klaar():
     assert "PathExists=/var/lib/homepage-zelfupdate/aanvraag.d/aanvraag" in path
     zu = (ROOT / "deploy" / "zelfupdate.sh").read_text()
     # De code komt altijd van de eigen origin, nooit van een adres uit de aanvraag.
-    assert 'fetch -q origin "refs/tags/$TAG:refs/tags/$TAG"' in zu and "homepage-terugzetten --ja" in zu
+    assert 'fetch -q origin "+refs/tags/$TAG:refs/tags/$TAG"' in zu and "homepage-terugzetten --ja" in zu
     assert "cf-homepage" in zu
 
 
