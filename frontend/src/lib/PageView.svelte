@@ -436,12 +436,17 @@
   .list :global(.tile .ic img) { max-width: 20px; max-height: 20px }
   .list :global(.tile .letter) { font-size: 11px; border-radius: 5px }
   .list :global(.tile .txt) { flex-direction: row; align-items: baseline; gap: 8px; flex: 1 }
-  .list :global(.tile .name) { flex: none; max-width: 55% }
+  .list :global(.tile .name) { flex: none; max-width: 55%; display: block; white-space: nowrap; text-overflow: ellipsis }
   .list :global(.tile .wf), .list :global(.tile .spark) { display: none }
   .view { display: contents }
+  /* Op aanraakschermen staat de ▤-knop vast rechts in de rij: houd de tekst ervoor (G5). */
+  @media (hover: none) {
+    .list :global(.tile) { padding-right: 44px }
+    .list :global(.tile .info) { height: 100% }
+  }
   @media (max-width: 560px) {
-    .list .tiles { grid-template-columns: 1fr }
-    .tiles { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)) }
+    .list .tiles { grid-template-columns: minmax(0, 1fr) }
+    .tiles { grid-template-columns: repeat(auto-fill, minmax(min(138px, 100%), 1fr)) }
     .groups { gap: 12px; margin-top: 12px }
     .tabs, .tools { padding-left: 16px; padding-right: 16px }
   }

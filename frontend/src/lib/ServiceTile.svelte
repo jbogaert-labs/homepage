@@ -185,7 +185,7 @@
 
 <style>
   .tile {
-    position: relative; display: flex; gap: 10px; align-items: center; padding: 10px 12px; min-height: 58px;
+    position: relative; display: flex; gap: 10px; align-items: center; padding: 10px 12px; min-height: 58px; min-width: 0;
     border-radius: 10px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .06); border-left: 3px solid #555;
     text-decoration: none; color: var(--text); transition: background .2s, border-color .2s, transform .1s;
   }
@@ -203,7 +203,11 @@
     background: rgba(255, 255, 255, .1); color: var(--text-h); font-weight: 700
   }
   .txt { display: flex; flex-direction: column; min-width: 0 }
-  .name { font-size: 13.5px; color: var(--text-h); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  /* Een lange naam mag over twee regels (G11), de omschrijving blijft één regel; de volle tekst staat in de tooltip. */
+  .name {
+    font-size: 13.5px; color: var(--text-h); overflow: hidden; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2
+  }
   .desc { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .wf { display: flex; gap: 4px 10px; flex-wrap: wrap; margin-top: 3px; font-size: 11px; color: var(--text); overflow: hidden; max-height: 30px }
   .wf .f { white-space: nowrap }
