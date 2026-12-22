@@ -173,8 +173,8 @@ async def run_diskguard(db: AsyncSession) -> dict:
         lines.append(await _consumers(db, hyper))
         value["warned"] = True
     if lines:
-        title = (f"Schijf van de homepage is {d['pct']:.0f}% vol" if d["pct"] >= LIMIT else
-                 f"Schijf van de homepage was {before:.0f}% vol: oude logregels opgeruimd")
+        title = (f"Schijf van LabBeacon is {d['pct']:.0f}% vol" if d["pct"] >= LIMIT else
+                 f"Schijf van LabBeacon was {before:.0f}% vol: oude logregels opgeruimd")
         notify(db, title, "\n".join(lines), level="warn", source="homepage")
     return _save(db, st, value)
 

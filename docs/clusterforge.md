@@ -6,7 +6,7 @@ ClusterForge en het dashboard werken op drie manieren samen. Je kan ze los of sa
 |---|---|---|
 | A | **Apps als tegels**: ClusterForge herkent de apps op je nodes, het dashboard maakt er tegels van (elke minuut) | API-beheer, API van soort *ClusterForge* |
 | B | **Clusters en nodes**: een tegel per HA-cluster en per node, met status, updates en incidenten (beheer, elke 5 minuten) | mini dashboard van de ClusterForge-tegel → beheer |
-| C | **Het dashboard zelf als cluster** in ClusterForge (template `homepage`): bijwerken via ClusterForge | ClusterForge → het homepage-cluster |
+| C | **Het dashboard zelf als cluster** in ClusterForge (template `homepage`): bijwerken via ClusterForge | ClusterForge → het LabBeacon-cluster |
 
 Alles leest via de alleen-lezen dashboard-API van ClusterForge. Het dashboard verandert niets in ClusterForge.
 
@@ -119,7 +119,7 @@ ClusterForge bij, dan komen de nodetegels er vanzelf bij.
 Draait het dashboard als cluster (template `homepage`), dan:
 
 - **Nooit** `bootstrap.sh`, `install.sh` of `homepage-terugzetten` op een node. Die stoppen meteen en veranderen niets.
-- **Bijwerken**: ClusterForge → het homepage-cluster → **Specificatie** → **Wijzigen…** → **Versie van de homepage**
+- **Bijwerken**: ClusterForge → het LabBeacon-cluster → **Specificatie** → **Wijzigen…** → **Versie van de homepage**
   (een branch, tag of commit) → **Toepassen**. ClusterForge bouwt elke node en zet de database één keer bij.
 - Daarna op elke node, de node met de VIP als laatste: `systemctl restart cf-homepage-api cf-homepage-worker`.
 - Nakijken: geen rode melding *Nieuwe versie gebouwd, maar de API draait nog de oude* onder **!**, en `Ctrl+K` →
@@ -132,7 +132,7 @@ Draait het dashboard als cluster (template `homepage`), dan:
   die nodes; heeft een node een andere sleutel, dan staat dat rood in **!** Aandacht. Zet dan op elke node dezelfde
   `secret.key` (via ClusterForge) en herstart de API daar.
 - **Elke node dezelfde versie**: de API van elke node meldt zich ook elk uur, met een vingerafdruk van de inhoud van
-  zijn code. **Gezondheid → homepage zelf** toont de nodes (code, gestart, secret.key, client secret, laatst gemeld).
+  zijn code. **Gezondheid → LabBeacon zelf** toont de nodes (code, gestart, secret.key, client secret, laatst gemeld).
   Werd een node na een update niet herstart, of draait hij andere code, dan staat dat oranje in **!** Aandacht. Het
   diagnosebestand bevat dezelfde tabel. De tabel toont ook wanneer de worker van elke node zich laatst meldde, en een
   node die weg is uit het cluster haal je eruit met *vergeet*. Het auditlog onthoudt per regel welke node het verzoek

@@ -522,7 +522,7 @@ def _cf_stil(v: dict, now: datetime) -> dict | None:
         return None
     return item("cf-sync-stil", "warn", "integraties", f"ClusterForge-tegels: al {ago(now - last)} niet meer gesynchroniseerd",
                 "De sync van het ClusterForge-beheer loopt normaal om de 5 minuten, maar de laatste poging is van "
-                f"{ago(now - last)} geleden. Draait de worker (Gezondheid → homepage)? Op de container: "
+                f"{ago(now - last)} geleden. Draait de worker (Gezondheid → LabBeacon)? Op de container: "
                 "systemctl status homepage-worker (of cf-homepage-worker op de cluster van ClusterForge).",
                 {"window": "health", "tab": "homepage"}, sig=at, since=last)
 
@@ -1152,7 +1152,7 @@ async def proxy_untrusted(db: AsyncSession, now: datetime, ctx: dict) -> list[di
                  f"Sessies, het auditlog en de modus van buitenaf zien daardoor {h['proxy']} in plaats van het adres "
                  f"van de bezoeker (laatst {h['client']}), en van buitenaf telt dan als thuis. Is {h['proxy']} je "
                  f"Nginx Proxy Manager, zet dan HOMEPAGE_NPM_IP={h['proxy']} (op ClusterForge: in de specificatie van "
-                 "het homepage-cluster, anders in /etc/homepage/homepage.env en install.sh opnieuw). Een andere proxy: "
+                 "het LabBeacon-cluster, anders in /etc/homepage/homepage.env en install.sh opnieuw). Een andere proxy: "
                  f"HOMEPAGE_TRUSTED_PROXIES={h['proxy']}. Herstart daarna de API.",
                  {"window": "security", "tab": "outside"}, sig=h["proxy"])]
 

@@ -608,7 +608,7 @@ async def test_test_button_and_delete(authed, monkeypatch):
     monkeypatch.setattr(webpush_router, "make_client", svc.client)
     r = await authed.post(f"/api/webpush/subscriptions/{first['id']}/test")
     assert r.json() == {"ok": True, "error": None}
-    assert svc.to(a)[0]["title"] == "Testmelding van de homepage"
+    assert svc.to(a)[0]["title"] == "Testmelding van LabBeacon"
     svc.status[A] = 400
     r = await authed.post(f"/api/webpush/subscriptions/{first['id']}/test")
     assert r.json() == {"ok": False, "error": "HTTP 400: nee"}

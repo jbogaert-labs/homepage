@@ -6,7 +6,7 @@ Het dashboard meldt dingen langs drie wegen. Je kan ze los of samen gebruiken.
 |---|---|---|---|
 | 🔔 | **Meldingencentrum**, de bel in de titelbalk | alles, altijd | niets: staat altijd aan |
 | 📱 | **Web push** op je gsm of browser | meteen, vanaf het niveau dat je per toestel kiest | Instellingen → Meldingen op je gsm |
-| ✉ | **ntfy** (de centrale ntfy van het homelab, plugin) | alleen de eigen meldingen van de homepage, als problemen met een ID | Instellingen → Meldingen (ntfy) |
+| ✉ | **ntfy** (de centrale ntfy van het homelab, plugin) | alleen de eigen meldingen van LabBeacon, als problemen met een ID | Instellingen → Meldingen (ntfy) |
 
 Wat er **nu** mis is, staat niet in de meldingen maar onder **! Aandacht**. De meldingen zijn wat er gebeurde. De
 **tijdlijn** is het archief.
@@ -74,7 +74,7 @@ wijzigen, en het token komt nooit in de database, de browser of de logs. Uitzett
 Eén meldingsysteem voor heel het homelab, met ntfy als transport en één topic per applicatie. Afspraken:
 
 1. **Niets dubbel.** ClusterForge meldt alle infra: een dienst up/down, schijf, back-ups, certificaten van diensten,
-   updates, DB-replica's, en stuurt dat naar het kanaal van de betreffende app. De homepage stuurt daarom **geen**
+   updates, DB-replica's, en stuurt dat naar het kanaal van de betreffende app. LabBeacon stuurt daarom **geen**
    meldingen meer over tegels die plat liggen of traag zijn (ook niet voor "kritieke" tegels) en niets over haar eigen
    gezondheid (schijf, PostgreSQL, worker). Die blijven wel in het meldingencentrum en via web push.
 2. **Problemen, geen berichtenstroom.** Elke melding heeft een vaste **probleem-ID** (bv. `wan:poort:8080`,
@@ -83,10 +83,10 @@ Eén meldingsysteem voor heel het homelab, met ntfy als transport en één topic
    sluit het. Komt een open probleem terug, dan wordt dat gebundeld: niets nieuws, tenzij het erger wordt; na 24 uur
    één herinnering "(nog open)" met hoe vaak het gezien werd.
 3. **Prioriteitentabel** (voor alle apps): 5 = dienst plat/dataverlies, 4 = degraded/back-up mislukt, 3 =
-   waarschuwing, 2 = info, 1 = gelukt/ruis. De homepage gebruikt geen 5: rood = 4, oranje = 3, info en Opgelost = 2,
+   waarschuwing, 2 = info, 1 = gelukt/ruis. LabBeacon gebruikt geen 5: rood = 4, oranje = 3, info en Opgelost = 2,
    de rustige dag = 1.
 
-Wat de homepage wel naar ntfy stuurt:
+Wat LabBeacon wel naar ntfy stuurt:
 
 | Bron | Probleem-ID | Prio | Opgelost als |
 |---|---|---|---|
@@ -116,10 +116,10 @@ Verder:
 - Het venster toont de **open problemen** (gemeld via ntfy, nog zonder Opgelost).
 - Elke melding heeft een **link** naar het dashboard (de melding zelf of het meldingencentrum): je eigen link, of het
   adres waarop je het dashboard opende toen je Bewaren of Testmelding sturen koos. Titels beginnen met "Homepage:".
-- ntfy plat of geen token: de homepage werkt gewoon verder. De worker wacht hoogstens 5 seconden en probeert later
+- ntfy plat of geen token: LabBeacon werkt gewoon verder. De worker wacht hoogstens 5 seconden en probeert later
   opnieuw (30 s, 2 min, 10 min, 30 min); niets gaat verloren. Een melding die 12 uur niet weg raakte, komt niet meer
   apart (een Opgelost wel).
-- Een oudere ntfy die `sequence_id` niet kent: de homepage stuurt dan zonder; de ID staat nog in de tekst.
+- Een oudere ntfy die `sequence_id` niet kent: LabBeacon stuurt dan zonder; de ID staat nog in de tekst.
 - "Kritiek" op een tegel en *Melden: ook meteen via ntfy* bestaan nog (ClusterForge-beheer, Kuma-import), maar sturen
   niets meer naar ntfy: up/down is van ClusterForge.
 - Firewall: elk privé-VLAN mag al naar `192.168.40.11` TCP 80 (ClusterForge declareert *uitgaand TCP 80 naar

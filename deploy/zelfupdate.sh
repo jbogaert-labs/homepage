@@ -143,7 +143,7 @@ if [ "$RC" -ne 0 ]; then
     if gezond; then
       status teruggezet installeren "Installeren van $TAG mislukte voor de database veranderde: ${VAN:-${PREV:0:7}} draait nog. Details in het log."
     else
-      status mislukt installeren "Installeren van $TAG mislukte en de homepage antwoordt niet. Op de container: homepage-diagnose."
+      status mislukt installeren "Installeren van $TAG mislukte en LabBeacon antwoordt niet. Op de container: homepage-diagnose."
     fi
     exit 1
   fi
@@ -151,7 +151,7 @@ if [ "$RC" -ne 0 ]; then
 fi
 
 # 4. Healthcheck.
-status bezig healthcheck "Wachten tot de homepage gezond is."
+status bezig healthcheck "Wachten tot LabBeacon gezond is."
 gezond || terugdraaien "$TAG is geïnstalleerd, maar /api/healthz werd niet gezond binnen $HEALTH_SEC s."
 
 # Wat bootstrap.sh ook onthoudt: een release = kanaal stabiel.

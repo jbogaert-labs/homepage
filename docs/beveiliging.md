@@ -17,10 +17,10 @@ Instellingen → Huisstijl). Ze hebben dezelfde regels:
 
 ## 1. Blootstelling WAN
 
-**Infra → Blootstelling WAN.** Eén keer per dag vraagt de homepage `https://internetdb.shodan.io/<ip>` (zonder
+**Infra → Blootstelling WAN.** Eén keer per dag vraagt LabBeacon `https://internetdb.shodan.io/<ip>` (zonder
 sleutel). Je ziet open poorten, CVE's (met een link naar NVD), tags, hostnamen en software (CPE).
 
-- **IP**: standaard het publieke IP dat de homepage zelf opvolgt (Netwerk). Je kunt ook een vast WAN-IP instellen.
+- **IP**: standaard het publieke IP dat LabBeacon zelf opvolgt (Netwerk). Je kunt ook een vast WAN-IP instellen.
 - **Meldingen**: een nieuwe open poort of een nieuwe CVE ten opzichte van de vorige keer is oranje (ntfy: high). Een
   poort die dicht ging, is info. De eerste meting, en de eerste meting na een nieuw IP, is een nulmeting zonder melding.
 - **404 van InternetDB** betekent dat Shodan niets over het IP weet. Dat is goed nieuws: niets open gezien.
@@ -39,7 +39,7 @@ openen het met `dash.open('ipreputatie', { ip })`. Een privé-adres gaat nooit n
 
 - Elke bron apart aan of uit (⚙ in het venster). Daar vul je ook de sleutels en het quotum in.
 - Een antwoord blijft **24 uur** bewaard per bron en IP, in de database (gedeeld door de nodes).
-- De homepage telt zelf mee en leest `X-RateLimit-Remaining` waar de bron dat geeft. **Is het quotum op, dan vraagt hij
+- LabBeacon telt zelf mee en leest `X-RateLimit-Remaining` waar de bron dat geeft. **Is het quotum op, dan vraagt hij
   die bron niets meer** tot de volgende dag of maand. In het kaartje Beveiliging zie je het verbruik; vanaf 80% is het
   oranje, en een geweigerde sleutel ook.
 - Het oordeel is het slechtste van de bronnen: kwaadaardig, verdacht, onbekend of goed.
@@ -70,7 +70,7 @@ de leverancier of het product bevat de naam, hoofdletters maken niet uit. Voor d
 | Tor-exits | `check.torproject.org/torbulkexitlist` | geen | exitnodes van Tor |
 
 - De Auth-Key van abuse.ch is gratis (auth.abuse.ch) en geldt voor alle drie hun feeds.
-- De homepage bewaart alleen tellers en de top-5, niet de lijsten zelf.
+- LabBeacon bewaart alleen tellers en de top-5, niet de lijsten zelf.
 - Staat je **publieke IP** op Feodo, Spamhaus DROP of de Tor-lijst, dan krijg je een rode melding (ntfy: urgent). Gaat
   het er weer af, dan komt er een "opgelost".
 
@@ -92,7 +92,7 @@ want crt.sh is traag) alle geldige certificaten voor je domein op uit de openbar
 
 **Infra → Actieve bans.** Elk half uur vraagt de worker de beslissingen van je CrowdSec op via de lokale API:
 `GET <LAPI>/v1/decisions` met kop `X-Api-Key`. Maak de sleutel op de CrowdSec-machine met
-`cscli bouncers add homepage-dashboard`. Een bouncer-sleutel mag alleen lezen: de homepage kan niets bannen of
+`cscli bouncers add homepage-dashboard`. Een bouncer-sleutel mag alleen lezen: LabBeacon kan niets bannen of
 vrijgeven.
 
 - Je ziet het aantal bans, per herkomst (eigen detectie, met de hand, console, community-blokkeerlijst), de
@@ -104,7 +104,7 @@ vrijgeven.
 
 ## 7. API-sleutels en verbruik
 
-**Infra → API-sleutels en verbruik.** Eén overzicht van elke dienst die de homepage gebruikt. Deze plugin vraagt zelf
+**Infra → API-sleutels en verbruik.** Eén overzicht van elke dienst die LabBeacon gebruikt. Deze plugin vraagt zelf
 niets op bij de diensten: hij leest wat de andere plugins al bijhouden.
 
 - **Sleutel**: alleen de laatste 4 tekens. Van een wachtwoord zie je enkel dat het er is.
@@ -114,7 +114,7 @@ niets op bij de diensten: hij leest wat de andere plugins al bijhouden.
   ingesteld bij IP-reputatie, anders de limiet uit de antwoordkoppen (`X-RateLimit-*`) als de dienst die meegeeft.
 - **API-beheer** (Cloudflare, Proxmox, PBS, Home Assistant, GitHub, Authentik, ...): de sleutels per veld gemaskeerd,
   met geldigheid en vervaldatum uit de tokencontrole van de worker (twee keer per dag; Cloudflare via
-  `/user/tokens/verify`). Het verbruik van die API's telt de homepage niet.
+  `/user/tokens/verify`). Het verbruik van die API's telt LabBeacon niet.
 - **Zoeken**: de Brave-sleutel gemaskeerd; het verbruik zie je in het dashboard van Brave.
 - Het kaartje Beveiliging toont een geweigerde sleutel in het rood, en een quotum boven 80 % of een token dat binnen
   30 dagen verloopt in het oranje.
@@ -124,8 +124,8 @@ Het overzicht zelf maakt geen verbindingen. De extra metingen hieronder wel (zie
 ### Cloudservices per app
 
 Het tabblad **Per app** toont de inventaris van ClusterForge (8/12): elke externe dienst onder elke app die hem
-gebruikt, met wat de homepage ervan meet. "Niet gemeten" staat alleen in de inventaris; "niet ingesteld" betekent dat
-de sleutel of het adres ontbreekt, en dan vraagt de homepage niets op. De lijst staat in `backend/app/cloudverbruik.py`
+gebruikt, met wat LabBeacon ervan meet. "Niet gemeten" staat alleen in de inventaris; "niet ingesteld" betekent dat
+de sleutel of het adres ontbreekt, en dan vraagt LabBeacon niets op. De lijst staat in `backend/app/cloudverbruik.py`
 (`CATALOGUS`).
 
 Acht extra metingen, elk met een eigen cache en time-out, alleen lezen; faalt er een, dan blijft de laatste waarde
@@ -133,18 +133,18 @@ met "verouderd":
 
 | Dienst | Hoe | Sleutel | Cache |
 |---|---|---|---|
-| OpenSubtitles | statusadres van **media** zonder sleutel (zie hieronder) | blijft in media | 1 uur |
+| OpenSubtitles | statusadres van **HomeCloud-X** zonder sleutel (zie hieronder) | blijft in HomeCloud-X | 1 uur |
 | GitHub | `GET https://api.github.com/rate_limit` (telt zelf niet mee) | het projectstatus-token uit API-beheer | 30 min |
 | Brevo | `GET https://api.brevo.com/v3/account`: credits tegenover het dagquotum (standaard 300) | eigen Brevo API-sleutel | 1 uur |
 | Docker Hub | anonieme pull-limiet van je publieke IP: token van `auth.docker.io`, dan `HEAD` op het manifest van `ratelimitpreview/test` (telt niet als pull) | geen | 3 uur |
 | Let's Encrypt | geen API: de vervaldata die de checks van de tegels al zien (NPM-publicaties) | geen | live |
-| CrowdSec CTI | met dezelfde sleutel als AI-verslag delen ze het quotum: met "gedeeld" (standaard aan) geldt wat CrowdSec als resterend meegeeft | (IP-reputatie) | – |
+| CrowdSec CTI | met dezelfde sleutel als LabSentry delen ze het quotum: met "gedeeld" (standaard uit) geldt wat CrowdSec als resterend meegeeft | (IP-reputatie) | – |
 | TMDB | `GET https://api.themoviedb.org/3/configuration`: alleen geldig of niet | v3-sleutel of v4-leestoken | 6 uur |
 | Anthropic | `GET https://api.anthropic.com/v1/organizations/cost_report` (per dag, tot gisteren) tegenover het budget | admin-sleutel (`sk-ant-admin…`) | 6 uur |
 
 Het budget van Anthropic (`monthly_budget_usd` in ClusterForge) vul je voorlopig zelf in bij Instellingen.
 
-**Statusadres van media voor OpenSubtitles.** De homepage kopieert de sleutel van media niet. Media geeft op een
+**Statusadres van HomeCloud-X voor OpenSubtitles.** LabBeacon kopieert de sleutel van HomeCloud-X niet. HomeCloud-X geeft op een
 adres in het LAN, zonder sleutel, wat het zelf uit `GET /api/v1/infos/user` van OpenSubtitles haalt:
 
 ```json

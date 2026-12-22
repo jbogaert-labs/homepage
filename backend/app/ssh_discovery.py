@@ -116,7 +116,7 @@ def _fout(integ, e: IntegrationError) -> str:
     text = str(e)
     if text == "Time-out":
         return (f"Time-out: {integ.base} antwoordt niet binnen {TIMEOUT:g} s. Een ander adres na een nieuwe cluster, "
-                "of laat de firewall de homepage niet door naar dat adres?")
+                "of laat de firewall LabBeacon niet door naar dat adres?")
     return text
 
 

@@ -294,7 +294,7 @@ async def test_selfcheck_backup_offsite_and_worker(authed, tmp_path, monkeypatch
     v = await sc.run_selfcheck(db, offsite_on=True)
     await db.commit()
     assert v["stale"] and "bestaat niet" in v["offsite"]["error"]
-    assert await _titles(db) == ["Geen recente back-up van de homepage", "Kopie van de back-up buiten de container mislukt"]
+    assert await _titles(db) == ["Geen recente back-up van LabBeacon", "Kopie van de back-up buiten de container mislukt"]
 
     (src / "homepage-2026-10-03.dump").write_bytes(b"PGDMP-oud")
     old = time.time() - 3 * 86400
@@ -333,7 +333,7 @@ async def test_selfcheck_backup_offsite_and_worker(authed, tmp_path, monkeypatch
     await authed.get("/api/health/summary")
     agen2, db2 = await _db()
     titles = await _titles(db2)
-    assert titles.count("De worker van de homepage draait niet") == 1
+    assert titles.count("De worker van LabBeacon draait niet") == 1
 
 
 async def test_selfcheck_uurtotalen(authed, tmp_path, monkeypatch):
@@ -440,9 +440,9 @@ async def test_selfcheck_test_van_de_back_up(authed, tmp_path, monkeypatch):
     await run()
     assert r["status"] == "fout" and r["at"] == bad and r["last_ok"] == good and "COPY failed" in r["why"]
     titles = await _titles(db)
-    assert titles.count("Back-up van de homepage lukt niet terug te zetten") == 1
+    assert titles.count("Back-up van LabBeacon lukt niet terug te zetten") == 1
     note = (await db.execute(select(Notification).where(
-        Notification.title == "Back-up van de homepage lukt niet terug te zetten"))).scalar_one()
+        Notification.title == "Back-up van LabBeacon lukt niet terug te zetten"))).scalar_one()
     assert note.level == "err" and "COPY failed" in note.body and "systemctl start homepage-backuptest" in note.body
     assert f"Wat pg_restore schreef: {tmp_path / 'backuptest.log'}." in note.body
     assert "terugzetten mislukt" in (await authed.get("/api/health/summary")).json()["problems"]
@@ -452,7 +452,7 @@ async def test_selfcheck_test_van_de_back_up(authed, tmp_path, monkeypatch):
     early = result(0, "0", "PostgreSQL niet bereikbaar: connection refused", log="")
     assert (await run())["log"] is False
     note = (await db.execute(select(Notification).where(
-        Notification.title == "Back-up van de homepage lukt niet terug te zetten").order_by(Notification.id.desc())
+        Notification.title == "Back-up van LabBeacon lukt niet terug te zetten").order_by(Notification.id.desc())
     )).scalars().first()
     assert "niet bereikbaar" in note.body and "backuptest.log" not in note.body
     items = {i["key"]: i for i in (await authed.get("/api/attention")).json()["items"]}
@@ -461,7 +461,7 @@ async def test_selfcheck_test_van_de_back_up(authed, tmp_path, monkeypatch):
     result(0, "1")
     assert (await run())["status"] == "ok"
     events = [e.title for e in (await db.execute(select(Event))).scalars()]
-    assert "Terugzetten van de back-up van de homepage lukt weer" in events
+    assert "Terugzetten van de back-up van LabBeacon lukt weer" in events
     assert "selfrestore" not in {i["key"] for i in (await authed.get("/api/attention")).json()["items"]}
     # Een onleesbaar resultaat telt als nooit getest; wat er laatst lukte, blijft onthouden.
     (tmp_path / sc.RESTORE_FILE).write_text("rommel\n")

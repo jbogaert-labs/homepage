@@ -245,7 +245,7 @@ def _target(p: dict, src_name: str) -> tuple[dict, list]:
             "sync-job $J bestaat al", "sync-job $J bestaat nog niet",
             otherwise=(f"proxmox-backup-manager sync-job create \"$J\" --store '{p['dst_store']}' --remote \"$R\" "
                        f"--remote-store '{p['src_store']}' --schedule '{p['schedule']}' --remove-vanished false "
-                       f"--comment 'kopie van {slug(src_name)}, door de homepage'",),
+                       f"--comment 'kopie van {slug(src_name)}, door LabBeacon'",),
             note="blijft zoals hij is, uur en datastores worden niet aangepast"),
     ]
 

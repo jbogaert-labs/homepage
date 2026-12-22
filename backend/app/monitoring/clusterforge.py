@@ -73,7 +73,7 @@ CATEGORIES: list[tuple[str, tuple[str, ...]]] = [
                    "jdownloader", "youtubedl", "ytdl")),
     ("Domotica", ("homeassistant", "hass", "zigbee2mqtt", "zigbee", "mqtt", "mosquitto", "nodered", "esphome",
                   "frigate", "scrypted", "domoticz", "openhab", "homebridge", "solar", "p1")),
-    ("AI", ("ai", "ollama", "openwebui", "webui", "llm", "comfyui", "localai", "aiverslag", "whisper", "qwen")),
+    ("AI", ("ai", "ollama", "openwebui", "webui", "llm", "comfyui", "localai", "aiverslag", "labsentry", "whisper", "qwen")),
     ("Productiviteit", ("nextcloud", "paperless", "agenda", "calendar", "radicale", "baikal", "bookstack", "wiki",
                         "outline", "vikunja", "mealie", "tandoor", "firefly", "actual", "onlyoffice", "collabora",
                         "joplin", "trilium", "memos", "linkwarden", "wallabag", "freshrss", "miniflux", "hedgedoc",
@@ -167,7 +167,7 @@ def name_from_href(href: str | None, slug: str, key: str = "", description: str 
 
 
 _KNOWN = {"truenas": "TrueNAS", "adguard": "AdGuard", "pbs": "PBS", "pve": "PVE", "npm": "NPM", "opnsense": "OPNsense",
-          "homeassistant": "Home Assistant", "vaultx": "VaultX", "clusterforge": "ClusterForge"}
+          "homeassistant": "Home Assistant", "vaultx": "Vault-X", "clusterforge": "ClusterForge"}
 
 
 def _pretty(word: str) -> str:

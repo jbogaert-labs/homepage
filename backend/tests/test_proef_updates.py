@@ -155,7 +155,7 @@ async def test_proef_vm_via_api_zonder_geheimen_en_zonder_open_transactie(authed
     assert snap["machine"] == "qemu 100 op node pve50 (https://pve.example.com)"
     assert snap["who"] == "API-token homepage-acties@pve!acties"
     name = snap["data"]["snapname"]
-    assert name.startswith("hp-upd-") and snap["data"]["description"].startswith("voor updates via homepage")
+    assert name.startswith("hp-upd-") and snap["data"]["description"].startswith("voor updates via LabBeacon")
     assert inst["machine"] == f"opnsense (jonas@127.0.0.1:{port})" and inst["who"] == "jonas met sudo -n"
     assert inst["script"].startswith("sudo -n sh -c")
     assert back["call"] == f"POST /api2/json/nodes/pve50/qemu/100/snapshot/{name}/rollback" and back["data"] == {"start": 1}

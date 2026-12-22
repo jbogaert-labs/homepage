@@ -117,7 +117,7 @@ async def test_schijfbewaker_ruimt_dag_per_dag_op(authed, monkeypatch, tmp_path)
         assert await _chunks(db) == 8
     notes = await _notes(db)
     assert [(n.title, n.level) for n in notes] == [
-        ("Schijf van de homepage was 80% vol: oude logregels opgeruimd", "warn")]
+        ("Schijf van LabBeacon was 80% vol: oude logregels opgeruimd", "warn")]
     assert "Logregels van voor " in notes[0].body and "was 80% vol, nu 74%" in notes[0].body
     assert v["since"] and v["noted"] and not v.get("warned") and v["removed"]
 
@@ -155,7 +155,7 @@ async def test_schijfbewaker_laat_drie_dagen_staan_en_zegt_wat_de_schijf_vult(au
     await db.commit()
     assert await _days_left(db) == {0, 1, 2, 3}
     notes = await _notes(db)
-    assert [(n.title, n.level) for n in notes] == [("Schijf van de homepage is 85% vol", "warn")]
+    assert [(n.title, n.level) for n in notes] == [("Schijf van LabBeacon is 85% vol", "warn")]
     body = notes[0].body
     assert "Logregels van voor " in body and "helpt niet genoeg" in body and f"back-ups in {tmp_path} 3 MB" in body
     if db.bind.dialect.name == "postgresql":
@@ -175,7 +175,7 @@ async def test_schijfbewaker_laat_drie_dagen_staan_en_zegt_wat_de_schijf_vult(au
     monkeypatch.setattr(sc, "disk", lambda p: _usage(92, p))
     await sc.run_selfcheck(db, offsite_on=False)
     await db.commit()
-    assert [(n.title, n.level) for n in await _notes(db)][1:] == [("Schijf van de homepage is 92% vol", "err")]
+    assert [(n.title, n.level) for n in await _notes(db)][1:] == [("Schijf van LabBeacon is 92% vol", "err")]
     await agen.aclose()
 
 
@@ -196,7 +196,7 @@ async def test_schijfbewaker_wacht_op_de_eerste_back_up_na_de_update(authed, mon
         await db.commit()
     assert await _days_left(db) == set(range(10)) and v["waited"] and not v.get("removed") and not v.get("warned")
     notes = await _notes(db)
-    assert [(n.title, n.level) for n in notes] == [("Schijf van de homepage is 80% vol", "warn")]
+    assert [(n.title, n.level) for n in notes] == [("Schijf van LabBeacon is 80% vol", "warn")]
     assert "staan 14 dagelijkse dumps" in notes[0].body and "systemctl start homepage-backup" in notes[0].body
     assert f"back-ups in {tmp_path}" in notes[0].body and "helpt niet genoeg" not in notes[0].body
 
@@ -226,7 +226,7 @@ async def test_schijfbewaker_zonder_logregels(authed, monkeypatch, tmp_path):
     v = await dg.run_diskguard(db)
     await db.commit()
     assert v["warned"] and not v.get("noted") and not v.get("removed")
-    assert [n.title for n in await _notes(db)] == ["Schijf van de homepage is 77% vol"]
+    assert [n.title for n in await _notes(db)] == ["Schijf van LabBeacon is 77% vol"]
     # Meten lukt niet: niets doen.
     monkeypatch.setattr(dg, "fullest", lambda: None)
     assert (await dg.run_diskguard(db))["pct"] == 77
@@ -252,7 +252,7 @@ async def test_zelfcontrole_oranje_vanaf_75_en_rood_vanaf_90(authed, monkeypatch
     assert (await at(60))["alerts"]["disk"] is None and not await _notes(db) and not await selfdisk()
 
     assert (await at(80))["alerts"]["disk"] == "warn"
-    assert [(n.title, n.level) for n in await _notes(db)] == [("Schijf van de homepage is 80% vol", "warn")]
+    assert [(n.title, n.level) for n in await _notes(db)] == [("Schijf van LabBeacon is 80% vol", "warn")]
     assert await selfdisk() == [("warn", "De schijf van de container is 80% vol")]
     summ = (await authed.get("/api/health/summary")).json()
     assert "schijf bijna vol" not in summ["problems"] and summ["warn"] >= 1
@@ -260,7 +260,7 @@ async def test_zelfcontrole_oranje_vanaf_75_en_rood_vanaf_90(authed, monkeypatch
     assert len(await _notes(db)) == 1  # één melding per keer
 
     assert (await at(92))["alerts"]["disk"] == "err"
-    assert [(n.title, n.level) for n in await _notes(db)][1:] == [("Schijf van de homepage is 92% vol", "err")]
+    assert [(n.title, n.level) for n in await _notes(db)][1:] == [("Schijf van LabBeacon is 92% vol", "err")]
     # Op ext4 is 5% voor root: PostgreSQL stopt dan al rond 95%, niet bij 100%.
     assert "rond 95%" in (await _notes(db))[1].body and "100%" not in (await _notes(db))[1].body
     assert await selfdisk() == [("err", "De schijf van de container is 92% vol")]

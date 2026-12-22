@@ -91,7 +91,7 @@ async def check_secret_key(db: AsyncSession) -> dict:
         return item("secret", "Kopie van secret.key", "ok", f"Je bevestigde op {saved['at'][:10]} dat je een kopie bewaarde.")
     return item("secret", "Kopie van secret.key", "warn",
                 "Zonder /etc/homepage/secret.key zijn alle opgeslagen wachtwoorden en API-sleutels onleesbaar, ook in een "
-                "back-up. Zet de kopie buiten de container aan met een wachtzin (hw → homepage zelf), of bewaar het "
+                "back-up. Zet de kopie buiten de container aan met een wachtzin (hw → LabBeacon zelf), of bewaar het "
                 "bestand zelf in je wachtwoordkluis en bevestig dat hier.", fix={"action": "secret_saved"})
 
 

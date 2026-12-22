@@ -802,7 +802,7 @@ async def watch_stall(db: AsyncSession, now: datetime | None = None) -> None:
     if last is None or now - last < STALL_AFTER or s.get("stall_notified"):
         return
     notify(db, "De check van buitenaf staat stil",
-           f"Sinds {hhmm(last)} liep er geen ronde meer. Kijk in Infrastructuur → Gezondheid → homepage of de worker "
+           f"Sinds {hhmm(last)} liep er geen ronde meer. Kijk in Infrastructuur → Gezondheid → LabBeacon of de worker "
            "draait.", level="warn", source="buitencheck", key="buiten-stil")
     st.value = {**s, "stall_notified": True}
 

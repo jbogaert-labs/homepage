@@ -89,12 +89,12 @@ def waarom(e: BaseException, host: str, port: int, timeout: float | None = None,
             return (f"{host}:{port} antwoordt, maar het aanmelden duurde {took}. Is de server traag of overbelast, "
                     "of wacht sshd op DNS (UseDNS) of PAM?")
         return (f"geen antwoord van {host}:{port}{within}. Staat de machine aan, draait SSH daar, en laat de firewall "
-                f"(bv. OPNsense) de homepage door naar dat IP op poort {port}?")
+                f"(bv. OPNsense) LabBeacon door naar dat IP op poort {port}?")
     if isinstance(e, ConnectionRefusedError):
         return (f"{host}:{port} weigert de verbinding: daar draait geen SSH (of op een andere poort), of een firewall "
-                "weigert de homepage")
+                "weigert LabBeacon")
     if isinstance(e, socket.gaierror):
         return f"de naam {host} is onbekend (DNS): gebruik het IP-adres"
     if isinstance(e, OSError) and e.errno in (errno.EHOSTUNREACH, errno.ENETUNREACH, errno.EHOSTDOWN):
-        return f"{host} is niet bereikbaar (geen route): klopt het IP, en laat de firewall de homepage door?"
+        return f"{host} is niet bereikbaar (geen route): klopt het IP, en laat de firewall LabBeacon door?"
     return str(getattr(e, "reason", None) or str(e) or type(e).__name__)

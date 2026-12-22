@@ -655,7 +655,7 @@ def _keys(value: dict, d: dict) -> list[tuple]:
     kfile = dash.get("secret_key_file") or "/etc/homepage/secret.key"
     if off.get("enabled") and off.get("key") and off.get("key_stale"):
         copy: object = Bad(f"verouderd: {off.get('dir')}/secret.key.enc hoort bij een oude secret.key — stel de "
-                           "wachtzin opnieuw in (Gezondheid › homepage zelf)")
+                           "wachtzin opnieuw in (Gezondheid › LabBeacon zelf)")
     elif off.get("enabled") and off.get("key"):
         copy = (f"versleuteld in {off.get('dir')}/secret.key.enc"
                 + (f" (wachtzin ingesteld {day(dash['offsite_key_at'])})" if dash.get("offsite_key_at") else ""))
@@ -705,12 +705,12 @@ def _keys(value: dict, d: dict) -> list[tuple]:
     if isinstance(copy, Bad) and off.get("key_stale"):
         out.append(("note", "err", "secret.key.enc hoort bij een oude secret.key. Wie het opent, krijgt de oude sleutel "
                                    "en de wachtwoorden en API-sleutels in de back-ups van nu blijven onleesbaar. Stel de "
-                                   "wachtzin opnieuw in (Gezondheid › homepage zelf) of bewaar secret.key in je "
+                                   "wachtzin opnieuw in (Gezondheid › LabBeacon zelf) of bewaar secret.key in je "
                                    "wachtwoordkluis."))
     elif isinstance(copy, Bad):
         out.append(("note", "err", "Er is geen kopie van secret.key bekend: zonder dat bestand zijn de wachtwoorden en "
                                    "API-sleutels in elke back-up van het dashboard onleesbaar. Zet de kopie buiten de "
-                                   "container aan (Gezondheid › homepage zelf) of bewaar het bestand in je "
+                                   "container aan (Gezondheid › LabBeacon zelf) of bewaar het bestand in je "
                                    "wachtwoordkluis."))
     return out
 
@@ -737,7 +737,7 @@ def _dashboard(value: dict, d: dict) -> list[tuple]:
                 + f", secret.key.enc {key}"
                 + (f" ({off['error']})" if off.get("error") else ""))
     else:
-        copy = "staat uit (Gezondheid › homepage zelf)"
+        copy = "staat uit (Gezondheid › LabBeacon zelf)"
     v = dash.get("versions") or {}
     db = (f"PostgreSQL {v['postgresql']}" + (f" met TimescaleDB {v['timescaledb']}" if v.get("timescaledb") else "")
           if v.get("postgresql") else "onbekend")

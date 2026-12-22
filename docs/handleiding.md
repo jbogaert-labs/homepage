@@ -316,7 +316,7 @@ Knop `logs` in de titelbalk.
   terug is, ook bij een herstart (dan schrijft hij tot 10 seconden zijn wachtrij weg). Over tcp wacht de afzender
   (rsyslog houdt de regels dan zelf vast), over udp vallen de nieuwe regels weg (wat al in de wachtrij staat, blijft)
   en worden ze geteld. Raken er regels verloren of draait de ontvanger niet, dan staat dat in **!** en in hw →
-  homepage zelf. Stopt de ontvanger terwijl de database weg is, dan bewaart hij het verlies in
+  LabBeacon zelf. Stopt de ontvanger terwijl de database weg is, dan bewaart hij het verlies in
   `/var/lib/homepage-syslog` tot de volgende start
 - meldingsregels (regex, machine, ernst, max. één melding per x minuten) naar het meldingencentrum;
   standaard staat "alles vanaf crit" aan
@@ -410,7 +410,7 @@ Stap voor stap: [docs/backups.md](backups.md).
   apt of is een service down, dan krijg je een melding en zet *terugdraaien* de machine terug naar de snapshot.
   Fysieke nodes kunnen geen snapshot: dat moet je bewust kiezen (*toch installeren zonder snapshot*). Optioneel
   *alleen beveiligingsupdates*. Onder *'s nachts*: elke nacht om een gekozen uur de beveiligingsupdates, alleen waar
-  een snapshot kan; gaat het mis, dan draait de homepage zelf terug. Mislukt `apt-get update` of het downloaden (mirror of
+  een snapshot kan; gaat het mis, dan draait LabBeacon zelf terug. Mislukt `apt-get update` of het downloaden (mirror of
   DNS weg; de pakketten worden eerst alleen gedownload), dan is er niets geïnstalleerd: de run mislukt met een
   melding, maar er wordt niet teruggedraaid. Eigen
   snapshots (`hp-upd-…`) van geslaagde installaties, en van runs die niets installeerden, verdwijnen na 7 dagen
@@ -555,7 +555,7 @@ buitensluit: [docs/authentik.md](authentik.md).
   - **agenda**: per machine wat wanneer loopt, met de zware jobs (back-ups, syncs, verify, gc) apart en een lijst
     van **botsingen**: zware jobs die tegelijk dezelfde datastore of machine belasten
   - **verbanden**: wat van welke machine naar welke andere gaat, als schema en als lijst
-- **hw** (knop in de titelbalk): gezondheid van de hardware en van de homepage zelf
+- **hw** (knop in de titelbalk): gezondheid van de hardware en van LabBeacon zelf
   - **schijven**: elke 10 minuten SMART van elke schijf (vervangen en wachtende sectoren, onherstelbare fouten,
     slijtage van SSD's en NVMe, uren in gebruik) en de ZFS-pools (status, vulling, laatste scrub). Via SSH als root
     op de fysieke machines uit de terminal; containers en VM's worden overgeslagen, slapende harde schijven niet
@@ -569,7 +569,7 @@ buitensluit: [docs/authentik.md](authentik.md).
     Proxmox-token het recht `VM.Snapshot` nodig (zet het bij in de eigen rol van `homepage@pve`)
   - **domeinen**: dagelijks vervaldatum, registrar en nameservers via RDAP (rdap.org). Meldingen 30, 7 en 1 dag op
     voorhand, en als de nameservers veranderen. DNS Belgium geeft voor .be geen vervaldatum: vul die zelf in
-  - **homepage zelf**: leeft de worker (zo niet, dan meldt de API het), is er een back-up van vannacht en is die
+  - **LabBeacon zelf**: leeft de worker (zo niet, dan meldt de API het), is er een back-up van vannacht en is die
     leesbaar (`pg_restore --list`), hoe groot is de database per tabel, hoe vol de schijf (oranje vanaf 75%, rood
     vanaf 90%), en telt de worker de checks nog per uur op (anders een waarschuwing in **!** na een dag). De back-up
     van elke nacht (03:30, `homepage-backup`) laat de logregels weg: de tabel is er na het terugzetten wel, maar
@@ -577,7 +577,7 @@ buitensluit: [docs/authentik.md](authentik.md).
   - **test van de back-up**: elke 1e van de maand om 04:15 (`homepage-backuptest.timer`) zet de container de
     nieuwste dump echt terug in een tijdelijke database `homepage_backuptest`, kijkt of `alembic_version` en je
     account erin zitten, telt de rijen per tabel en gooit de database daarna altijd weg. Hij slaat over als de schijf
-    daardoor boven 70% zou komen, en stopt na een uur. Het resultaat staat in hw → homepage zelf (met de tabellen),
+    daardoor boven 70% zou komen, en stopt na een uur. Het resultaat staat in hw → LabBeacon zelf (met de tabellen),
     in `/var/backups/homepage/backuptest` en, als pg_restore liep, `backuptest.log`; mislukt het, dan een melding
     en een rood punt in **!**, en een oranje punt als er 40 dagen geen geslaagde test was. Viel de container uit
     tijdens de test, dan gooit de back-up van de nacht erna de achtergebleven testdatabase weg. Meteen testen:
@@ -686,7 +686,7 @@ buitensluit: [docs/authentik.md](authentik.md).
   services erop, in live kleuren. Klik op een node, CT/VM, OPNsense of NPM en je ziet meteen wat er mee uitvalt (ook
   wat erop "draait"). Een service komt bij een CT/VM via "draait op", het IP in de url of het checkdoel (IP's uit
   ⟳ pve in de terminal), de NPM-host van zijn domein (uit de nachtelijke kopie van NPM) of een CT/VM met dezelfde naam
-- **hersteltest** (mini dashboard van een PBS-tegel, of `Ctrl+K` → "hersteltest"): één keer per maand zet de homepage
+- **hersteltest** (mini dashboard van een PBS-tegel, of `Ctrl+K` → "hersteltest"): één keer per maand zet LabBeacon
   een CT uit PBS terug op een vrij ID (vanaf 9900), haalt de netwerkkaarten eraf, start hem, kijkt of hij na 30 s nog
   draait en verwijdert hem weer. Elke keer een andere CT, de langst niet geteste eerst. Het resultaat komt op de
   tijdlijn en in je meldingen. Staat standaard uit. Het gaat via de Proxmox-API, dus de PBS-datastore moet in Proxmox
@@ -717,7 +717,7 @@ buitensluit: [docs/authentik.md](authentik.md).
     Het adres, de soort of de aanmelding van een API met sleutels wijzigen vraagt ook een recente 2FA, tenzij je de
     sleutels opnieuw ingeeft. Een pad blijft altijd op het adres van de API
 - **clusterforge** (een API van soort `clusterforge`, homepage-API v2): ClusterForge herkent zelf de apps op alle
-  nodes (container, dienst, cluster) en de homepage maakt er vanzelf tegels van. Het snelst: op het lege dashboard
+  nodes (container, dienst, cluster) en LabBeacon maakt er vanzelf tegels van. Het snelst: op het lege dashboard
   (na de installatie of een fabrieksreset) stap 1 "Haal alles uit ClusterForge": adres van ClusterForge
   (`http://<IP van ClusterForge>:8080` of `https://clusterforge.<jouw domein>`) en een API-token (ClusterForge →
   Instellingen → Dashboard-API), en alle tegels staan er meteen. Of in **API-beheer** een API van soort
@@ -725,9 +725,9 @@ buitensluit: [docs/authentik.md](authentik.md).
   (`/api/dashboard/v2/homepage/layout`, met ETag) en maakt, wijzigt en verwijdert de tegels met
   `managed_by: clusterforge` in de groepen zoals ClusterForge ze indeelt; je eigen tegels blijven onaangeroerd. Elke
   tegel toont de velden die ClusterForge kiest (status, versie, Zabbix, CrowdSec, ...; lege velden zoals "0/0" niet)
-  en het mini dashboard waar de app draait. Heeft de tegel een link, dan kijkt de homepage zelf of dat doel antwoordt
+  en het mini dashboard waar de app draait. Heeft de tegel een link, dan kijkt LabBeacon zelf of dat doel antwoordt
   (http-check: een dood doel staat rood met "doel antwoordt niet", ook als ClusterForge de app gezond vindt); zonder
-  link vraagt de check `/apps/<app>?strict=1`. De homepage zet zelf recht: een naam als "302 Found" wordt de naam uit
+  link vraagt de check `/apps/<app>?strict=1`. LabBeacon zet zelf recht: een naam als "302 Found" wordt de naam uit
   het adres, "X (X)" wordt X, twee tegels met hetzelfde publieke adres (via het cluster en via NPM) worden één tegel,
   en een tegel in "overig" krijgt een groep die bij de app past (Media, Infrastructuur, Domotica, Productiviteit, AI).
   Proxmox-tegels hangen vanzelf aan een Proxmox-API uit API-beheer met hun eigen node (gevonden op IP, naam of nummer:
@@ -738,7 +738,7 @@ buitensluit: [docs/authentik.md](authentik.md).
   tegels; **API-beheer → ⟳ ClusterForge-tegels ordenen** doet het meteen
   Bijsturen (verbergen, hernoemen, groep, icoon, velden) doe je in ClusterForge → Homepage-apps. `"sync": false` in
   de API zet het automatisch aanmaken uit; een tegel van type clusterforge met `app` werkt dan nog altijd
-- **zabbix** (een tegel of API van soort `zabbix`): elke minuut haalt de homepage de hosts en open problemen uit
+- **zabbix** (een tegel of API van soort `zabbix`): elke minuut haalt LabBeacon de hosts en open problemen uit
   Zabbix (5.4 en nieuwer). Elke tegel krijgt een stip "zbx": groen, of rood als een host onbereikbaar is of een
   probleem van ernst "gemiddeld" of hoger heeft (de muis erop toont welke). In het mini dashboard staan per host CPU,
   RAM, schijf /, uptime en ping met een grafiek van 24 u, de open problemen en een link naar Zabbix. Bij een tegel
@@ -765,7 +765,7 @@ buitensluit: [docs/authentik.md](authentik.md).
   - met `node` = id of hostname: één node (status, online, IP, rol, updates, herstart); de check wordt rood als de
     node offline of down is, nooit in onderhoud. Nodes komen van `/api/dashboard/v1/nodes` (nieuwere ClusterForge)
   - **dashboard laten beheren door ClusterForge** (mini dashboard van de overzichtstegel → aanzetten met deze
-    tegel): elke 5 minuten zet de homepage per cluster een groep op een eigen pagina "ClusterForge" (of een pagina
+    tegel): elke 5 minuten zet LabBeacon per cluster een groep op een eigen pagina "ClusterForge" (of een pagina
     die je kiest), met een tegel voor het cluster en een tegel per node, nodes zonder cluster in "Losse nodes". Nieuw
     in ClusterForge komt erbij, hernoemd of naar een ander cluster wordt bijgewerkt, weg in ClusterForge gaat weg.
     Alleen tegels met `cf_beheer` in de instellingen zijn van ClusterForge: je eigen tegels (ook in die groepen)
@@ -778,17 +778,17 @@ buitensluit: [docs/authentik.md](authentik.md).
     zonder meldingen, tot ClusterForge het onderhoud weer opheft
   - **token testen** (in het beheer, en *test verbinding* in API-beheer): welke clusters het token ziet en of `/nodes`
     werkt, zonder iets te veranderen. Bij 401 of 403 zegt het waar je een nieuw token maakt
-- **vaultx** (een tegel of API van soort `vaultx`): je wachtwoordkluis VaultX, via zijn lees-API voor dashboards
+- **vaultx** (een tegel of API van soort `vaultx`): je wachtwoordkluis Vault-X, via zijn lees-API voor dashboards
   (`GET /api/v1/stats`). Adres: rechtstreeks op IP, bv. `http://192.168.40.50` (Debian-container, nginx op poort 80) of
   `http://<IP>:8080` met Docker, zonder `/api`; `insecure` = true als je https met het zelfondertekende certificaat van
-  VaultX gebruikt. Geheim `token`: een API-sleutel `vxk_…` (VaultX: klik rechtsboven op je naam → **API-sleutels voor je
-  dashboard → Sleutel aanmaken**). Met een sleutel van een beheerder zie je heel VaultX, anders enkel je eigen account.
+  Vault-X gebruikt. Geheim `token`: een API-sleutel `vxk_…` (Vault-X: klik rechtsboven op je naam → **API-sleutels voor je
+  dashboard → Sleutel aanmaken**). Met een sleutel van een beheerder zie je heel Vault-X, anders enkel je eigen account.
   De API geeft alleen tellingen, nooit wachtwoorden, namen of inhoud, en de sleutel kan niets wijzigen: er zijn dus
   geen acties. De tegel toont kluisitems, toestellen, sessies, logins van de laatste 24 uur (oranje bij mislukte) en
   de apps uit de catalogus (oranje bij onbeschermd of offline); het mini dashboard ook de kluis per soort, toestellen
   per soort, gebruikers, appcatalogus, NPM-koppelingen, notities en links. De check (soort **api**) wordt rood als de
-  database van VaultX weg is, de sleutel verlopen of ingetrokken is, of een NPM-sync in VaultX mislukt.
-  `link` (optioneel): het adres waarmee je VaultX in de browser opent (bv. `https://vaultx.example.com`)
+  database van Vault-X weg is, de sleutel verlopen of ingetrokken is, of een NPM-sync in Vault-X mislukt.
+  `link` (optioneel): het adres waarmee je Vault-X in de browser opent (bv. `https://vaultx.example.com`)
 - **projectstatus** (een tegel of API van soort `projectstatus`, sjabloon *Projectstatus (GitHub)*): per GitHub-repo
   de laatste release (of zonder release de laatste merge), het aantal open pull requests en de laatste uitrol. Adres
   `https://api.github.com` (een adres `https://github.com/<eigenaar>` of `…/<eigenaar>/<repo>` mag ook; GitHub
@@ -907,14 +907,14 @@ buitensluit: [docs/authentik.md](authentik.md).
   De processen houden hun laatste logregels zelf bij, want de gebruiker `homepage` kan journald niet lezen. Wat vlak
   voor een crash gebeurde, staat soms alleen in journald: `journalctl -u homepage-worker -n 200` als root. Start het
   dashboard zelf niet meer: `homepage-diagnose` in de container (zie Bijwerken)
-- **effecten** zoals in aiverslag: een achtergrond van punten en 0/1 die voor de muis wijken, een ripple op elke knop,
+- **effecten** zoals in LabSentry: een achtergrond van punten en 0/1 die voor de muis wijken, een ripple op elke knop,
   bliksem en vonken bij een geslaagde actie (herstarten, wekken), een vuurbal met flits en schudden bij verwijderen
   en uitloggen, en een bliksem op het belletje als er een nieuwe storing binnenkomt. Uit te zetten met `Ctrl+K` →
   "effecten"; staat ook uit als je systeem "minder beweging" vraagt
 - **eigen achtergrond** (Instellingen → Weergave): een afbeelding uploaden (PNG, JPEG, WebP, GIF of AVIF; groter dan
   1,5 MB verkleint de browser ze eerst, nginx neemt hoogstens 4 MB) of één keer laten ophalen van een adres (tot 12 MB,
   ook op je LAN; van buitenaf hoort dat bij *acties*). Ze staat in de database (tabel `achtergrond`), dus mee in de
-  back-up. Met *effecten erboven* komen de radiale gloed, de scanlijnen en de punten van aiverslag over de foto;
+  back-up. Met *effecten erboven* komen de radiale gloed, de scanlijnen en de punten van LabSentry over de foto;
   zonder alleen de foto. Dimmen (0-90%) en vervagen (0-20 px) houden de tegels leesbaar. Geldt voor elk toestel
 - **huisstijl** (Instellingen → Huisstijl, plugins): een eigen **logo** (upload of van een adres; PNG, JPEG, WebP,
   GIF of AVIF, geen SVG, hoogstens 500 kB), een **naam** (titel van het tabblad) en een **accentkleur** uit het palet,
@@ -950,7 +950,7 @@ buitensluit: [docs/authentik.md](authentik.md).
   `homepage-beheer wachtwoord` (nieuw wachtwoord), `homepage-beheer demo` (demodata op een leeg dashboard, dezelfde
   opties als `python -m app.demo`), `homepage-beheer fabrieksreset` (zoals hierboven, vraagt `WIS
   ALLES`, toont de setup-code en herstart API en worker) en `homepage-beheer gebruikers`. Het neemt gebruiker,
-  instellingen en Python over van de dienst van de API. Op een node van een homepage-cluster van ClusterForge staat
+  instellingen en Python over van de dienst van de API. Op een node van een LabBeacon-cluster van ClusterForge staat
   het niet in `/usr/local/sbin`: start het uit de code, `bash <map van de homepage>/deploy/beheer.sh 2fa-reset`
 - **forward-auth via NPM** (⚿ → authentik): staat Authentik als forward-auth voor het dashboard in NPM (proxy host →
   Advanced, het nginx-blok van Authentik), dan meldt het dashboard je meteen aan met je naam van Authentik. Het gelooft
@@ -974,7 +974,7 @@ buitensluit: [docs/authentik.md](authentik.md).
   wat er zou lopen en of elke host bekend is en een bevestigde hostsleutel heeft, zonder iets uit te voeren.
   *▶ uitvoeren* vraagt je 2FA-code, loopt in de API (niet in je browser: het venster sluiten stopt niets) en toont per
   stap de exitcode, de duur en de laatste 4000 tekens uitvoer; *stoppen* breekt de lopende stap af. Herstart de
-  homepage tijdens een run, dan staat die run op *onderbroken*. Van buitenaf alleen als *terminal* daar aan staat.
+  LabBeacon tijdens een run, dan staat die run op *onderbroken*. Van buitenaf alleen als *terminal* daar aan staat.
   Elke run staat in het auditlog; per runbook blijven de laatste 20 runs bewaard, en die kies je terug in de lijst
   naast de run. *dupliceren* maakt een kopie als nieuw runbook (bv. hetzelfde voor een andere node)
 - **alleen-lezen accounts** (Instellingen → Beveiliging → *gebruikers*): voor huisgenoten. Je krijgt één keer een
@@ -991,7 +991,7 @@ buitensluit: [docs/authentik.md](authentik.md).
   als het verlopen is. Na een nieuw token gaat *Bewaren* het meteen na, of *⟳ nu nagaan* bij de API. NPM, OPNsense, Zabbix en AdGuard gebruiken een gebruiker of sleutel zonder vervaldatum
 - **tijdzone** (`HOMEPAGE_TIMEZONE` in `homepage.env`, standaard `Europe/Brussels`): één tijdzone voor gepland
   onderhoud, het noodplan, meldingen, rapporten en cronjobs, los van die van de container (die vaak op UTC staat)
-- **databaseverbindingen** (Aandacht → homepage → *db-verbindingen*): de zelfcontrole kijkt of `max_connections` van
+- **databaseverbindingen** (Aandacht → dashboard → *db-verbindingen*): de zelfcontrole kijkt of `max_connections` van
   PostgreSQL ruim genoeg is voor wat API, worker en syslog kunnen openen (de pools uit `HOMEPAGE_DB_POOL_*`, standaard
   65) plus 10 voor psql en back-ups, en of er nu nog genoeg vrij zijn (waarschuwing boven 80%)
 - **gsm**: onder 760 px breed zitten de knoppen van de titelbalk achter ☰, tegels staan met twee naast elkaar en
@@ -1354,7 +1354,7 @@ Het noodplan gebruikt de tegels en API's die er al zijn: geen nieuwe rechten. Na
    staat bij elke node het management-IP (niet alleen "corosync-IP") en de architectuur, zijn de schijven met
    "niet in de back-up" de schijven die je verwacht, en staat er bij *Toegang zonder DNS* een IP voor elk systeem?
    Staat er "onbekend", dan gebruikt die tegel een DNS-naam die NPM niet kent: zet het IP in de tegel of de API
-2. Zet de **kopie buiten de container** aan (Gezondheid › homepage zelf, met een wachtzin), op een machine die niet
+2. Zet de **kopie buiten de container** aan (Gezondheid › LabBeacon zelf, met een wachtzin), op een machine die niet
    de node van het dashboard is (NAS of de PBS-Pi): `pct set <id> -mp0 /mnt/nas/homepage,mp=/mnt/homepage-backup`,
    `chown homepage: /mnt/homepage-backup` in de container en `systemctl restart homepage-worker`. Open daarna
    `noodplan.html` één keer vanaf je pc via de share (SMB/NFS), zonder het dashboard. De bestanden zijn leesbaar
@@ -1373,9 +1373,9 @@ Het noodplan gebruikt de tegels en API's die er al zijn: geen nieuwe rechten. Na
 
 ## Bijwerken
 
-Draait de homepage als cluster in ClusterForge (template `homepage`), dan nooit `bootstrap.sh`, `install.sh` of
+Draait LabBeacon als cluster in ClusterForge (template `homepage`), dan nooit `bootstrap.sh`, `install.sh` of
 `homepage-terugzetten` op een node: die stoppen meteen en veranderen niets. Bijwerken gaat in ClusterForge: het
-homepage-cluster → kaart **Specificatie** → **Wijzigen…** → **Versie van de homepage** (een branch, tag of commit) →
+LabBeacon-cluster → kaart **Specificatie** → **Wijzigen…** → **Versie van de homepage** (een branch, tag of commit) →
 **Toepassen**. ClusterForge bouwt dan elke node en zet de database één keer bij (`homepage-ctl.sh`).
 
 Hetzelfde bootstrap-commando opnieuw, of:
@@ -1440,10 +1440,10 @@ Een release maken (voor `stabiel`): zet de releasenotes in `docs/releases/vX.Y.Z
 
 ## Draaiboeken
 
-Korte stappen voor wat af en toe moet, voor een homepage die als cluster in ClusterForge draait.
+Korte stappen voor wat af en toe moet, voor een LabBeacon die als cluster in ClusterForge draait.
 
-**Een nieuwe versie zetten.** ClusterForge → het homepage-cluster → **Specificatie** → **Wijzigen…** → **Versie van
-de homepage** (een branch, tag of commit, bv. `v1.1.0`) → **Toepassen**. Herstart daarna op elke node de diensten,
+**Een nieuwe versie zetten.** ClusterForge → het LabBeacon-cluster → **Specificatie** → **Wijzigen…** → **Versie van
+LabBeacon** (een branch, tag of commit, bv. `v1.1.0`) → **Toepassen**. Herstart daarna op elke node de diensten,
 de node met de VIP als laatste: `systemctl restart cf-homepage-api cf-homepage-worker`. Nakijken: zonder rode melding
 *Nieuwe versie gebouwd, maar de API draait nog de oude* onder **!**, en `Ctrl+K` → "wat is er nieuw" toont de
 nieuwe nummers met wat je zelf moet instellen.
@@ -1453,11 +1453,11 @@ diensten herstarten zoals hierboven. Databasemigraties gaan daarbij niet vanzelf
 migratie toe (`backend/alembic/versions`), zet dan liever een versie met de fix, of de database van voor de update
 terug (noodplan, *terugzetten*).
 
-**Een node toevoegen of vervangen.** Voeg de node in ClusterForge toe aan het homepage-cluster (of vervang hem daar)
+**Een node toevoegen of vervangen.** Voeg de node in ClusterForge toe aan het LabBeacon-cluster (of vervang hem daar)
 en zorg dat hij **dezelfde** `secret.key` krijgt als de andere nodes (in de map van de instellingen, bv.
 `/etc/cf-homepage/secret.key` of `/etc/homepage/secret.key`): de nodes delen één database, en daarin staan het client
 secret van Authentik en de API-sleutels versleuteld met die sleutel. Bouw dezelfde versie (Toepassen) en herstart op
-de nieuwe node `cf-homepage-api cf-homepage-worker`. Nakijken: Infrastructuur → **Gezondheid** → *homepage zelf* →
+de nieuwe node `cf-homepage-api cf-homepage-worker`. Nakijken: Infrastructuur → **Gezondheid** → *LabBeacon zelf* →
 tabel *nodes*: elke node met dezelfde code en dezelfde secret.key, client secret *leesbaar*, en een worker. ⚿ →
 authentik → *Authentik nu testen* zegt hetzelfde. Een vervangen node die weg is: *vergeet* in die tabel (anders gaat
 hij na 14 dagen vanzelf weg). Kijk ook de kolommen *klok* (binnen 30 s), *schijf vrij* en *VIP* na; een klok die

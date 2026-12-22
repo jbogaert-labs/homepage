@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     login_max_failures: int = 5
     login_window_minutes: int = 15
     revisions_keep: int = 200
-    site_name: str = "homepage"
+    site_name: str = "LabBeacon"
     # Eén tijdzone voor alles (gepland onderhoud, het noodplan, meldingen, rapporten), los van die van de container.
     timezone: str = "Europe/Brussels"
     # Syslog-ontvanger (fase 6).

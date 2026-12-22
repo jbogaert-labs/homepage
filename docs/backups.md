@@ -10,7 +10,7 @@ een back-up van zichzelf.
 | ✓ | **back-ups (PBS)** op de PBS-tegel | per VM/CT de laatste back-up en de verify |
 | ⇄ | **PBS-sync** (hw → back-ups) | een tweede PBS die elke nacht een kopie ophaalt |
 | ↺ | **hersteltest** (mini dashboard van een PBS-tegel) | één keer per maand echt een CT terugzetten |
-| 🏠 | **homepage zelf** (hw) | de database van het dashboard, elke nacht, en een kopie buiten de container |
+| 🏠 | **LabBeacon zelf** (hw) | de database van het dashboard, elke nacht, en een kopie buiten de container |
 
 Wat **nu** mis is (een VM in geen enkele job, een mislukte back-up) staat onder **! Aandacht**.
 
@@ -90,7 +90,7 @@ Bevoorrechte (privileged) CT's en CT's met bind mounts kan alleen root@pam terug
   logregels (de tabel is er na het terugzetten wel, maar leeg). De 5 nieuwste blijven.
 - **Elke 1e van de maand om 04:15** (`homepage-backuptest`) zet de container de nieuwste dump echt terug in een
   tijdelijke database, kijkt of je account erin zit, telt de rijen en gooit de database weer weg. Het resultaat staat
-  in hw → homepage zelf. Meteen testen: `systemctl start homepage-backuptest`.
+  in hw → LabBeacon zelf. Meteen testen: `systemctl start homepage-backuptest`.
 - **Een kopie buiten de container**: elk uur de nieuwste dumps naar `/mnt/homepage-backup`, met `secret.key`
   versleuteld met een wachtzin die nergens bewaard wordt. Koppel er een NAS-share, PBS-opslag of USB-schijf aan:
 

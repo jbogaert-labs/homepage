@@ -1,6 +1,6 @@
 # Overstappen van Uptime Kuma
 
-De homepage vervangt Uptime Kuma: dezelfde soorten checks, push-adressen in hetzelfde formaat
+LabBeacon vervangt Uptime Kuma: dezelfde soorten checks, push-adressen in hetzelfde formaat
 (`/api/push/<token>?status=up&msg=OK&ping=`), meldingen hier en op je gsm, en een statuspagina met badges. Zo zet je
 je monitors in één keer over.
 
@@ -20,7 +20,7 @@ meekomen en waarom. Er wordt dan nog niets bewaard. Vink uit wat je niet wilt: d
 
 ## Wat er meekomt
 
-| Kuma | Homepage |
+| Kuma | LabBeacon |
 |---|---|
 | HTTP(s) | HTTP-check, met *ignore TLS* (eigen certificaat), methode (ook PUT, PATCH, DELETE en OPTIONS), extra statuscodes, body, headers, time-out, *max redirects* 0 (niet volgen) en *cache buster* |
 | HTTP(s) - Keyword | HTTP-check met woord, hoofdlettergevoelig zoals in Kuma (ook *invert keyword*: het woord mag er niet staan) |
@@ -77,5 +77,5 @@ Achter Authentik (forward-auth) heeft `/api/push/` een uitzondering nodig in NPM
 
 ## 4. Kuma uitzetten
 
-Laat Kuma en de homepage een dag naast elkaar lopen. Kloppen de tegels (groen waar Kuma groen was) en komen de
+Laat Kuma en LabBeacon een dag naast elkaar lopen. Kloppen de tegels (groen waar Kuma groen was) en komen de
 push-signalen binnen, zet Kuma dan uit en wis het back-upbestand.

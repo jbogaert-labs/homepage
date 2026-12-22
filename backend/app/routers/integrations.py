@@ -170,7 +170,7 @@ def soften_status(data: dict, source: str) -> dict:
     for f in fields:
         if str(f.get("label") or "").strip().lower() == "status" and f.get("level") == "err":
             f = {**f, "label": f"{source}", "level": "warn",
-                 "title": f"{source} zegt {f.get('value')}, maar de eigen check van de homepage krijgt antwoord."}
+                 "title": f"{source} zegt {f.get('value')}, maar de eigen check van LabBeacon krijgt antwoord."}
         out.append(f)
     return {**data, "fields": out}
 

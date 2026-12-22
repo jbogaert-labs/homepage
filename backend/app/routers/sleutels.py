@@ -117,7 +117,7 @@ async def security_rows(db: AsyncSession, now: datetime | None = None) -> list[d
         if dienst == "crowdsec-cti" and eigen.get("crowdsec_gedeeld"):
             # Zelfde sleutel als AI-verslag: één quotum. Wat CrowdSec als resterend meegeeft, telt dan ook de
             # oproepen van AI-verslag; de eigen teller alleen die van de homepage.
-            gedeeld = "AI-verslag"
+            gedeeld = "LabSentry"
             if quotum and remaining is not None:
                 gebruikt = max(gebruikt, quotum - remaining)
         row = {"dienst": dienst, "naam": naam, "plugin": plugin, "plugin_naam": tr(plugins.PLUGINS[plugin][0]),
@@ -183,7 +183,7 @@ async def api_rows(db: AsyncSession) -> list[dict]:
     return out
 
 
-APP_ORDER = ("homepage", "ClusterForge", "media", "AI-verslag", "Mailrelay", "NPM", "Home Assistant", "Authentik")
+APP_ORDER = ("LabBeacon", "ClusterForge", "HomeCloud-X", "LabSentry", "Mailrelay", "NPM", "Home Assistant", "Authentik")
 EXTRA_KEYS = {"brevo": "brevo_key", "tmdb": "tmdb_key", "anthropic": "anthropic_admin_key"}
 
 
@@ -191,7 +191,7 @@ def _measure(item: dict, o: dict, extra: dict, inst: dict) -> dict:
     """Wat de homepage van één dienst uit de inventaris weet: status, korte tekst, sleutel (gemaskeerd)."""
     bron = item["bron"]
     if bron is None:
-        return {"status": "niet gemeten", "tekst": "staat in de inventaris; de homepage meet dit niet"}
+        return {"status": "niet gemeten", "tekst": "staat in de inventaris; LabBeacon meet dit niet"}
     if bron.startswith("sec:"):
         r = next((x for x in o["diensten"] if x["dienst"] == bron[4:]), None)
         if not r:

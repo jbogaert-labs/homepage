@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" alt="Homepage" width="96">
+  <img src="docs/assets/logo.svg" alt="LabBeacon" width="96">
 </p>
 
-<h1 align="center">Homepage</h1>
+<h1 align="center">LabBeacon</h1>
 
 <p align="center">
-  <b>Een dashboard voor je homelab: live statustegels voor al je diensten, plus gezondheid, capaciteit, updates en beveiliging in één oogopslag.</b><br>
+  <b>LabBeacon: een dashboard voor je homelab.</b> Live statustegels voor al je diensten, plus gezondheid, capaciteit, updates en beveiliging in één oogopslag.<br>
   <a href="README.md">English</a> · Nederlands
 </p>
 
@@ -45,7 +45,7 @@
 > **Niet [gethomepage/homepage](https://github.com/gethomepage/homepage).** Dit is een apart project, van nul geschreven, geen fork van homepage.dev. Het deelt de naam en het idee van een startpagina, voegt bewaking, meldingen en servertools toe, en kan je `services.yaml` en `bookmarks.yaml` van homepage.dev importeren.
 
 > [!WARNING]
-> **Vroeg stadium.** Homepage is elke dag mijn eigen startpagina, maar het is jonge software. Sommige integraties en plugins zijn **experimenteel**. Reken op ingrijpende wijzigingen voor v1.0.
+> **Vroeg stadium.** LabBeacon is elke dag mijn eigen startpagina, maar het is jonge software. Sommige integraties en plugins zijn **experimenteel**. Reken op ingrijpende wijzigingen voor v1.0.
 
 ## Belangrijkste functies
 
@@ -71,7 +71,7 @@ Op een minimale Debian: eerst `apt install curl`; als root laat je sudo weg.
 irm https://docs.jbogaert.be/homepage/install.ps1 | iex
 ```
 
-Het script controleert je systeem, biedt aan Docker te installeren, maakt een `.env` met willekeurige geheimen en start Homepage.
+Het script controleert je systeem, biedt aan Docker te installeren, maakt een `.env` met willekeurige geheimen en start LabBeacon.
 Hetzelfde commando opnieuw draaien werkt het bij; je `.env` wordt nooit overschreven.
 Open daarna de URL die het toont en maak het eerste beheerdersaccount aan met de setupcode die het toont.
 
@@ -87,7 +87,7 @@ Open daarna de URL die het toont en maak het eerste beheerdersaccount aan met de
 ## Andere manieren om te installeren
 
 - **Docker Compose met de hand**: download [`compose.yaml`](compose.yaml) en [`deploy/docker/env.example`](deploy/docker/env.example) (bewaar als `.env`), vul de geheimen in, `docker compose up -d`. Zie [Installatie](https://docs.jbogaert.be/homepage/nl/install/).
-- **Hoge beschikbaarheid met ClusterForge**: installeer Homepage als app op een ClusterForge-cluster van 3 nodes. Zie [ClusterForge](https://github.com/jbogaert-labs/clusterforge).
+- **Hoge beschikbaarheid met ClusterForge**: installeer LabBeacon als app op een ClusterForge-cluster van 3 nodes. Zie [ClusterForge](https://github.com/jbogaert-labs/clusterforge).
 
 ## Documentatie
 
@@ -103,7 +103,7 @@ Een kwetsbaarheid gevonden? Open er **geen** publieke issue voor. Meld ze privé
 
 ## Steun het project
 
-Homepage is gratis. Heb je er iets aan, dan kun je me [💖 sponsoren op GitHub](https://github.com/sponsors/Jonasz1996) of [☕ een koffie trakteren](https://buymeacoffee.com/jbogaertlabs). Zo blijven de updates komen.
+LabBeacon is gratis. Heb je er iets aan, dan kun je me [💖 sponsoren op GitHub](https://github.com/sponsors/Jonasz1996) of [☕ een koffie trakteren](https://buymeacoffee.com/jbogaertlabs). Zo blijven de updates komen.
 
 ## Over dit project
 

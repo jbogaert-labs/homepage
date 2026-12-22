@@ -95,12 +95,12 @@ async def check_api(db: AsyncSession, client: httpx.AsyncClient) -> bool:
     flag = await db.get(AppState, API_KEY)
     alerted = bool(flag and (flag.value or {}).get("down"))
     if _api_fails >= API_FAILS and not alerted:
-        notify(db, "De API van de homepage antwoordt niet",
+        notify(db, "De API van LabBeacon antwoordt niet",
                "Het dashboard is niet te openen; de checks lopen wel door. Op de container: systemctl status "
                "homepage-api; journalctl -u homepage-api -n 50", level="err", source="homepage")
         (flag or await ensure_state(db, API_KEY)).value = {"down": True}
     elif ok and alerted:
-        event(db, "gezondheid", "De API van de homepage antwoordt weer", level="ok")
+        event(db, "gezondheid", "De API van LabBeacon antwoordt weer", level="ok")
         flag.value = {"down": False}
     return ok
 

@@ -28,7 +28,7 @@ bewaarde API-sleutels en wachtwoorden niet te ontcijferen).
 
 - **Elke nacht na 03:30** maakt de worker een dump van de database in het volume `backups` (`/var/backups/homepage`
   in de containers), zonder de logregels, met hetzelfde script als op Debian. De 5 nieuwste blijven. *Infrastructuur →
-  Gezondheid → homepage zelf* toont de nieuwste.
+  Gezondheid → LabBeacon zelf* toont de nieuwste.
 - **Bewaar `secret.key` op een veilige plek**, één keer: zonder dat bestand zijn de bewaarde API-sleutels en
   wachtwoorden onleesbaar.
 - **Een kopie buiten de machine** regel je zelf, bv. vanuit cron op de host:

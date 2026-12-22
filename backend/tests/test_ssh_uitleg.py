@@ -30,7 +30,7 @@ def test_waarom_heeft_altijd_een_reden():
     assert t.startswith("192.168.40.105:22 antwoordt, maar het aanmelden duurde langer dan 10 s.")
     assert "firewall" not in t
     t = waarom(ConnectionRefusedError(111, "Connect call failed"), "h", 22)
-    assert "weigert de verbinding" in t and "of een firewall weigert de homepage" in t
+    assert "weigert de verbinding" in t and "of een firewall weigert LabBeacon" in t
     assert "is onbekend (DNS)" in waarom(socket.gaierror(-2, "Name or service not known"), "ct.lan", 22)
     for no in (errno.EHOSTUNREACH, errno.ENETUNREACH):
         assert "niet bereikbaar (geen route)" in waarom(OSError(no, "Connect call failed"), "10.9.9.9", 22)
@@ -123,7 +123,7 @@ async def test_geen_antwoord_zegt_ip_poort_en_firewall(authed, monkeypatch):
     await ws.json()
     err = await ws.json()
     assert err == {"t": "error", "m": "Verbinden mislukt: geen antwoord van 127.0.0.1:22 binnen 0.2 s. Staat de "
-                                      "machine aan, draait SSH daar, en laat de firewall (bv. OPNsense) de homepage "
+                                      "machine aan, draait SSH daar, en laat de firewall (bv. OPNsense) LabBeacon "
                                       "door naar dat IP op poort 22?"}
 
 

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "homepage",
-  "short_name": "homepage",
-  "description": "Homelab-dashboard",
+  "name": "LabBeacon",
+  "short_name": "LabBeacon",
+  "description": "LabBeacon: a dashboard for your homelab",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -41,7 +41,7 @@
     try {
       state = await api('/auth/state')
       error = ''
-      document.title = state.site_name || 'homepage'
+      document.title = state.site_name || 'LabBeacon'
       // Niet (meer) binnen: de eigen achtergrond vraagt een sessie, dus de gewone (Dashboard laadt ze weer).
       if (!state.mfa_ok) hideWall()
       if (aanmelden && state.sessie) {

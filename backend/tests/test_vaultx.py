@@ -118,7 +118,7 @@ async def test_tile_and_mini_dashboard(authed, vx):
     secs = {s["title"]: s for s in d["sections"]}
     assert secs["overzicht"]["href"] == "https://vaultx.example.com"
     ov = {i["label"]: i for i in secs["overzicht"]["items"]}
-    assert ov["versie"]["value"] == "0.7.0" and ov["cijfers van"]["value"] == "heel VaultX (beheerder)"
+    assert ov["versie"]["value"] == "0.7.0" and ov["cijfers van"]["value"] == "heel Vault-X (beheerder)"
     kluis = {i["label"]: i for i in secs["kluis"]["items"]}
     assert kluis["logins"]["value"] == 380 and kluis["SSH-sleutels"]["value"] == 5 and "andere" not in kluis
     assert kluis["bijlagen samen"]["value"] == {"bytes": 1048576}

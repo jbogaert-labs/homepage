@@ -146,7 +146,7 @@ async def test_alle_delen_zoals_hun_eigen_endpoint(authed, nep):
     assert d["buiten"]["outside"] is False and d["buiten"]["why"] == "thuisnetwerk"
     # De workercheck van gezondheid is bewaard, en meldingen (daarna) telt die melding al mee.
     assert d["meldingen"]["unread"] == ongelezen + 1
-    assert d["meldingen"]["newest"]["title"] == "De worker van de homepage draait niet"
+    assert d["meldingen"]["newest"]["title"] == "De worker van LabBeacon draait niet"
     assert set(d["meldingen"]["newest"]) == {"id", "level", "read", "title"}
     assert d["meldingen"]["newest"]["read"] is False and d["meldingen"]["newest"]["level"] == "err"
 
@@ -270,7 +270,7 @@ async def test_databasefout_in_een_deel(authed, nep, monkeypatch):
     assert (await db.get(AppState, ACK_KEY)).value["items"] == {}
     assert (await db.execute(select(Notification).where(Notification.title == "Half werk"))).first() is None
     await agen.aclose()
-    assert body["delen"]["meldingen"]["newest"]["title"] == "De worker van de homepage draait niet"
+    assert body["delen"]["meldingen"]["newest"]["title"] == "De worker van LabBeacon draait niet"
     await _zelfde_als_eigen_endpoints(authed, body["delen"])
 
     # Met alles erbij: alleen status ontbreekt.

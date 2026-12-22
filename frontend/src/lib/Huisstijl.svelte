@@ -116,7 +116,7 @@
     </div>
 
     <label class="lbl" for="hs-titel">{t('hs.naam')}</label>
-    <input id="hs-titel" maxlength="40" placeholder="homepage" bind:value={titel} />
+    <input id="hs-titel" maxlength="40" placeholder="LabBeacon" bind:value={titel} />
 
     <h3 class="h th">Logo</h3>
     <div class="row">
@@ -134,7 +134,7 @@
     <div class="pv" aria-label={t('hs.voorbeeld')} style="--accent: {rgb.join(', ')}">
       <div class="bar">
         {#if cfg.logo}<img src={cfg.logo.url} alt="" />{/if}
-        <span>{titel.trim() || 'homepage'}</span>
+        <span>{titel.trim() || 'LabBeacon'}</span>
       </div>
       <div class="tile"><i class="dot"></i> Plex <small>{t('hs.bereikbaar')}</small></div>
       <button class="btn" tabindex="-1">{t('hs.knop')}</button>

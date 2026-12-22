@@ -204,7 +204,7 @@ async def _inspect(px, node: str, vmid: int, need_marker: bool) -> bool:
     """Wat _remove eerst leest: is het wel de test-CT (merkteken in de beschrijving), en draait hij?"""
     conf = await _call(px, "GET", f"/nodes/{node}/lxc/{vmid}/config") or {}
     if need_marker and MARKER not in str(conf.get("description") or ""):
-        raise IntegrationError(f"CT {vmid} is geen test-CT van de homepage; niet verwijderd")
+        raise IntegrationError(f"CT {vmid} is geen test-CT van LabBeacon; niet verwijderd")
     cur = await _call(px, "GET", f"/nodes/{node}/lxc/{vmid}/status/current") or {}
     return cur.get("status") == "running"
 
