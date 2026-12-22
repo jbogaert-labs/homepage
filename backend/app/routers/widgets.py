@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .. import outside, plugins
 from ..config import tzinfo
 from ..db import ensure_state, get_db
+from ..i18n import tr
 from ..deps import audit, current_user
 from ..integrations import IntegrationError, build, ics
 from ..models import ApiConnection, AppState, Service, User
@@ -320,6 +321,7 @@ async def read(user: User = Depends(current_user), db: AsyncSession = Depends(ge
     out = []
     for key in [k for k in active(cfg) if k in WIDGETS]:
         title, fn = WIDGETS[key]
+        title = tr(title)  # één woord: de JSON-vertaling slaat losse woorden over
         try:
             out.append({"key": key, "title": title, **await fn(db, cfg)})
         except Bezig:
@@ -334,7 +336,7 @@ async def read(user: User = Depends(current_user), db: AsyncSession = Depends(ge
 @router.get("/settings")
 async def read_settings(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     cfg = await settings(db)
-    return {**cfg, "aan": active(cfg), "kinds": [{"key": k, "title": WIDGETS[k][0]} for k in KINDS]}
+    return {**cfg, "aan": active(cfg), "kinds": [{"key": k, "title": tr(WIDGETS[k][0])} for k in KINDS]}
 
 
 # Het ICS-adres haalt de container op: van buitenaf hoort het wijzigen bij "acties" (zoals de achtergrond).

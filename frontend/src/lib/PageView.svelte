@@ -265,7 +265,7 @@
       >{p.name}{@render chip(v.pageCounts[p.id])}</button>
     {/each}
     {#if dash.editing}
-      <button class="mini ok" onclick={() => (v.form = { kind: 'page' })}>+ pagina</button>
+      <button class="mini ok" onclick={() => (v.form = { kind: 'page' })}>{t('pv.plus_pagina')}</button>
     {/if}
     <span class="sp"></span>
     <button class="mini lst" class:on={dash.compact} onclick={() => dash.setCompact(!dash.compact)} aria-pressed={dash.compact}
@@ -278,8 +278,8 @@
 {#if part === 'tabs' && dash.editing}
   <div class="tools">
     {#if page}
-      <button class="mini" onclick={() => (v.form = { kind: 'group' })}>+ groep</button>
-      <button class="mini" onclick={() => (v.form = { kind: 'page', page })}>✎ pagina</button>
+      <button class="mini" onclick={() => (v.form = { kind: 'group' })}>{t('pv.plus_groep')}</button>
+      <button class="mini" onclick={() => (v.form = { kind: 'page', page })}>{t('pv.edit_pagina')}</button>
     {/if}
     <button class="mini" onclick={() => dash.open('import')}>import</button>
     <button class="mini" onclick={() => exportYaml()} title={t('pv.exp_t')}>export</button>

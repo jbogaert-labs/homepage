@@ -23,6 +23,7 @@ from .monitoring import (cluster, configs, coverage, devices, exposure as expo, 
 from .monitoring import buitencheck as bc
 from .monitoring.containerlogs import logs_on
 from .monitoring.engine import active
+from .i18n import tr
 from .security import decrypt_json
 from .ssh_login import defaults as ssh_defaults
 from .ssh_pin import STATE_KEY as PIN_KEY
@@ -43,7 +44,8 @@ RESTORE_PRIVS = ("VM.Allocate", "VM.Config.Disk", "VM.Config.Network", "VM.Confi
 
 def row(key: str, group: str, title: str, state: str, text: str, todo: list[str] | None = None,
         fix: dict | None = None, optional: bool = False) -> dict:
-    return {"key": key, "group": group, "title": title, "state": state, "text": text, "todo": todo or [], "fix": fix,
+    # De titel is vaak één woord ("Netwerk", "Domeinen"): de JSON-vertaling slaat losse woorden over, dus hier al.
+    return {"key": key, "group": group, "title": tr(title), "state": state, "text": text, "todo": todo or [], "fix": fix,
             "optional": optional}
 
 
@@ -805,7 +807,7 @@ async def run(db: AsyncSession, clients, results: dict[int, dict]) -> dict:
         *await safety(db, cfg),
         await exposure_row(db),
     ]
-    groups = [{"key": k, "title": t, "rows": [r for r in rows if r["group"] == k]} for k, t in GROUPS]
+    groups = [{"key": k, "title": tr(t), "rows": [r for r in rows if r["group"] == k]} for k, t in GROUPS]
     counts = {"ok": sum(1 for r in rows if r["state"] == "ok"),
               "half": sum(1 for r in rows if r["state"] == "half"),
               "none": sum(1 for r in rows if r["state"] == "none" and not r["optional"]),

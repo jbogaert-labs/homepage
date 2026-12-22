@@ -17,6 +17,8 @@
   // Cloudservices per app (8/12): instellingen van de extra metingen. Sleutels: leeg laten = ongewijzigd.
   let f = $state({ opensubtitles_url: '', brevo_quotum: 300, anthropic_budget_usd: 0, crowdsec_gedeeld: true })
   let keys = $state({ brevo_key: '', tmdb_key: '', anthropic_admin_key: '' })
+  // Of een dienst een sleutel vraagt: vaste waarden van de backend.
+  const SOORT = { ja: t('sl.soort_ja'), nee: t('sl.soort_nee'), optioneel: t('sl.soort_opt'), 'enroll-sleutel': t('sl.soort_enroll') }
 
   const fill = (x) => {
     d = x
@@ -99,7 +101,7 @@
               {#if x.apps.length > 1}<span class="hint small"> · {t('sl.ook', { x: x.apps.filter((y) => y !== a.app).join(', ') })}</span>{/if}</span>
             <span class="st {stLvl(x.status)}">{ST[x.status] || x.status}</span>
             {#if x.verouderd}<span class="tag">{t('sl.verouderd')}</span>{/if}
-            <span class="small">{#if x.sleutel}<code>{x.sleutel}</code> {:else}<span class="hint">{t('sl.sleutel')}: {x.sleutel_soort}</span> {/if}</span>
+            <span class="small">{#if x.sleutel}<code>{x.sleutel}</code> {:else}<span class="hint">{t('sl.sleutel')}: {SOORT[x.sleutel_soort] || x.sleutel_soort}</span> {/if}</span>
             <br /><span class="small" class:hint={x.status === 'niet gemeten' || x.status === 'niet ingesteld'}>{x.tekst}</span>
             {#if usePct(x) !== null}
               <span class="small"> · {fmt(x.gebruikt)} / {fmt(x.quotum)} {perTxt(x.per)}</span>

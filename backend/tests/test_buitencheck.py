@@ -1237,9 +1237,9 @@ async def test_aandacht_en_checklist(authed, world):
     i = items[f"buiten:{ids[0]}"]
     assert (i["title"], i["level"], i["area"], i["fix"]) == ("t0: van buitenaf onbereikbaar", "err", "netwerk",
                                                             {"window": "net", "tab": "buitencheck"})
-    assert i["text"] == "De Cloudflare Tunnel is niet verbonden (1033) · al 20 min. Thuis werkt het wel."
+    assert i["text"] == "De Cloudflare Tunnel is niet verbonden (1033) · sinds 20 min. Thuis werkt het wel."
     g = items["buiten:groep:cfe:1033"]
-    assert g["title"] == "2 tegels van buitenaf onbereikbaar" and g["text"].endswith(" · al 30 min")
+    assert g["title"] == "2 tegels van buitenaf onbereikbaar" and g["text"].endswith(" · sinds 30 min")
     # Massastoring: één punt, geen groepen of tegels. De Worker kapot: een punt, niet zonder internet.
     await _set(bc.STATE_KEY, {"tiles": tiles, "groups": groups, "worker": {"fail": 5, "error": "Worker gaf HTTP 503"},
                               "mass": {"since": bc.iso(now), "failing": 5, "total": 6, "why": "time-out"}})

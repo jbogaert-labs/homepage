@@ -36,3 +36,6 @@ async def test_csv(authed):
     assert len((await authed.get(f"/api/services/{sid}/history.csv?range=7d")).text.split("\r\n")) == 5
     assert (await authed.get(f"/api/services/{sid}/history.csv?range=1y")).status_code == 422
     assert (await authed.get("/api/services/9999/history.csv")).status_code == 404
+    # Nakijkronde 22/12 (G1): in het Engels ook Engelse kolomnamen.
+    r = await authed.get(f"/api/services/{sid}/history.csv?range=24h", headers={"X-Taal": "en"})
+    assert r.text.split("\r\n")[0] == "time,status,ms,http,maintenance,error"

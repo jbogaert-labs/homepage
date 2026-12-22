@@ -56,9 +56,9 @@
     <label class="lbl" for="fw-h">{t('fwauth.header')}</label>
     <input id="fw-h" bind:value={cfg.user_header} />
     <label class="lbl" for="fw-u">{t('fwauth.users')}</label>
-    <textarea id="fw-u" rows="2" bind:value={users} placeholder="akadmin=jonas"></textarea>
+    <textarea id="fw-u" rows="2" bind:value={users} placeholder="akadmin=admin"></textarea>
     <label class="lbl" for="fw-g">{t('fwauth.groups')}</label>
-    <textarea id="fw-g" rows="2" bind:value={groups} placeholder="homepage-kijkers=huisgenoot"></textarea>
+    <textarea id="fw-g" rows="2" bind:value={groups} placeholder={t('ph.groepmap')}></textarea>
     {#if geweigerd}
       <p class="hint">{t('fwauth.geweigerd', { naam: geweigerd.name, tijd: new Date(geweigerd.at).toLocaleString(dateLocale()) })}
         <button type="button" class="mini" onclick={koppel}>{t('fwauth.koppel', { naam: geweigerd.name, ik: cfg.me })}</button></p>

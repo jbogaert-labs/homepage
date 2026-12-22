@@ -168,7 +168,7 @@
   let hidden = $state(new Set())
 </script>
 
-<Window {open} title="smartctl --alles &amp;&amp; zpool status" label={t('win.health')} {onclose}>
+<Window {open} title="smartctl --all &amp;&amp; zpool status" label={t('win.health')} {onclose}>
   <Tabs items={tabs} bind:value={tab} pad />
 
   {#if error}<p class="err pad">{error}</p>{/if}
