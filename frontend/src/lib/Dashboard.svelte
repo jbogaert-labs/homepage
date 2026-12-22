@@ -255,7 +255,7 @@
 <!-- Ronde 26 nr. 8: bij de eerste Tab zichtbaar; slaat de kopbalk (zoeken, klok, aandacht, tabbladen) over. -->
 <a class="skip" href="#inhoud" onclick={(e) => { e.preventDefault(); document.getElementById('inhoud')?.focus() }}>{t('dash.naar_inhoud')}</a>
 <main class="wrap" ondragend={endDrag}>
-  <Card title="homepage" glow class="top">
+  <Card title="LabBeacon" glow class="top">
     {#snippet right()}<Topbar {clock} uitloggen={!zonder || sessie} zonder={zonder && !sessie} onlogout={logout} />{/snippet}
     <div class="body head">
       <div class="hello">

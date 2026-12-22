@@ -454,8 +454,8 @@ async def test_api_antwoordt_niet(authed, monkeypatch):
         up[0] = True
         await watchdog.check_api(db, c)
     await db.commit()
-    assert (await _titles(db)).count("De API van de homepage antwoordt niet") == 1
-    assert "De API van de homepage antwoordt weer" in [e.title for e in (await db.execute(select(Event))).scalars()]
+    assert (await _titles(db)).count("De API van LabBeacon antwoordt niet") == 1
+    assert "De API van LabBeacon antwoordt weer" in [e.title for e in (await db.execute(select(Event))).scalars()]
     await agen.aclose()
 
 

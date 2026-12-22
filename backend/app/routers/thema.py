@@ -98,7 +98,7 @@ async def fetch(url: str) -> dict[str, str]:
                                      event_hooks=SAFE_HOOKS) as client:
             async with client.stream("GET", url) as r:
                 if r.status_code >= 400:
-                    raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"cssthema antwoordde met fout {r.status_code}")
+                    raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"LookForge antwoordde met fout {r.status_code}")
                 body = bytearray()
                 async for chunk in r.aiter_bytes():
                     body += chunk
@@ -113,7 +113,7 @@ async def fetch(url: str) -> dict[str, str]:
     found = tokens(body.decode("utf-8", "replace"))
     if not found:
         raise HTTPException(422,
-                            "Geen --alg-*-kleuren in dat bestand: kies een thema van cssthema (alg-kern, een "
+                            "Geen --alg-*-kleuren in dat bestand: kies een thema van LookForge (alg-kern, een "
                             "kleurvariant zoals alg-var-nord, of /host/<naam>.css)")
     return found
 

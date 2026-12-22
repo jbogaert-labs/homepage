@@ -34,6 +34,6 @@ this command instead of the button.
 ## Managed by ClusterForge
 
 When the dashboard runs as a ClusterForge cluster, do **not** update from the dashboard or with the installer. In
-ClusterForge: the homepage cluster → **Specification** → **Change…** → **Homepage version** (a tag such as `v0.9.0`)
+ClusterForge: the LabBeacon cluster → **Specification** → **Change…** → **Homepage version** (a tag such as `v0.9.0`)
 → **Apply**. Afterwards restart `cf-homepage-api cf-homepage-worker` on each node. *About & updates* shows these
 steps with the newest tag filled in.

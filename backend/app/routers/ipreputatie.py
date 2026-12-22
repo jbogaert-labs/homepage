@@ -46,7 +46,7 @@ def public_ip(ip: str) -> str:
     except ValueError:
         raise HTTPException(422, "Geen geldig IP-adres") from None
     if not a.is_global:
-        raise HTTPException(422, "Een privé-adres: dat vraagt de homepage niet na bij een dienst buiten")
+        raise HTTPException(422, "Een privé-adres: dat vraagt LabBeacon niet na bij een dienst buiten")
     return str(a)
 
 

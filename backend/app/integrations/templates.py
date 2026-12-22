@@ -84,9 +84,9 @@ TEMPLATES: dict[str, dict] = {
                   "hint": "Adres: het adres van Authentik zonder /api, bv. https://auth.example.com of http://<IP>:9000. "
                           "Token: in Authentik Directory → Tokens and App passwords → Create, soort API Token, van een "
                           "account dat gebruikers, gebeurtenissen en outposts mag zien."},
-    "vaultx": {"label": "VaultX", "category": "Overig", "kind": "vaultx", "match": ["vaultx"],
+    "vaultx": {"label": "Vault-X", "category": "Overig", "kind": "vaultx", "match": ["vaultx"],
                "hint": "Adres: rechtstreeks op IP, bv. http://192.168.40.50 (Debian-container, poort 80) of :8080 met Docker, "
-                       "zonder /api. Sleutel: in VaultX je account → API-sleutels voor je dashboard → Sleutel aanmaken (vxk_…)."},
+                       "zonder /api. Sleutel: in Vault-X je account → API-sleutels voor je dashboard → Sleutel aanmaken (vxk_…)."},
     "projectstatus": {"label": "Projectstatus (GitHub)", "category": "Overig", "kind": "projectstatus",
                       "match": ["github", "projectstatus"], "url": "https://api.github.com",
                       "hint": "Instelling repos: eigenaar/naam, gescheiden door komma's (bv. acme/homepage, "
@@ -156,7 +156,7 @@ TEMPLATES: dict[str, dict] = {
     "qbittorrent": {"label": "qBittorrent", "category": "Downloads", "match": ["qbittorrent", "qbit", "torrent"],
                     "auth": {"type": "none"},
                     "hint": "De Web API vraagt een login met cookie; zet in qBittorrent Opties → Web UI 'Authenticatie "
-                            "overslaan voor clients in IP-subnetten op de whitelist' aan met het IP van de homepage.",
+                            "overslaan voor clients in IP-subnetten op de whitelist' aan met het IP van LabBeacon.",
                     "calls": [c("overdracht", "/api/v2/transfer/info", [f("↓ per s", "dl_info_speed", "bytes"),
                                                                        f("↑ per s", "up_info_speed", "bytes")]),
                               c("actief", "/api/v2/torrents/info?filter=downloading", [f("downloads", "", "count")]),
@@ -166,7 +166,7 @@ TEMPLATES: dict[str, dict] = {
                                                                f("resterend", "amount_left", "bytes")]})]},
     "transmission": {"label": "Transmission", "category": "Downloads", "kind": "transmission", "match": ["transmission"],
                      "hint": "Adres: de web-poort, bv. http://192.168.40.50:9091. Gebruiker en wachtwoord alleen als "
-                             "rpc-authentication-required aan staat; zet het IP van de homepage in rpc-whitelist."},
+                             "rpc-authentication-required aan staat; zet het IP van LabBeacon in rpc-whitelist."},
     "nzbget": {"label": "NZBGet", "category": "Downloads", "match": ["nzbget"], "auth": {"type": "basic"},
                "secret": "gebruiker en wachtwoord (Settings → Security, ControlUsername/ControlPassword)",
                "calls": [c("status", "/jsonrpc/status", [f("per s", "result.DownloadRate", "bytes"),

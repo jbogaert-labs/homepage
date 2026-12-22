@@ -535,7 +535,7 @@ async def run_webpush(db: AsyncSession, client: httpx.AsyncClient) -> None:
 async def send_test(db: AsyncSession, client: httpx.AsyncClient, sub: PushSubscription) -> str | None:
     """Meteen een testbericht naar dit toestel. Geeft de fout terug, of None. De oproeper commit."""
     state = await keys(db)
-    payload = {"title": "Testmelding van de homepage", "body": "Als je dit ziet, werken de meldingen op dit toestel.",
+    payload = {"title": "Testmelding van LabBeacon", "body": "Als je dit ziet, werken de meldingen op dit toestel.",
                "level": "info", "tag": "test", "url": "/"}
     code, error = await deliver(client, decrypt_json(sub.data), payload, state, private_key(state))
     kind = _kind(code)

@@ -380,7 +380,7 @@ def snap_name(now: datetime | None = None) -> str:
 
 
 def snap_desc(now: datetime | None = None) -> str:
-    return f"voor updates via homepage, {(now or datetime.now().astimezone()).strftime('%d/%m/%Y %H:%M')}"
+    return f"voor updates via LabBeacon, {(now or datetime.now().astimezone()).strftime('%d/%m/%Y %H:%M')}"
 
 
 def _px_path(snap: dict, tail: str = "") -> str:
@@ -653,6 +653,9 @@ async def execute(maker: async_sessionmaker, run_id: int, http: HttpClients, pac
             except TimeoutError as e:
                 proc.terminate()
                 raise SshFail(f"installatie duurde langer dan {INSTALL_TIMEOUT // 60} min") from e
+            except (asyncssh.ConnectionLost, asyncssh.ProtocolError, BrokenPipeError):
+                # De verbinding viel weg tijdens apt: geen exitcode, net als hieronder (terugdraaien kan).
+                pass
             dropped = proc.exit_status is None
             rc = -1 if dropped else proc.exit_status
             rn.say(DROPPED if dropped else f"exitcode {rc}")
@@ -1140,7 +1143,7 @@ async def describe_batch(db: AsyncSession, http: HttpClients, keys: list[tuple[s
         nothing = (f"mislukt {NOUPDATE_TOOLS[0]} update of het downloaden, dan is er niets geïnstalleerd en wordt er "
                    "niet teruggedraaid")
         if auto:
-            on_fail = (f"run mislukt; de homepage draait zelf terug naar de snapshot en stuurt een melding {failed} "
+            on_fail = (f"run mislukt; LabBeacon draait zelf terug naar de snapshot en stuurt een melding {failed} "
                        f"({nothing})")
         elif snap:
             on_fail = f"run mislukt en een melding {failed}; terugdraaien kan met de knop ({nothing})"
@@ -1154,9 +1157,9 @@ async def describe_batch(db: AsyncSession, http: HttpClients, keys: list[tuple[s
             wait=f"max. {INSTALL_TIMEOUT // 60} min; de uitvoer loopt mee in apt → installaties", on_fail=on_fail,
             note="NEEDRESTART_MODE=a: needrestart herstart zelf de services die het nodig hebben; eigen "
                  "configuratiebestanden blijven staan (--force-confold). Vraagt de machine een herstart, dan zie je "
-                 "'herstart nodig': de homepage herstart niets zelf."))
+                 "'herstart nodig': LabBeacon herstart niets zelf."))
         if it["services"]:
-            down = ("run 'services down'; de homepage draait zelf terug naar de snapshot en stuurt een melding" if auto else
+            down = ("run 'services down'; LabBeacon draait zelf terug naar de snapshot en stuurt een melding" if auto else
                     f"run 'services down' en een melding 'Updates op {n} geïnstalleerd, maar services zijn down'")
             steps.append(proef.step("dashboard", "dashboard",
                                     "nakijken: " + ", ".join(_service_label(s) for s in it["services"]),

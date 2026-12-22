@@ -163,7 +163,7 @@ async def noodplan_row(db: AsyncSession) -> dict:
     off = v.get("offsite") or {}
     if not cfg.get("offsite"):
         return row("noodplan", "proxmox", title, "half", f"Bijgewerkt {when}, maar alleen in het dashboard: ligt dat "
-                   "plat, dan heb je het noodplan niet.", ["Gezondheid › homepage zelf: zet de kopie buiten de container "
+                   "plat, dan heb je het noodplan niet.", ["Gezondheid › LabBeacon zelf: zet de kopie buiten de container "
                    f"aan. Dan staan {' en '.join(noodplan.FILES)} elke week in {get_settings().offsite_dir}."],
                    {"window": "health", "tab": "homepage"})
     now = datetime.now(timezone.utc)

@@ -248,7 +248,7 @@
       {:else}
         {#if stijl.logo}<img class="logo" src={stijl.logo} alt="" />{/if}
         <h1>{t('auth.inloggen')}</h1>
-        <p class="hint">{stijl.titel || 'homepage'}<span class="cur"></span></p>
+        <p class="hint">{stijl.titel || 'LabBeacon'}<span class="cur"></span></p>
         {#if sso.plat && !needCode}
           <!-- Ronde 28 nr. 1: Authentik antwoordt niet, dus geen doorsturen; je eigen login werkt altijd. -->
           <p class="warn" role="status">{t('auth.sso_plat', { naam: sso.label })}</p>

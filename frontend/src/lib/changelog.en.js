@@ -1,6 +1,12 @@
 // English texts of changelog.js, by nr: the title, the items and the setup steps (instellen), in the same order and
 // number as the Dutch entry. A new entry in changelog.js needs its English here too (test_changelog.py checks it).
 export const CHANGELOG_EN = {
+  299: {
+    titel: 'New name: LabBeacon',
+    items: [
+      'The dashboard is now called LabBeacon: in the interface, the tab title, the installed app and for a new pairing in your authenticator app. Only the name you see changes: addresses, paths, settings (HOMEPAGE_…), services and existing 2FA codes stay as they are. Your own title from Branding stays.',
+    ],
+  },
   298: {
     titel: 'Security update: view-only without sign-in, and stricter scanners',
     items: [

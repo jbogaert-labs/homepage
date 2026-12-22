@@ -19,6 +19,11 @@ account; 0045 adds six indexes. Nothing to configure. Docker: the database is no
 for an existing installation see *Installation → Requirements*.
 
 ### Changed
+- **New name: LabBeacon** ("LabBeacon: a dashboard for your homelab"). Only the display name changes: the interface,
+  the browser tab and installed web app, the authenticator app entry for new 2FA pairings, installer output, README
+  and docs. The repository, images, containers, paths, `HOMEPAGE_*` settings, services, API and existing 2FA codes
+  stay the same, and a title you set yourself under *Branding* is kept. Other apps are shown with their new names:
+  HomeCloud-X (was media), LabSentry (was AI-verslag), LookForge (was cssthema) and Vault-X.
 - The nine experimental plugins (WAN exposure, CVE radar, threat feeds, certificates and domain, active bans, API keys
   and usage, IP reputation, search, cloud apps) are off on a new installation, so a fresh install no longer contacts
   Shodan, CISA, FIRST, Spamhaus, Tor, abuse.ch, crt.sh or Docker Hub on its own. Turn them on under *Settings →

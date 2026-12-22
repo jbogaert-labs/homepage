@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# homepage installer v2: install or update with Docker in one line (Linux).
+# LabBeacon installer v2: install or update with Docker in one line (Linux).
 #
 #   curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
 #
@@ -156,7 +156,7 @@ check_requirements() {
   [ "$disk_mb" -ge "$REC_DISK_MB" ] || disk_mark=min
   [ "$disk_mb" -ge "$MIN_DISK_MB" ] || disk_mark=LOW
 
-  say "This machine ($arch) and what homepage needs:"
+  say "This machine ($arch) and what LabBeacon needs:"
   printf '\n    %-16s %-16s %-12s %-14s\n' "" "This machine" "Minimum" "Recommended"
   printf '    %-16s %-16s %-12s %-14s %s\n' "CPU cores" "$cpus" "$MIN_CPUS" "$REC_CPUS" "$cpu_mark"
   printf '    %-16s %-16s %-12s %-14s %s\n' "Memory" "$ram_mb MB" "$MIN_RAM_MB MB" "$REC_RAM_MB MB" "$ram_mark"
@@ -177,9 +177,9 @@ check_requirements() {
       die "this machine is below the minimum requirements ($DOCS_URL). Set HOMEPAGE_SKIP_CHECKS=1 to install anyway."
     fi
   elif [ "$cpu_mark$ram_mark$disk_mark" = okokok ]; then
-    say "Enough for homepage with everything on."
+    say "Enough for LabBeacon with everything on."
   else
-    say "Enough for homepage; below the recommendation where it says 'min' (keep fewer log lines and history)."
+    say "Enough for LabBeacon; below the recommendation where it says 'min' (keep fewer log lines and history)."
   fi
 }
 
@@ -190,7 +190,7 @@ ensure_docker() {
     say "Docker is not installed."
     if [ "${NONINTERACTIVE:-0}" != 1 ] &&
       ! { has_tty && ask_yes "Install Docker now with the official script from https://get.docker.com? [Y/n] " y; }; then
-      die "homepage needs Docker. Install it (https://docs.docker.com/engine/install/) and run this command again, or run it with NONINTERACTIVE=1 to install Docker without asking."
+      die "LabBeacon needs Docker. Install it (https://docs.docker.com/engine/install/) and run this command again, or run it with NONINTERACTIVE=1 to install Docker without asking."
     fi
     say "Installing Docker"
     curl -fsSL https://get.docker.com -o "$tmpdir/get-docker.sh" || die "could not download https://get.docker.com"
@@ -215,7 +215,7 @@ ensure_docker() {
   case "$major" in
     '' | *[!0-9]*) die "could not read the version of Docker Compose ($version)." ;;
   esac
-  [ "$major" -ge 2 ] || die "Docker Compose $version is too old: homepage needs Compose v2 or newer."
+  [ "$major" -ge 2 ] || die "Docker Compose $version is too old: LabBeacon needs Compose v2 or newer."
   say "Docker $(as_root docker version --format '{{.Server.Version}}' 2>/dev/null || echo '?'), Compose $version"
 }
 
@@ -300,7 +300,7 @@ write_env() {
   local file=$1 port=$2 syslog_port=$3 taal=$4 https_port=$5 tmp
   tmp=$(mktemp)
   cat >"$tmp" <<ENV
-# homepage settings, created by install.sh on $(date -u +%Y-%m-%d). Kept on updates.
+# LabBeacon settings, created by install.sh on $(date -u +%Y-%m-%d). Kept on updates.
 # Keep this file private. After a change, run "docker compose up -d" in this directory (or the install command again).
 POSTGRES_PASSWORD=$(random_hex 24)
 # "latest" follows each new release when you run the install command again; or pin one, e.g. v0.10.0.
@@ -411,7 +411,7 @@ write_https_override() {
   local dir=$1 tmp
   tmp=$(mktemp)
   cat >"$tmp" <<'YAML'
-# HTTPS for homepage with the self-signed certificate in tls/, written by install.sh (it rewrites this file).
+# HTTPS for LabBeacon with the self-signed certificate in tls/, written by install.sh (it rewrites this file).
 # Docker Compose reads it next to compose.yaml. Remove it (and HTTPS_PORT from .env) to stop serving https; then run
 # "docker compose up -d". Your own certificate: replace tls/homepage.crt and tls/homepage.key (install.sh keeps them).
 services:
@@ -478,7 +478,7 @@ main() {
     as_root true
   fi
 
-  printf '\n  homepage installer v2\n  %s\n\n' "$DOCS_URL"
+  printf '\n  LabBeacon installer v2\n  %s\n\n' "$DOCS_URL"
 
   tmpdir=$(mktemp -d)
   # shellcheck disable=SC2064 # expand now: tmpdir is local to main
@@ -517,7 +517,7 @@ main() {
   if [ -z "$https_port" ]; then
     if [ "$https" = ask ]; then
       if [ "$new_install" = 1 ]; then
-        printf '\n  Without your own reverse proxy (such as Nginx Proxy Manager), homepage can serve https itself with a\n'
+        printf '\n  Without your own reverse proxy (such as Nginx Proxy Manager), LabBeacon can serve https itself with a\n'
         printf '  self-signed certificate made with openssl (the browser warns about it once).\n\n'
         if ask_yes "Set up HTTPS with a self-signed certificate? [y/N] " n; then https=1; else https=0; fi
       else
@@ -571,7 +571,7 @@ main() {
   say "Downloading the images"
   (cd "$dir" && as_root docker compose pull </dev/null) ||
     die "could not download the images. Check the network, and HOMEPAGE_VERSION in $dir/.env."
-  say "Starting homepage (database, API, worker, syslog, web interface${https_port:+, https})"
+  say "Starting LabBeacon (database, API, worker, syslog, web interface${https_port:+, https})"
   (cd "$dir" && as_root docker compose up -d --remove-orphans </dev/null)
   # A new certificate: nginx reads it only after a restart.
   { [ "$renew_cert" = 1 ] || [ "$CERT_RENEWED" = 1 ]; } && [ -n "$https_port" ] &&
@@ -580,16 +580,16 @@ main() {
   host=$(host_address)
   port=$(env_value "$dir/.env" HTTP_PORT 8080)
   if wait_until_up "$port"; then
-    say "homepage is running."
+    say "LabBeacon is running."
     if [ "$new_install" = 1 ]; then
       code=$(cd "$dir" && as_root docker compose logs api 2>/dev/null | sed -n 's/.*(setup code for the first account): *//p' | tail -1)
       [ -z "$code" ] || printf '\n  Setup code for the first account: %s\n' "$code"
     fi
   else
-    warn "homepage did not answer on port $port within 2 minutes. Look at: cd $dir && ${sudo_hint}docker compose logs"
+    warn "LabBeacon did not answer on port $port within 2 minutes. Look at: cd $dir && ${sudo_hint}docker compose logs"
   fi
 
-  printf '\n  Open homepage:  http://%s:%s\n' "$host" "$port"
+  printf '\n  Open LabBeacon: http://%s:%s\n' "$host" "$port"
   [ -z "$https_port" ] || printf '                  https://%s:%s (the browser warns once about the self-signed certificate)\n' "$host" "$https_port"
   printf '  Documentation:  %s\n  Files:          %s (compose.yaml, .env%s)\n' "$DOCS_URL" "$dir" "${https_port:+, compose.override.yaml, tls/}"
   printf '\nTo update later, run the same install command again. Account that cannot sign in: add "bash -s -- --reset-admin".\n'

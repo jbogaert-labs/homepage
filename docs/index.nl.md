@@ -1,4 +1,6 @@
-# homepage
+# LabBeacon
+
+**LabBeacon: een dashboard voor je homelab.**
 
 Een self-hosted dashboard voor je homelab: tegels voor al je diensten met live status en grafieken, API-widgets per
 dienst, een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel meer. Alles stel je in vanuit de

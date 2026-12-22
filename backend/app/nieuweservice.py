@@ -1860,7 +1860,7 @@ def _interrupt(r: dict) -> None:
     for s in r.get("steps") or []:
         if s.get("status") == "bezig":
             s["status"] = "onbekend"
-    r["error"] = r.get("error") or "onderbroken: de homepage herstartte tijdens de run"
+    r["error"] = r.get("error") or "onderbroken: LabBeacon herstartte tijdens de run"
 
 
 def effective(run: dict) -> dict:

@@ -30,9 +30,9 @@ WD=$(systemctl show -p WorkingDirectory --value "$UNIT")
 # ExecStart: { path=/opt/homepage/.venv/bin/uvicorn ; argv[]=... }: de Python naast uvicorn.
 EXE=$(systemctl show -p ExecStart --value "$UNIT" | sed -n 's/.*path=\([^ ;]*\).*/\1/p' | head -n1)
 PY="$(dirname "${EXE:-/opt/homepage/.venv/bin/uvicorn}")/python"
-[ -x "$PY" ] || { echo "Python van de homepage niet gevonden ($PY)." >&2; exit 1; }
+[ -x "$PY" ] || { echo "Python van LabBeacon niet gevonden ($PY)." >&2; exit 1; }
 [ -d "$WD/app" ] || WD="$(dirname "$(dirname "$(dirname "$PY")")")/backend"
-[ -d "$WD/app" ] || { echo "De code van de homepage niet gevonden ($WD)." >&2; exit 1; }
+[ -d "$WD/app" ] || { echo "De code van LabBeacon niet gevonden ($WD)." >&2; exit 1; }
 
 # Dezelfde instellingen als de API: eerst Environment=, dan de EnvironmentFile's.
 while IFS= read -r kv; do

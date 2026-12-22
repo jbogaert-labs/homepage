@@ -52,14 +52,14 @@ def npm_problems(stats: dict) -> list[str]:
 
 class VaultX(Integration):
     name = "vaultx"
-    label = "VaultX"
+    label = "Vault-X"
     config_help: ClassVar[dict[str, str]] = {
-        "url": "http://<IP van VaultX> (rechtstreeks op IP: poort 80 op de Debian-container, 8080 met Docker; zonder /api)",
-        "link": "optioneel: adres waarmee je VaultX in de browser opent (bv. https://vaultx.example.com); "
+        "url": "http://<IP van Vault-X> (rechtstreeks op IP: poort 80 op de Debian-container, 8080 met Docker; zonder /api)",
+        "link": "optioneel: adres waarmee je Vault-X in de browser opent (bv. https://vaultx.example.com); "
                 "standaard het adres van de API",
-        "insecure": "true bij https met het zelfondertekende certificaat van VaultX",
+        "insecure": "true bij https met het zelfondertekende certificaat van Vault-X",
     }
-    secret_help: ClassVar[dict[str, str]] = {"token": "API-sleutel vxk_… (VaultX: je account → API-sleutels voor je dashboard → Sleutel aanmaken)"}
+    secret_help: ClassVar[dict[str, str]] = {"token": "API-sleutel vxk_… (Vault-X: je account → API-sleutels voor je dashboard → Sleutel aanmaken)"}
     # Eigen calls uit API-beheer: alleen /api/v1/stats is toegelaten met deze sleutel.
     call_prefix = "/api/v1"
     # VaultX zegt bij een 401 waarom (verlopen, ingetrokken, account gedeactiveerd): dat tonen we.
@@ -82,16 +82,16 @@ class VaultX(Integration):
         if not isinstance(body, dict):
             return None
         if body.get("database") == "down":
-            return f"VaultX: database onbereikbaar (HTTP {r.status_code})"
+            return f"Vault-X: database onbereikbaar (HTTP {r.status_code})"
         msg = body.get("detail")
         if isinstance(msg, str) and msg:
-            return f"VaultX: {msg[:200]} (HTTP {r.status_code})"
+            return f"Vault-X: {msg[:200]} (HTTP {r.status_code})"
         return None
 
     async def stats(self) -> dict:
         data = await self.request("GET", STATS, headers=self.headers())
         if not isinstance(data, dict) or "vault" not in data:
-            raise IntegrationError("Geen antwoord van de lees-API: klopt de url (http://<IP van VaultX>, zonder /api)?")
+            raise IntegrationError("Geen antwoord van de lees-API: klopt de url (http://<IP van Vault-X>, zonder /api)?")
         return data
 
     def link(self) -> str:
@@ -157,7 +157,7 @@ class VaultX(Integration):
 
         overview = self.summary_fields(s) + [
             field("versie", s.get("version") or "—"),
-            field("cijfers van", "heel VaultX (beheerder)" if instance else "enkel jouw account"),
+            field("cijfers van", "heel Vault-X (beheerder)" if instance else "enkel jouw account"),
         ]
         sections: list[dict] = [{"kind": "kv", "title": "overzicht", "items": overview, "href": self.link()}]
 
@@ -193,7 +193,7 @@ class VaultX(Integration):
         vfailed = _n(act.get("failed_vault_logins"))
         sections.append({"kind": "kv", "title": "activiteit laatste 24 uur", "items": [
             field("gebeurtenissen", _n(act.get("events"))),
-            field("logins VaultX", _n(act.get("logins"))),
+            field("logins Vault-X", _n(act.get("logins"))),
             field("mislukte logins", failed, "warn" if failed else "ok"),
             field("logins kluis (apps)", _n(act.get("vault_logins"))),
             field("mislukte kluislogins", vfailed, "warn" if vfailed else "ok"),

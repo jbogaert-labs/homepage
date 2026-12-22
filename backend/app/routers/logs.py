@@ -272,7 +272,7 @@ async def delete_rule(rule_id: int, request: Request, sess: Session = Depends(cu
 @router.get("/setup")
 async def setup(user: User = Depends(current_user)):
     s = get_settings()
-    target = s.syslog_target or "<IP van de homepage-container>"
+    target = s.syslog_target or "<IP van de LabBeacon-container>"
     return {"target": s.syslog_target, "port": s.syslog_port, "allow": s.syslog_allow,
             "manual": rollout.manual(target, s.syslog_port),
             "proxmox_hint": "Op een Proxmox-node met 'ook containers' worden alle draaiende CT's meegenomen (pct)."}

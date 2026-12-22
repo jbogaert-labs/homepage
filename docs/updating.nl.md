@@ -34,6 +34,6 @@ dashboard toont dit commando in plaats van de knop.
 ## Beheerd door ClusterForge
 
 Draait het dashboard als cluster in ClusterForge, werk dan **niet** bij vanuit het dashboard of met de installer. In
-ClusterForge: het homepage-cluster → **Specificatie** → **Wijzigen…** → **Versie van de homepage** (een tag zoals
+ClusterForge: het LabBeacon-cluster → **Specificatie** → **Wijzigen…** → **Versie van de homepage** (een tag zoals
 `v0.9.0`) → **Toepassen**. Herstart daarna op elke node `cf-homepage-api cf-homepage-worker`. *Over & updates* toont
 deze stappen met de nieuwste tag ingevuld.

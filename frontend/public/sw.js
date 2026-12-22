@@ -49,7 +49,7 @@ self.addEventListener('push', (e) => {
   let d = {}
   try { d = e.data ? e.data.json() : {} } catch { d = { title: e.data?.text() } }
   const tag = d.tag || undefined
-  e.waitUntil(self.registration.showNotification(d.title || 'homepage', {
+  e.waitUntil(self.registration.showNotification(d.title || 'LabBeacon', {
     body: d.body || '',
     tag,
     // Een storing die een oudere melding van dezelfde service vervangt, moet opnieuw trillen.

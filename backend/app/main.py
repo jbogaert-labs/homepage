@@ -88,7 +88,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="homepage",
+    title="LabBeacon",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,

@@ -36,9 +36,9 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
             "een knop bovenaan zolang de app nog niet geïnstalleerd is.", True),
     "cloudapps": ("Cloud-apps", "Cloudflare, Brevo, CrowdSec en je eigen bronnen (API-beheer, categorie Cloud): een "
                   "kaartje Cloud in de widgetrij en Aandacht zodra een quotum of drempel bereikt is.", True),
-    "zoeken": ("Zoeken", "Op het web zoeken via de homepage zelf, zoals Whoogle: DuckDuckGo, Brave, SearXNG en "
+    "zoeken": ("Zoeken", "Op het web zoeken via LabBeacon zelf, zoals Whoogle: DuckDuckGo, Brave, SearXNG en "
                "optioneel Google samen, zonder tracking of advertenties, met de resultaten in een eigen venster.", True),
-    "ntfy": ("Meldingen (ntfy)", "De eigen meldingen van de homepage (nieuwe poort of CVE, API-sleutel of token, "
+    "ntfy": ("Meldingen (ntfy)", "De eigen meldingen van LabBeacon (nieuwe poort of CVE, API-sleutel of token, "
              "onbekende certificaatuitgever) naar een ntfy-server en topic naar keuze, met probleem-ID en Opgelost. "
              "Server, topic en token stel je in het venster in, of via ClusterForge (NTFY_URL, NTFY_TOPIC, NTFY_TOKEN).",
              True),
@@ -54,7 +54,7 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                    "alarm bij een onbekende uitgever, en de vervaldatum van het domein (RDAP).", True),
     "bans": ("Actieve bans", "Hoeveel IP-adressen CrowdSec nu blokkeert (lokale API met een bouncer-sleutel, alleen lezen): "
              "per herkomst en scenario, met de nieuwste eigen bans.", True),
-    "sleutels": ("API-sleutels en verbruik", "Per dienst die de homepage gebruikt de sleutel (alleen de laatste 4 "
+    "sleutels": ("API-sleutels en verbruik", "Per dienst die LabBeacon gebruikt de sleutel (alleen de laatste 4 "
                  "tekens), of hij geldig is, het verbruik vandaag en deze maand tegenover het quotum, en de vervaldatum; "
                  "en alle externe diensten per app (inventaris van ClusterForge).",
                  True),

@@ -42,7 +42,7 @@ from ..security import (
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-ISSUER = "homepage"
+ISSUER = "LabBeacon"
 
 
 class SetupIn(BaseModel):
@@ -265,7 +265,8 @@ async def state(request: Request, response: Response, db: AsyncSession = Depends
                  # "kijker": alleen-lezen account (viewer.py), de frontend toont dan alleen de tegels.
                  "role": user.role or "admin"} if user else None,
         "mfa_ok": mfa_ok,
-        "site_name": get_settings().site_name,
+        # De oude standaardnaam uit homepage.env.example telt als niet ingesteld: dan de naam van de app.
+        "site_name": "LabBeacon" if get_settings().site_name in ("", "homepage") else get_settings().site_name,
         # Zonder login (zonderlogin.py): sessie = er is ook een echte login op dit toestel.
         "zonder_login": bool(getattr(sess, "zonder_login", False)),
         "sessie": bool(sess) and not vluchtig,

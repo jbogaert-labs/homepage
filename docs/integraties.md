@@ -26,7 +26,7 @@ Meer uitleg per integratie staat in de [handleiding](handleiding.md#integraties)
 | [`homeassistant`](#homeassistant) | Home Assistant (stroom) | Home Assistant |
 | [`zabbix`](#zabbix) | Zabbix | Zabbix |
 | [`clusterforge`](#clusterforge) | ClusterForge | ClusterForge |
-| [`vaultx`](#vaultx) | VaultX | VaultX |
+| [`vaultx`](#vaultx) | Vault-X | Vault-X |
 | [`projectstatus`](#projectstatus) | Projectstatus (GitHub) | Projectstatus (GitHub) |
 | [`ics`](#ics) | Agenda (ICS) | Agenda (ICS) |
 | [`transmission`](#transmission) | Transmission | Transmission |
@@ -214,17 +214,17 @@ Sleutels:
 
 ## vaultx
 
-**VaultX.** VaultX: de wachtwoordkluis, notities, links en appcatalogus van VaultX, via zijn lees-API voor dashboards.
+**Vault-X.** Vault-X: de wachtwoordkluis, notities, links en appcatalogus van Vault-X, via zijn lees-API voor dashboards.
 
 Instellingen:
 
-- `url`: http://<IP van VaultX> (rechtstreeks op IP: poort 80 op de Debian-container, 8080 met Docker; zonder /api)
-- `link`: optioneel: adres waarmee je VaultX in de browser opent (bv. https://vaultx.example.com); standaard het adres van de API
-- `insecure`: true bij https met het zelfondertekende certificaat van VaultX
+- `url`: http://<IP van Vault-X> (rechtstreeks op IP: poort 80 op de Debian-container, 8080 met Docker; zonder /api)
+- `link`: optioneel: adres waarmee je Vault-X in de browser opent (bv. https://vaultx.example.com); standaard het adres van de API
+- `insecure`: true bij https met het zelfondertekende certificaat van Vault-X
 
 Sleutels:
 
-- `token`: API-sleutel vxk_… (VaultX: je account → API-sleutels voor je dashboard → Sleutel aanmaken)
+- `token`: API-sleutel vxk_… (Vault-X: je account → API-sleutels voor je dashboard → Sleutel aanmaken)
 
 
 ## projectstatus

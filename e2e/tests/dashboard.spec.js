@@ -264,10 +264,10 @@ test('Escape sluit alleen het venster dat bovenaan ligt', async () => {
 test('verbinding weg: balk met opnieuw proberen, daarna weer bijgewerkt', async () => {
   // Het dashboard ververst elke 30 seconden: binnen die tijd komt de balk.
   await page.route('**/api/overzicht**', (r) => r.abort())
-  await expect(page.getByRole('alert').filter({ hasText: 'Geen verbinding met de homepage' })).toBeVisible({ timeout: 45000 })
+  await expect(page.getByRole('alert').filter({ hasText: 'Geen verbinding met LabBeacon' })).toBeVisible({ timeout: 45000 })
   await page.unroute('**/api/overzicht**')
   await page.getByRole('button', { name: 'opnieuw proberen' }).click()
-  await expect(page.getByText('Geen verbinding met de homepage')).toHaveCount(0)
+  await expect(page.getByText('Geen verbinding met LabBeacon')).toHaveCount(0)
   await expect(page.getByText(/bijgewerkt \d\d:\d\d/)).toBeVisible()
 })
 
@@ -2027,7 +2027,7 @@ test('nodes in Gezondheid, auditlog op datum, recente zoekopdrachten wissen', as
   // Ronde 31 nr. 2: de API meldt zich bij het opstarten; Gezondheid → homepage zelf toont die node.
   await menu('Infrastructuur', 'Gezondheid')
   const health = page.getByRole('dialog', { name: 'Gezondheid' })
-  await health.locator('.tabs button', { hasText: 'homepage zelf' }).click()
+  await health.locator('.tabs button', { hasText: 'LabBeacon zelf' }).click()
   const nodes = health.getByLabel('nodes van het dashboard')
   await expect(nodes).toBeVisible()
   await expect(nodes.locator('tbody tr')).toHaveCount(1)
@@ -2063,7 +2063,7 @@ test('nodes: worker-kolom; auditlog: bewaartermijn', async () => {
   // Ronde 32 nr. 1: de tabel nodes heeft een kolom worker.
   await menu('Infrastructuur', 'Gezondheid')
   const health = page.getByRole('dialog', { name: 'Gezondheid' })
-  await health.locator('.tabs button', { hasText: 'homepage zelf' }).click()
+  await health.locator('.tabs button', { hasText: 'LabBeacon zelf' }).click()
   const nodes = health.getByLabel('nodes van het dashboard')
   await expect(nodes.locator('th', { hasText: /^worker$/ })).toBeVisible()
   // De eigen node kan je niet vergeten.
@@ -2089,7 +2089,7 @@ test('nodes: klok, schijf en load; Ctrl+K naar de nodes', async () => {
   await page.keyboard.type('nodes van het dashboard')
   await page.keyboard.press('Enter')
   const health = page.getByRole('dialog', { name: 'Gezondheid' })
-  await expect(health.getByRole('tab', { name: /^homepage zelf/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(health.getByRole('tab', { name: /^LabBeacon zelf/ })).toHaveAttribute('aria-selected', 'true')
   const nodes = health.getByLabel('nodes van het dashboard')
   // Ronde 33 nr. 1-2: klok, schijf vrij en load; de klok van de eigen node is gemeten.
   for (const kol of ['klok', 'schijf vrij', 'load']) await expect(nodes.locator('th', { hasText: new RegExp(`^${kol}$`) })).toBeVisible()

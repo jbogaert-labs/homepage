@@ -206,7 +206,7 @@ Een browserextensie of script kan niet via Authentik aanmelden en heeft geen 2FA
 - **Wachtwoord of 2FA-app kwijt**: op de container als root
   - `homepage-beheer herstel <code>` met de code van *Wachtwoord vergeten of kan niet inloggen?* op het loginscherm,
   - `homepage-beheer 2fa-reset [naam]` of `homepage-beheer wachtwoord [naam]`.
-  - Op een node van de homepage-cluster van ClusterForge: `bash <map van de homepage>/deploy/beheer.sh ...`.
+  - Op een node van de LabBeacon-cluster van ClusterForge: `bash <map van de homepage>/deploy/beheer.sh ...`.
 - **Forward-auth uitzetten zonder browser**: het geheim uit NPM halen is genoeg; zonder geheim gelooft het dashboard
   niemand en moet je gewoon inloggen.
 - **Koppeling met Authentik kwijt** (gebruiker opnieuw aangemaakt, issuer veranderd): log in met wachtwoord en 2FA en

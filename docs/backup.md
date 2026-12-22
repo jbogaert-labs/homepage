@@ -27,7 +27,7 @@ passwords cannot be decrypted).
 
 - **Every night after 03:30** the worker makes a dump of the database in the `backups` volume
   (`/var/backups/homepage` in the containers), without the log lines, with the same script as on Debian. The 5 newest
-  are kept. *Infrastructure → Health → homepage itself* shows the newest one.
+  are kept. *Infrastructure → Health → LabBeacon itself* shows the newest one.
 - **Keep `secret.key` somewhere safe**, once: without it the stored API keys and passwords cannot be decrypted.
 - **A copy outside the machine** is up to you, for example from cron on the host:
 

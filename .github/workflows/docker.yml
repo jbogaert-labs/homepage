@@ -13,11 +13,13 @@ permissions:
 
 concurrency:
   group: docker-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a running image build on main; a waiting run is replaced by the newest one anyway.
+  cancel-in-progress: false
 
 jobs:
   image:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       matrix:
         include:

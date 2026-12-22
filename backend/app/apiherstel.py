@@ -121,7 +121,7 @@ async def read_dump(path: Path) -> dict[str, list[dict]]:
         raise
     if proc.returncode != 0:
         text = err.decode(errors="replace").strip()
-        raise HerstelFout("Dit is geen back-up van de homepage (pg_restore: " + (text.splitlines() or ["?"])[-1][:200] + ")")
+        raise HerstelFout("Dit is geen back-up van LabBeacon (pg_restore: " + (text.splitlines() or ["?"])[-1][:200] + ")")
     tables = parse_copy(out.decode("utf-8", errors="replace"))
     if "api_connections" not in tables:
         raise HerstelFout("Geen API's in deze back-up")

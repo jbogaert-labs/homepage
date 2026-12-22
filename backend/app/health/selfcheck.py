@@ -58,7 +58,7 @@ RESTORE_STALE = timedelta(days=40)
 RESTORE_RUN = "systemctl start homepage-backuptest"
 RESTORE_STATUS = {"1": "ok", "0": "fout", "overgeslagen": "overgeslagen"}
 KEY_STALE = ("secret.key veranderde nadat je de wachtzin instelde: met de sleutel in de kopie buiten de container zijn "
-             "de nieuwe back-ups onleesbaar. Stel de wachtzin opnieuw in (hw → homepage zelf).")
+             "de nieuwe back-ups onleesbaar. Stel de wachtzin opnieuw in (hw → LabBeacon zelf).")
 README = """Kopie van de homepage-database, gemaakt door de homepage zelf.
 
 homepage-JJJJ-MM-DD.dump  pg_dump -Fc van de database (dagelijks, {keep} dagen bewaard), zonder de logregels:
@@ -136,13 +136,13 @@ async def check_worker(db: AsyncSession) -> dict:
     flag = await db.get(AppState, "worker_alert")
     alerted = bool(flag and flag.value.get("down"))
     if hb and not status["ok"] and not alerted:
-        notify(db, "De worker van de homepage draait niet",
+        notify(db, "De worker van LabBeacon draait niet",
                f"{status['why']}. Checks, meldingen en back-up-kopieën staan stil.\n"
                "Op de container: systemctl status homepage-worker; journalctl -u homepage-worker -n 50",
                level="err", source="homepage")
         await _set_flag(db, flag, True)
     elif status["ok"] and alerted:
-        event(db, "gezondheid", "De worker van de homepage draait weer", level="ok")
+        event(db, "gezondheid", "De worker van LabBeacon draait weer", level="ok")
         await _set_flag(db, flag, False)
     return status
 
@@ -469,12 +469,12 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
         ok, why = await verify_dump(s.backup_dir / latest["name"])
         verified = {"name": latest["name"], "size": latest["size"], "ok": ok, "why": why}
         if ok is False:
-            notify(db, "Back-up van de homepage is onleesbaar", f"{latest['name']}: {why}", level="err",
+            notify(db, "Back-up van LabBeacon is onleesbaar", f"{latest['name']}: {why}", level="err",
                    source="homepage")
     stale = latest is None or now - datetime.fromisoformat(latest["at"]) > BACKUP_STALE
     alerts = dict(prev.get("alerts") or {})
     if stale and not alerts.get("stale"):
-        notify(db, "Geen recente back-up van de homepage",
+        notify(db, "Geen recente back-up van LabBeacon",
                (f"Laatste: {latest['name']}" if latest else f"Geen enkele dump in {s.backup_dir}") +
                "\nKijk na: systemctl status homepage-backup.timer homepage-backup.service", level="err",
                source="homepage")
@@ -489,14 +489,14 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     # De maandelijkse test van de back-up: één melding per mislukte test.
     restore = restore_state(read_restore(s.backup_dir), prev.get("restore") or {}, now)
     if restore["status"] == "fout" and alerts.get("restore") != restore["at"]:
-        notify(db, "Back-up van de homepage lukt niet terug te zetten",
+        notify(db, "Back-up van LabBeacon lukt niet terug te zetten",
                f"{restore['dump'] or 'De nieuwste dump'}: {restore['why'] or 'onbekende fout'}\n" +
                (f"Wat pg_restore schreef: {s.backup_dir / RESTORE_LOG}. " if restore.get("log") else "") +
                f"Opnieuw proberen: {RESTORE_RUN}",
                level="err", source="homepage")
         alerts["restore"] = restore["at"]
     elif restore["status"] == "ok" and alerts.get("restore"):
-        event(db, "gezondheid", "Terugzetten van de back-up van de homepage lukt weer", level="ok")
+        event(db, "gezondheid", "Terugzetten van de back-up van LabBeacon lukt weer", level="ok")
         alerts["restore"] = None
 
     disks = measure_disks(s.backup_dir)
@@ -510,7 +510,7 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
         body = f"{d['path']}: nog {d['free'] // 2**20} MB vrij"
         if level == "err":
             body += "\n" + DISK_FULL
-        notify(db, f"Schijf van de homepage is {d['pct']:.0f}% vol", body, level=level, source="homepage")
+        notify(db, f"Schijf van LabBeacon is {d['pct']:.0f}% vol", body, level=level, source="homepage")
     alerts["disk"] = level
 
     offsite = {"enabled": offsite_on, "dir": str(s.offsite_dir), "error": None}

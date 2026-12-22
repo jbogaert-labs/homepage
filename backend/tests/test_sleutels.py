@@ -196,8 +196,8 @@ async def test_niet_ingesteld_vraagt_niets(authed, cloud):
     assert hosts <= {"auth.docker.io", "registry-1.docker.io"}  # alleen Docker Hub, anoniem
     assert d["extra"]["dockerhub"]["data"]["over"] == 76
     apps = {a["app"]: a["diensten"] for a in d["per_app"]}
-    assert list(apps)[:4] == ["homepage", "ClusterForge", "media", "AI-verslag"]
-    media = {x["id"]: x for x in apps["media"]}
+    assert list(apps)[:4] == ["LabBeacon", "ClusterForge", "HomeCloud-X", "LabSentry"]
+    media = {x["id"]: x for x in apps["HomeCloud-X"]}
     assert media["opensubtitles"]["status"] == "niet ingesteld" and media["subdl"]["status"] == "niet gemeten"
     assert "Mailrelay" in media["brevo"]["apps"]
 
@@ -240,7 +240,7 @@ async def test_acht_extra_metingen(authed, cloud):
     d = (await authed.post("/api/sleutels/vernieuwen")).json()
     assert d["extra"]["brevo"]["status"] == "fout" and d["extra"]["brevo"]["verouderd"]
     assert d["extra"]["brevo"]["data"]["over"] == 60
-    item = next(i for a in d["per_app"] if a["app"] == "homepage" for i in a["diensten"] if i["id"] == "brevo")
+    item = next(i for a in d["per_app"] if a["app"] == "LabBeacon" for i in a["diensten"] if i["id"] == "brevo")
     assert "laatste poging" in item["tekst"] and item["sleutel"] == "••••1111"
     # Een geweigerde sleutel: rood, zonder de sleutel.
     CLOUD["mode"] = "ok"
@@ -262,7 +262,7 @@ async def test_crowdsec_quotum_gedeeld(authed, cloud):
     d = (await authed.get("/api/sleutels")).json()
     cs = next(r for r in d["diensten"] if r["dienst"] == "crowdsec-cti")
     # De homepage deed 1 oproep, maar CrowdSec zegt nog 10 van 30: AI-verslag gebruikte er 19.
-    assert cs["gedeeld"] == "AI-verslag" and cs["gebruikt"] == 20 and cs["over"] == 10
+    assert cs["gedeeld"] == "LabSentry" and cs["gebruikt"] == 20 and cs["over"] == 10
     await authed.put("/api/sleutels/settings", json={"crowdsec_gedeeld": False})
     cs = next(r for r in (await authed.get("/api/sleutels")).json()["diensten"] if r["dienst"] == "crowdsec-cti")
     assert cs["gedeeld"] is None and cs["gebruikt"] == 1

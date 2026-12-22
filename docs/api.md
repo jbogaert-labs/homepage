@@ -83,7 +83,7 @@ dat hier niet staat.
 | `/api/services/{id}/history` | De checks van één tegel (`?hours=24`). |
 | `/api/version` | De versie van het dashboard. |
 | `/api/favorieten` | De favorieten van het account van het token. |
-| `/api/thema` | Het thema (kleuren) van cssthema, als dat aan staat. |
+| `/api/thema` | Het thema (kleuren) van LookForge, als dat aan staat. |
 | `/api/achtergrond` | De achtergrond van het dashboard. |
 | `/api/huisstijl` | Logo, naam en accentkleur (plugin Huisstijl); het logo onder `/api/huisstijl/logo/<sha>`. |
 | `/api/plugins` | Welke plugins aan staan (Instellingen → Huisstijl), voor de Live status op de tegels. |

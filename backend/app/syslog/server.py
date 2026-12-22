@@ -559,7 +559,7 @@ class Receiver:
         while True:
             await asyncio.sleep(3600)
             if self.dropped:
-                log.warning("%d logregels niet bewaard het afgelopen uur (zie Gezondheid › homepage)", self.dropped)
+                log.warning("%d logregels niet bewaard het afgelopen uur (zie Gezondheid › LabBeacon)", self.dropped)
                 self.dropped = 0
             # None: nog niet geweten of het TimescaleDB is (database onbereikbaar sinds het starten).
             if not self.self_cleanup:

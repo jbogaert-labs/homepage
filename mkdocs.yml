@@ -1,8 +1,8 @@
 # Documentation site, English and Dutch (page.md + page.nl.md in docs/). Published to GitHub Pages by the docs job in
 # .github/workflows/release.yml on every release. Locally:
 #   pip install -r docs/requirements.txt && mkdocs build --strict    (or mkdocs serve)
-site_name: homepage
-site_description: Self-hosted homelab dashboard
+site_name: LabBeacon
+site_description: "LabBeacon: a self-hosted dashboard for your homelab"
 site_url: https://docs.jbogaert.be/homepage/
 repo_url: https://github.com/jbogaert-labs/homepage
 edit_uri: edit/main/docs/

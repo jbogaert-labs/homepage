@@ -5,6 +5,14 @@
 // (test_changelog.py en changelog.test.js controleren het).
 export const CHANGELOG = [
   {
+    nr: 299,
+    datum: '2026-12-22',
+    titel: 'Nieuwe naam: LabBeacon',
+    items: [
+      'Het dashboard heet voortaan LabBeacon: in de interface, de tabtitel, de geïnstalleerde app en bij een nieuwe koppeling in je authenticator-app. Alleen de naam die je ziet verandert: adressen, paden, instellingen (HOMEPAGE_…), diensten en bestaande 2FA-codes blijven zoals ze zijn. Een eigen titel uit Huisstijl blijft staan.',
+    ],
+  },
+  {
     nr: 298,
     datum: '2026-12-21',
     titel: 'Veiligheidsupdate: zonder login alleen kijken, en strengere scanners',

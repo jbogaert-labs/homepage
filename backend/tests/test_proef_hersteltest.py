@@ -182,7 +182,7 @@ async def test_proef_met_een_onderbroken_test(authed, monkeypatch):
     await _put_state(make, running={"at": old, "vmid": 105, "node": "pve50"})
     plan = (await authed.post("/api/restoretest/proef")).json()
     assert plan["skipped"][0]["what"] == "oude test-CT 105 op pve50 opruimen"
-    assert "geen test-CT van de homepage" in plan["skipped"][0]["why"]
+    assert "geen test-CT van LabBeacon" in plan["skipped"][0]["why"]
     assert not any("/lxc/105" in s["call"] for s in plan["steps"])
 
     # Met merkteken: eerst opruimen (opvallend), en het ID komt dan vrij voor de kopie.
