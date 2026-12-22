@@ -6,6 +6,12 @@ import { fxRgb } from './thema.js'
 // Een eigen achtergrond zonder effecten erboven (wall.js): dan ook geen punten.
 const plain = () => document.documentElement.classList.contains('wall-plain')
 const moving = () => fxEnabled() && !plain()
+// Nakijkronde 22/12 (S3): wie het dashboard als startpagina of op een wandscherm open laat, wil geen browser die de
+// hele dag rekent. Na IDLE_MS zonder muis of toetsen, of zonder focus, staat de achtergrond stil (het laatste beeld
+// blijft); de eerste beweging zet hem weer in gang.
+export const IDLE_MS = 30_000
+let lastActive = Date.now()
+export const idle = (now = Date.now(), focused = document.hasFocus()) => !focused || now - lastActive > IDLE_MS
 
 export function startBackground(canvas) {
   if (!canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -37,6 +43,10 @@ export function startBackground(canvas) {
     if (!moving()) {
       running = false
       c.clearRect(0, 0, W, H)
+      return
+    }
+    if (idle()) {
+      running = false
       return
     }
     requestAnimationFrame(frame)
@@ -92,5 +102,9 @@ export function startBackground(canvas) {
     requestAnimationFrame(frame)
   }
   addEventListener('hp:fx', start)
+  const wake = () => { lastActive = Date.now(); if (!running) start() }
+  for (const ev of ['mousemove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'focus']) {
+    addEventListener(ev, wake, { passive: true })
+  }
   start()
 }

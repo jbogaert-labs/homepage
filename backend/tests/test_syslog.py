@@ -779,3 +779,35 @@ def test_cronwrapper_zonder_tijdelijke_map_voert_de_job_gewoon_uit(tmp_path):
     out = subprocess.run(["sh", str(w), "abc", "echo hallo"], capture_output=True, text=True, check=False,
                          env={"PATH": "/usr/bin:/bin", "TMPDIR": str(tmp_path / "bestaat-niet")})
     assert out.returncode == 0 and out.stdout == "hallo\n"
+
+
+async def test_zoeken_over_dagen_per_dag(receiver, authed, monkeypatch):
+    """Nakijkronde 22/12 (S1): een zoekwoord over 7 dagen gaat dag per dag terug; is het budget op, dan komt wat er al
+    is met "searched_to", en zoekt de browser van daar verder (ook over een dag zonder treffers)."""
+    from app.routers import logs
+    _, db = receiver
+    now = datetime.now(timezone.utc)
+    db.add_all([LogEntry(ts=now - timedelta(days=d, minutes=5), host="pve50", severity=6, msg=f"zoekmij {d}")
+                for d in (0, 1, 4)] + [LogEntry(ts=now - timedelta(days=2), host="pve50", severity=6, msg="ander")])
+    await db.commit()
+    r = (await authed.get("/api/logs", params={"q": "zoekmij", "range": "7d"})).json()
+    assert [i["msg"] for i in r["items"]] == ["zoekmij 0", "zoekmij 1", "zoekmij 4"]
+    assert r["searched_to"] is None and not r["more"]
+    # Geen budget: na de eerste dag stoppen, dan verder vanaf daar.
+    monkeypatch.setattr(logs, "ZOEKBUDGET", -1)
+    r = (await authed.get("/api/logs", params={"q": "zoekmij", "range": "7d"})).json()
+    assert [i["msg"] for i in r["items"]] == ["zoekmij 0"] and r["more"] and r["searched_to"]
+    seen = [i["msg"] for i in r["items"]]
+    while r["searched_to"]:
+        r = (await authed.get("/api/logs", params={"q": "zoekmij", "range": "7d", "before_ts": r["searched_to"],
+                                                    "before_id": 0})).json()
+        seen += [i["msg"] for i in r["items"]]
+    assert seen == ["zoekmij 0", "zoekmij 1", "zoekmij 4"]
+    # Met een limiet: de cursor op de laatste regel werkt zoals voordien.
+    monkeypatch.setattr(logs, "ZOEKBUDGET", 6.0)
+    r = (await authed.get("/api/logs", params={"q": "zoekmij", "range": "7d", "limit": 1})).json()
+    assert [i["msg"] for i in r["items"]] == ["zoekmij 0"] and r["more"] and r["searched_to"] is None
+    last = r["items"][-1]
+    r = (await authed.get("/api/logs", params={"q": "zoekmij", "range": "7d", "limit": 1, "before_ts": last["ts"],
+                                                "before_id": last["id"]})).json()
+    assert [i["msg"] for i in r["items"]] == ["zoekmij 1"]

@@ -28,6 +28,10 @@
   let error = $state('')
   let modal = $state(null)
   let busy = $state(false)
+  // Nakijkronde 22/12 (S1): over 7 of 30 dagen zoekt de server dag per dag en stopt hij na enkele seconden; dan zegt
+  // searchedTo tot waar hij kwam, en zoekt "verder zoeken" van daar.
+  let searchedTo = $state(null)
+  const LONG = (r) => r === '7d' || r === '30d'
 
   function params(extra = {}) {
     const p = new URLSearchParams({ range, ...extra })
@@ -79,9 +83,12 @@
     items = r.items
     cursor = cursorOf(r)
     more = r.more
+    searchedTo = r.searched_to || null
     error = ''
     hist = null
     histError = ''
+    // Een zoekwoord over dagen die nog niet doorzocht zijn: de grafiek zou alles nog eens doorzoeken (tot 20 s).
+    if (searchedTo) { histError = t('logs.grafiek_later'); return }
     try {
       const h = await api('/logs/histogram?' + p)
       if (my === gen) { hist = h; histError = '' }
@@ -99,11 +106,15 @@
   async function loadMore() {
     const my = gen
     const last = items[items.length - 1]
+    // Verder waar de server stopte (searchedTo, ook zonder regels), anders na de laatste regel.
+    const from = searchedTo && (!last || new Date(last.ts) > new Date(searchedTo)) ? { before_ts: searchedTo, before_id: 0 }
+      : { before_ts: last.ts, before_id: last.id }
     try {
-      const r = await api('/logs?' + params({ limit: 300, before_ts: last.ts, before_id: last.id }))
+      const r = await api('/logs?' + params({ limit: 300, ...from }))
       if (my !== gen) return
       items = append(items, r.items)
       more = r.more
+      searchedTo = r.searched_to || null
     } catch (e) { error = e.message }
   }
 
@@ -122,9 +133,11 @@
 
   // Zoekterm pas na een korte pauze in het typen toepassen.
   let timer
+  // Over 7 of 30 dagen pas op Enter (S1): elke typpauze zocht anders door miljoenen regels. Leegmaken mag meteen.
   $effect(() => {
     const v = q
     clearTimeout(timer)
+    if (LONG(range) && v.trim()) return
     timer = setTimeout(() => (qLive = v), 300)
   })
 
@@ -195,7 +208,8 @@
     </aside>
     <section>
       <div class="filters">
-        <input class="q" bind:value={q} placeholder={t('logs.zoeken')} />
+        <input class="q" bind:value={q} placeholder={t('logs.zoeken')}
+               onkeydown={(e) => { if (e.key === 'Enter') { clearTimeout(timer); qLive = q } }} />
         <select bind:value={sev} aria-label={t('logs.ernst')}>
           <option value="">{t('logs.alle_niveaus')}</option>
           <option value="4">{t('logs.erger', { x: 'warning' })}</option>
@@ -223,6 +237,7 @@
       {:else if busy}
         <p class="hnote">{t('logs.grafiek_laden')}</p>
       {/if}
+      {#if LONG(range) && q.trim() !== qLive.trim()}<p class="hnote">{t('logs.enter', { r: range })}</p>{/if}
       {#if error}<p class="err">{error}</p>{/if}
       <div class="list">
         {#each items as l (l.id)}
@@ -236,7 +251,8 @@
         {:else}
           <p class="hint pad">{busy ? t('alg.laden') : t('logs.geen_regels')}</p>
         {/each}
-        {#if more}<button class="mini more" onclick={loadMore}>{t('logs.meer')}</button>{/if}
+        {#if searchedTo}<p class="hint pad">{t('logs.gezocht_tot', { datum: fmt(searchedTo) })}</p>{/if}
+        {#if more}<button class="mini more" onclick={loadMore}>{searchedTo ? t('logs.verder') : t('logs.meer')}</button>{/if}
       </div>
     </section>
   </div>

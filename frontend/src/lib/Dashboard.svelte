@@ -126,7 +126,7 @@
     if (dash.viewer) return
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || !!document.activeElement?.isContentEditable
     // Een venster ligt over het dashboard: / is dan gewoon een teken (Ctrl+K blijft de weg naar een ander venster).
-    const covered = !!dash.modal || dash.order.length > 0 || !!document.querySelector('.ov')
+    const covered = !!dash.modal || dash.order.length > 0 || !!document.querySelector('.ov:not(.hidden)')
     if (covered && (e.key === '/' || e.key === '?')) return
     if (e.key === '?' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault()

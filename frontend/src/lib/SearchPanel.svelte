@@ -138,18 +138,35 @@
   let found = $state.raw(NONE)
   let searchGen = 0
   let searchTimer
+  let logTimer
+  let searchAbort = null
   $effect(() => {
     const q = query.trim()
     clearTimeout(searchTimer)
+    clearTimeout(logTimer)
+    // Nakijkronde 22/12 (S4): wat nog loopt voor een oudere zoekterm, afbreken.
+    searchAbort?.abort()
+    searchAbort = null
     const my = ++searchGen
     // Alleen #tags: dat weet het dashboard zelf, de server hoeft niets te zoeken.
     if (q.length < 2 || web || onlyTags(q)) { found = NONE; return }
+    const ctl = (searchAbort = new AbortController())
+    const path = `/search?q=${encodeURIComponent(q)}`
+    // Eerst alles behalve de logregels (snel), de logregels pas na een langere pauze: die doorzoeken een hele dag.
     searchTimer = setTimeout(async () => {
       try {
-        const r = await api(`/search?q=${encodeURIComponent(q)}`)
-        if (my === searchGen) found = r
+        const r = await api(`${path}&logs=nee`, { signal: ctl.signal })
+        if (my === searchGen) found = { ...r, groups: [...r.groups, ...found.groups.filter((g) => g.kind === 'log' && found.q === q)], q }
       } catch { /* de zoekbalk werkt verder op wat het dashboard zelf weet */ }
     }, 250)
+    logTimer = setTimeout(async () => {
+      try {
+        const r = await api(`${path}&logs=alleen`, { signal: ctl.signal })
+        if (my !== searchGen) return
+        const base = found.q === q ? found : { ...NONE, ip: r.ip, mac: r.mac }
+        found = { ...base, groups: [...base.groups.filter((g) => g.kind !== 'log'), ...r.groups], q }
+      } catch { /* geen logregels: de rest blijft */ }
+    }, 700)
   })
   let foundGroups = $derived(query.trim().length >= 2 ? found.groups : [])
   // Niets gevonden: dan pas de zoekmachine ophalen (bij de eigen API) voor de knop "op het web zoeken".
