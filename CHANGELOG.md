@@ -62,6 +62,8 @@ for an existing installation see *Installation → Requirements*.
 ### Security
 - Viewing without signing in: the responses now follow the same rules as a read-only account. Editing a tile, its notes
   or an incident note signs you in first and then loads the full data.
+- Cron scan: Proxmox and Backup Server jobs are only read from the SSH host itself, not from the containers on it. If a
+  Backup Server runs in a container, add that container as an SSH host.
 
 ## [0.12.0] - 2026-12-21
 

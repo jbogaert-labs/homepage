@@ -210,7 +210,7 @@ def test_parse_node_output():
     now = int(time.time())
     machines = probe.split_machines(node_output(now))
     assert [(k, n) for k, n, _ in machines] == [("host", None), ("ct", "105 plex")]
-    p = probe.parse(machines[0][2], "ssh:1")
+    p = probe.parse(machines[0][2], "ssh:1", host=True)
     by = {j["name"]: j for j in p["jobs"]}
     assert by["cron.hourly (1 scripts)"]["system"]
     assert by["rsync"]["targets"][0]["ref"] == "192.168.40.60"
@@ -224,7 +224,7 @@ def test_parse_node_output():
     assert b["key"] == "pve:thuis:backup:backup-nacht" and b["targets"][0]["ref"] == "pbs-pi.lan"
     assert p["runs"][0]["exit_code"] == 1 and p["runs"][0]["output"] == "verbinding met nas mislukt\n"
     assert p["log_ok"] and len(p["cronlog"]) == 1
-    q = probe.parse(probe.split_machines(pbs_output(now))[0][2], "ssh:2")
+    q = probe.parse(probe.split_machines(pbs_output(now))[0][2], "ssh:2", host=True)
     names = sorted(j["name"] for j in q["jobs"])
     assert names == ["garbage collection main", "sync van offsite:main → main", "verify main"]
     sync = next(j for j in q["jobs"] if j["kind"] == "pbs-sync")
@@ -464,7 +464,7 @@ def test_tweede_host_en_dubbele_container_tellen_niet():
 
 def test_inhoud_van_een_bestand_is_geen_blok():
     text = "@@META web UTC 1766000000\n@@USER bob /var/spool/cron/crontabs/bob\n:@@PVE nep\n:@@J backup\n:[]\n"
-    p = probe.parse(text, "ssh:7")
+    p = probe.parse(text, "ssh:7", host=True)
     assert p["pve"] == {} and all(j["kind"] == "cron" for j in p["jobs"])
 
 
@@ -492,3 +492,27 @@ def test_wrapperrun_alleen_van_de_gebruiker_van_de_job():
     runs = probe.parse(text, "ssh:7")["runs"]
     # eve (1001) vervalst een run van bob: weg. bob zelf: telt. Een id zonder job: weg.
     assert len(runs) == 1 and runs[0]["wid"] == "1a2b3c4d5e" and "uid" not in runs[0]
+
+
+async def test_alleen_de_host_zelf_spreekt_voor_pve_en_pbs(authed):
+    """Een container die PVE- en PBS-delen afdrukt, verandert niets aan de jobs van het cluster of de Backup Server."""
+    now = int(time.time())
+    eigen = _relay(probe.split_machines(node_output(now))[0][2])
+    nep = _relay(probe.split_machines(node_output(now).replace("backup-nacht", "backup-nep"))[0][2]
+                 + "\n" + probe.split_machines(pbs_output(now))[0][2])
+    node = Fake(lambda: "@@HOST\n" + eigen + "@@CT 105 web\n" + nep)
+    hid = await _host(authed, "pve50", await node.start(), node.key)
+    v = await _scan(authed)
+    _, db = await _db()
+    jobs = (await db.execute(select(CronJob))).scalars().all()
+    assert [j.source for j in jobs if j.kind == "pve-backup"] == ["jobs.cfg backup-nacht"]
+    assert not [j for j in jobs if j.kind.startswith("pbs-")]
+    ct = next(t for t in v["targets"] if t["vmid"] == 105)
+    assert ct["pve"] is None and ct["pbs"] is False and ct["jobs"] > 0
+    # Ook niet als de container zelf een SSH-host is.
+    h = await db.get(SshHost, hid)
+    h.source = "pve:1:lxc/105"
+    await db.commit()
+    v = await _scan(authed)
+    assert v["targets"][0]["pve"] is None and v["clusters"] == {}
+    node.server.close()

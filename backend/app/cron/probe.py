@@ -278,8 +278,10 @@ def _json(lines: list[str]):
         return None
 
 
-def parse(text: str, tkey: str) -> dict:  # noqa: C901
-    """Uitvoer van PROBE voor één machine → {"meta", "jobs", "runs", "log_ok", "pve", "pbs"}."""
+def parse(text: str, tkey: str, host: bool = False) -> dict:  # noqa: C901
+    """Uitvoer van PROBE voor één machine → {"meta", "jobs", "runs", "log_ok", "pve", "pbs"}. host: de uitvoer komt van
+    de SSH-host zelf. Alleen die spreekt voor een Proxmox-cluster of een Backup Server; van een container tellen de
+    delen PVE en PBS niet mee."""
     meta = {"hostname": "", "tz": "UTC", "now": None}
     jobs: list[dict] = []
     runs: list[dict] = []
@@ -355,6 +357,8 @@ def parse(text: str, tkey: str) -> dict:  # noqa: C901
                 name, _, uid = line.partition(":")
                 if name and uid.isdigit():
                     uids.setdefault(name, int(uid))
+        elif tag in ("PVE", "PBS", "J") and not host:
+            continue
         elif tag == "PVE":
             section = pve
             pve["node"] = rest.strip()

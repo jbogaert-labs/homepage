@@ -76,7 +76,9 @@ async def scan_host(h: SshHost, login: Login, skip_cts: set[int]) -> list[dict]:
                     if not vmid_s.isdigit():
                         continue
                     m = _machine(f"{base}:ct:{vmid_s}", ct_name or f"CT {vmid_s}", h, int(vmid_s))
-                p = probe.parse(text, m["key"])
+                p = probe.parse(text, m["key"], host=m["vmid"] is None)
+                if _LXC_SOURCE.search(h.source or ""):  # een container die zelf een SSH-host is: nooit een Proxmox-node
+                    p["pve"], p["jobs"] = {}, [j for j in p["jobs"] if not j.get("cluster")]
                 m.update(jobs=p["jobs"], runs=p["runs"], cronlog=p["cronlog"], log_ok=p["log_ok"],
                          tz=p["meta"]["tz"], hostname=p["meta"]["hostname"], pve=p["pve"], pbs=p["pbs"])
                 machines.append(m)
