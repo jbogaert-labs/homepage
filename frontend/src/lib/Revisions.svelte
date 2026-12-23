@@ -72,7 +72,7 @@
   .list { max-height: 56vh; overflow: auto }
   .item {
     display: flex; gap: 10px; align-items: center; padding: 8px 12px; margin-bottom: 6px; border-radius: 8px;
-    background: var(--fill); border: 1px solid rgba(255, 255, 255, .06); border-left: 3px solid #666; font-size: 12.5px
+    background: var(--fill); border: 1px solid rgba(var(--ink), .06); border-left: 3px solid var(--line-3); font-size: 12.5px
   }
   .ts { color: var(--muted); flex: none }
   .sum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }

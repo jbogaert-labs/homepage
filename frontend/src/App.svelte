@@ -6,6 +6,7 @@
   import Dialogs from './lib/Dialogs.svelte'
   import { hideWall } from './lib/wall.js'
   import { t } from './lib/i18n.js'
+  import { kiesModus } from './lib/kleurmodus.js'
 
   let state = $state(null)
   // ?aanmelden=1: thuis zonder login toch echt aanmelden (bv. om je Authentik-account te koppelen, Security.svelte).
@@ -42,6 +43,7 @@
       state = await api('/auth/state')
       error = ''
       document.title = state.site_name || 'LabBeacon'
+      if (state.user?.kleurmodus) kiesModus(state.user.kleurmodus)
       // Niet (meer) binnen: de eigen achtergrond vraagt een sessie, dus de gewone (Dashboard laadt ze weer).
       if (!state.mfa_ok) hideWall()
       if (aanmelden && state.sessie) {

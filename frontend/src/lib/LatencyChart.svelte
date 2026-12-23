@@ -98,18 +98,18 @@
 <style>
   .chart { position: relative; width: 100% }
   svg { display: block; touch-action: none }
-  .grid { stroke: rgba(255, 255, 255, .07) }
+  .grid { stroke: rgba(var(--ink), .07) }
   .tick { fill: var(--muted); font-size: 11px }
-  .band { fill: rgba(255, 255, 255, .08) }
+  .band { fill: rgba(var(--ink), .08) }
   .line { fill: none; stroke: var(--text-h); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round }
   .up { fill: var(--ok); opacity: .55 }
   .up.part { opacity: .9; fill: var(--mid) }
   .up.bad:not(.part) { fill: var(--err); opacity: 1 }
-  .cross { stroke: rgba(255, 255, 255, .35); stroke-dasharray: 3 3 }
-  .dot { fill: var(--text-h); stroke: #111; stroke-width: 2 }
+  .cross { stroke: rgba(var(--ink), .35); stroke-dasharray: 3 3 }
+  .dot { fill: var(--text-h); stroke: var(--surface); stroke-width: 2 }
   .tip {
     position: absolute; top: 8px; width: 180px; padding: 8px 10px; border-radius: 8px; pointer-events: none;
-    background: rgba(10, 10, 10, .92); border: 1px solid var(--line-2); font-size: 11.5px;
+    background: rgba(var(--panel), .92); border: 1px solid var(--line-2); font-size: 11.5px;
     display: flex; flex-direction: column; gap: 2px; color: var(--text)
   }
   .tip b { color: var(--text-h); font-weight: 600 }

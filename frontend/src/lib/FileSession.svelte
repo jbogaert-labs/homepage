@@ -901,38 +901,38 @@
 {/if}
 
 <style>
-  .sess { position: absolute; inset: 0; display: flex; flex-direction: column; background: #0c0c0c; outline: none; font-size: 12.5px }
+  .sess { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface-2); outline: none; font-size: 12.5px }
   .sess.hidden { visibility: hidden; pointer-events: none }
-  .bar { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, .05) }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 6px 8px; border-bottom: 1px solid rgba(var(--ink), .05) }
   .grp { display: flex; gap: 4px; align-items: center }
   .grow { flex: 1; justify-content: flex-end; min-width: 160px }
   .flt { max-width: 220px; padding: 4px 8px; font-size: 12px }
   .mini:disabled { opacity: .35; cursor: default }
-  .loc { padding: 4px 8px; border-bottom: 1px solid rgba(255, 255, 255, .05); min-height: 32px }
+  .loc { padding: 4px 8px; border-bottom: 1px solid rgba(var(--ink), .05); min-height: 32px }
   .loc input { padding: 4px 8px; font-family: var(--mono); font-size: 12.5px }
   .crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 0 2px; font-family: var(--mono); cursor: text; min-height: 24px }
   .cr { background: none; border: 0; color: var(--text); font: inherit; padding: 2px 4px; border-radius: 5px; cursor: pointer }
-  .cr:hover { background: var(--fill-h); color: #fff }
+  .cr:hover { background: var(--fill-h); color: var(--text-h) }
   .sl { color: var(--dim) }
   .ed { margin-left: 6px; padding: 2px 7px; opacity: .6 }
   .ed + .ed { margin-left: 2px }
   .list { flex: 1; overflow: auto; position: relative; min-height: 0 }
   .list.over { box-shadow: inset 0 0 0 2px rgba(143, 214, 164, .5) }
   table { width: 100%; border-collapse: collapse; table-layout: fixed }
-  th { position: sticky; top: 0; background: #141414; z-index: 1; text-align: left; font-weight: 500; border-bottom: 1px solid var(--line) }
+  th { position: sticky; top: 0; background: var(--surface); z-index: 1; text-align: left; font-weight: 500; border-bottom: 1px solid var(--line) }
   th button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 11.5px; padding: 6px 8px; cursor: pointer; width: 100%; text-align: inherit }
-  th button:hover { color: #fff }
+  th button:hover { color: var(--text-h) }
   th.size, td.size { width: 90px; text-align: right }
   th.mtime, td.mtime { width: 130px }
   th.perms, td.perms { width: 100px }
   th.owner, td.owner { width: 130px }
-  td { padding: 3px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); border-bottom: 1px solid rgba(255, 255, 255, .025) }
+  td { padding: 3px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); border-bottom: 1px solid rgba(var(--ink), .025) }
   td.perms, td.size { font-family: var(--mono); font-size: 11.5px; color: var(--muted) }
   td.mtime, td.owner { color: var(--muted) }
   tbody tr { cursor: default; user-select: none }
-  tbody tr:hover { background: rgba(255, 255, 255, .04) }
+  tbody tr:hover { background: rgba(var(--ink), .04) }
   tr.sel, tr.sel:hover { background: rgba(90, 122, 154, .35) }
-  tr.sel td { color: #fff }
+  tr.sel td { color: var(--text-h) }
   tr.hid td.name { opacity: .65 }
   tr.odd td.name { color: var(--mid) }
   .ic { display: inline-block; width: 1.6em }
@@ -942,11 +942,11 @@
   .empty { color: var(--muted); text-align: center; margin: 40px 20px }
   /* Loslaten op de melding zelf: naar de map die ze noemt (de rijen eronder zijn dan geen doel). */
   .drop { position: absolute; inset: 40px 20px auto; padding: 18px; text-align: center; border: 2px dashed rgba(143, 214, 164, .6); border-radius: 12px;
-          background: rgba(12, 12, 12, .9); color: var(--ok) }
+          background: rgba(var(--panel), .9); color: var(--ok) }
   tr.target, tr.target:hover { background: rgba(143, 214, 164, .18) }
-  .queue { border-top: 1px solid var(--line); background: #101010; max-height: 30%; display: flex; flex-direction: column; min-height: 0 }
+  .queue { border-top: 1px solid var(--line); background: var(--surface); max-height: 30%; display: flex; flex-direction: column; min-height: 0 }
   .qh { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; color: var(--text) }
-  .bar-total { height: 3px; background: rgba(255, 255, 255, .06) }
+  .bar-total { height: 3px; background: rgba(var(--ink), .06) }
   .bar-total i { display: block; height: 100%; background: var(--ok); transition: width .3s }
   .qi { overflow: auto; padding: 2px 8px 6px }
   .q { display: flex; gap: 8px; align-items: center; padding: 1px 0 }
@@ -970,7 +970,7 @@
   .end { margin: 0 0 0 auto }
   .menu { position: absolute; z-index: 5; min-width: 200px; padding: 6px; display: flex; flex-direction: column; gap: 1px }
   .menu button { background: none; border: 0; text-align: left; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: var(--text); font: inherit }
-  .menu button:hover { background: var(--fill-h); color: #fff }
+  .menu button:hover { background: var(--fill-h); color: var(--text-h) }
   .menu button.danger:hover { color: var(--err) }
   .menu .hint { margin: 4px 8px }
   .toast { position: absolute; right: 18px; bottom: 40px; padding: 5px 10px; border-radius: 7px; font-size: 12px; z-index: 4;

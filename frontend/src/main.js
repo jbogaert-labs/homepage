@@ -5,6 +5,7 @@ import { startBackground } from './lib/background.js'
 import { install as watchErrors } from './lib/errorring.js'
 import { startRipples, startTilt } from './lib/fx.js'
 import { bootThema } from './lib/thema.js'
+import { bootModus } from './lib/kleurmodus.js'
 import { watchInstall } from './lib/pwa.svelte.js'
 import { initI18n, t } from './lib/i18n.js'
 import { localize } from './lib/windows.js'
@@ -13,6 +14,7 @@ import { localize } from './lib/windows.js'
 watchErrors(window)
 // Het thema uit cssthema dat dit toestel nog weet: meteen, ook op de inlogpagina (geen flits van de standaardkleuren).
 bootThema()
+bootModus()
 startBackground(document.getElementById('bg'))
 
 // Na een update bestaan de oude stukjes code niet meer: dan de pagina één keer herladen in plaats van niets te doen.

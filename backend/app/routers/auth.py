@@ -272,7 +272,8 @@ async def state(request: Request, response: Response, db: AsyncSession = Depends
                  # Na accountherstel: eerst een eigen wachtwoord kiezen, dan 2FA opnieuw.
                  "nieuw_wachtwoord": user.password_temp_until is not None and not sso_viewer,
                  # "kijker": alleen-lezen account (viewer.py), de frontend toont dan alleen de tegels.
-                 "role": user.role or "admin"} if user else None,
+                 "role": user.role or "admin",
+                 "kleurmodus": user.kleurmodus or "donker"} if user else None,
         "mfa_ok": mfa_ok,
         # De oude standaardnaam uit homepage.env.example telt als niet ingesteld: dan de naam van de app.
         "site_name": "LabBeacon" if get_settings().site_name in ("", "homepage") else get_settings().site_name,
@@ -788,6 +789,18 @@ class KeepIn(BaseModel):
 @router.get("/audit/bewaren")
 async def get_audit_keep(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     return {"dagen": await audit_keep_days(db), "min": AUDIT_KEEP_MIN, "max": AUDIT_KEEP_MAX}
+
+
+class KleurmodusIn(BaseModel):
+    modus: str = Field(pattern="^(donker|licht|systeem)$")
+
+
+@router.put("/kleurmodus")
+async def put_kleurmodus(data: KleurmodusIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Donker, licht of volgens het systeem: een keuze van de gebruiker zelf, ook voor een kijker."""
+    user.kleurmodus = None if data.modus == "donker" else data.modus
+    await db.commit()
+    return {"kleurmodus": data.modus}
 
 
 @router.put("/audit/bewaren")

@@ -24,11 +24,13 @@ from ..uitgaand import blocked_message, checked_transport
 router = APIRouter(prefix="/api/achtergrond", tags=["weergave"])
 
 STATE_KEY = "achtergrond"
-DEFAULT = {"effecten": True, "dimmen": 35, "vervagen": 0}
-# Een upload gaat door nginx (client_max_body_size 4m); de browser verkleint een grote foto eerst.
-MAX_UPLOAD = 3_900_000
-# Van een adres: groter mag, het gaat niet door nginx.
-MAX_URL = 12_000_000
+# aan: de achtergrond tonen. Uit houdt de afbeelding bij, maar het dashboard ziet eruit zoals zonder achtergrond.
+DEFAULT = {"aan": True, "effecten": True, "dimmen": 35, "vervagen": 0}
+# Tot 5 MB (nginx laat 6 MB door); de browser verkleint een grote foto eerst. Ook van een adres.
+MAX_UPLOAD = 5_000_000
+MAX_URL = 5_000_000
+# Wat een nieuwe afbeelding mag zijn. Een oudere GIF of AVIF blijft werken tot ze vervangen wordt.
+NIEUW = ("image/png", "image/jpeg", "image/webp")
 
 # Alleen gewone beeldformaten, herkend aan hun eerste bytes (niet aan wat de afzender zegt). Geen SVG: dat kan script
 # bevatten.
@@ -47,6 +49,7 @@ def sniff(data: bytes) -> str | None:
 
 
 class Instellingen(BaseModel):
+    aan: bool = True
     effecten: bool = True
     dimmen: int = Field(default=35, ge=0, le=90)
     vervagen: int = Field(default=0, ge=0, le=20)
@@ -86,9 +89,9 @@ async def put_settings(data: Instellingen, user: User = Depends(current_user), d
 
 async def _store(db: AsyncSession, request: Request, user: User, data: bytes, bron: str | None) -> dict:
     mime = sniff(data)
-    if mime is None:
+    if mime not in NIEUW:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-                            "Geen afbeelding die het dashboard kent: gebruik PNG, JPEG, WebP, GIF of AVIF")
+                            "Geen afbeelding die het dashboard kent: gebruik PNG, JPEG of WebP (geen SVG)")
     await db.execute(delete(Achtergrond))
     db.add(Achtergrond(mime=mime, data=data, sha=hashlib.sha256(data).hexdigest(), bron=bron,
                        updated_at=datetime.now(timezone.utc)))
@@ -104,7 +107,7 @@ async def upload(request: Request, user: User = Depends(current_user), db: Async
     async for chunk in request.stream():
         data += chunk
         if len(data) > MAX_UPLOAD:
-            raise HTTPException(413, "Te groot (meer dan 3,9 MB)")
+            raise HTTPException(413, "Te groot (meer dan 5 MB)")
     if not data:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Leeg bestand")
     return await _store(db, request, user, bytes(data), None)
@@ -176,7 +179,7 @@ async def from_url(data: UrlIn, request: Request, user: User = Depends(current_u
                 async for chunk in r.aiter_bytes():
                     body += chunk
                     if len(body) > MAX_URL:
-                        raise HTTPException(413, "Te groot (meer dan 12 MB)")
+                        raise HTTPException(413, "Te groot (meer dan 5 MB)")
     except httpx.HTTPError as e:
         raise fetch_failed(e) from None
     if not body:

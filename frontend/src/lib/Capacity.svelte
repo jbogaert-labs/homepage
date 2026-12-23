@@ -167,28 +167,28 @@
 
 <style>
   .st { display: grid; grid-template-columns: minmax(120px, 1.2fr) 2fr 120px minmax(120px, 1fr); gap: 14px; align-items: center;
-        padding: 9px 12px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .08); margin-bottom: 6px }
+        padding: 9px 12px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(var(--ink), .08); margin-bottom: 6px }
   .sn b, .fc b { display: block; font-weight: 500; color: var(--text-h); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .sn small, .sm small, .fc small { color: var(--muted); font-size: 11.5px }
-  .meter { height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden; margin-bottom: 4px }
+  .meter { height: 7px; border-radius: 4px; background: rgba(var(--ink), .08); overflow: hidden; margin-bottom: 4px }
   .meter i { display: block; height: 100%; background: var(--ok); border-radius: 4px }
   .meter i.w { background: var(--mid) }
   .meter i.e { background: var(--err) }
   .sp { width: 120px; height: 24px }
-  .sp polyline { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: 1.3; vector-effect: non-scaling-stroke }
+  .sp polyline { fill: none; stroke: rgba(var(--ink), .55); stroke-width: 1.3; vector-effect: non-scaling-stroke }
   .fc { text-align: right }
   .fc.w b { color: var(--mid) }
   .fc.e b { color: var(--err) }
   .small { font-size: 11.5px; margin-top: 4px }
   .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px }
-  .tbl th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .1) }
-  .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .05); white-space: nowrap }
+  .tbl th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(var(--ink), .1) }
+  .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(var(--ink), .05); white-space: nowrap }
   .tbl td small { color: var(--dim); font-size: 11px }
   .tbl tr.off td { color: var(--dim) }
   .m { color: var(--muted) }
   .pb { width: 124px; height: 22px; display: block }
-  .pb rect { fill: rgba(255, 255, 255, .45) }
-  tr.sum td { color: var(--text-h); border-top: 1px solid rgba(255, 255, 255, .15) }
+  .pb rect { fill: rgba(var(--ink), .45) }
+  tr.sum td { color: var(--text-h); border-top: 1px solid rgba(var(--ink), .15) }
   td.w { color: var(--mid) }
   td.e { color: var(--err) }
   .gh { display: flex; gap: 8px; align-items: flex-end; margin-top: 14px }

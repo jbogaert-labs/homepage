@@ -2,6 +2,7 @@
 // alle toestellen; hier alleen tonen: CSS-variabelen en twee classes op <html> (zie app.css onderaan).
 //   wall: er is een eigen afbeelding
 //   wall-plain: zonder de effecten van aiverslag erboven (geen gloed, scanlijnen of zwevende punten)
+// Staat de achtergrond uit (Huisstijl), dan blijft de afbeelding bewaard maar ziet het dashboard eruit zoals zonder.
 import { api } from './api.js'
 import { t } from './i18n.js'
 
@@ -9,7 +10,7 @@ const KEY = 'hp-wall'
 
 export function applyWall(cfg) {
   const root = document.documentElement
-  const img = cfg?.beeld?.url
+  const img = cfg?.aan === false ? null : cfg?.beeld?.url
   root.classList.toggle('wall', !!img)
   root.classList.toggle('wall-plain', !!img && cfg.effecten === false)
   if (img) {
@@ -51,10 +52,10 @@ export async function loadWall() {
   } catch { /* niet ingelogd of de server even weg: laten zoals het is */ }
 }
 
-/** Een foto verkleinen voor de upload (nginx neemt hoogstens 4 MB): langste zijde 2560 px, als JPEG of WebP. */
-export async function shrink(file, max = 2560, limit = 3_800_000) {
-  // Klein genoeg: zoals het is (een GIF blijft zo ook bewegen). Anders verkleinen.
-  if (file.size <= Math.min(1_500_000, limit) && /^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)) return file
+/** Een foto verkleinen voor de upload (de server neemt hoogstens 5 MB): langste zijde 2560 px, als JPEG. */
+export async function shrink(file, max = 2560, limit = 4_900_000) {
+  // Klein genoeg en PNG, JPEG of WebP: zoals het is. Anders (ook een GIF of AVIF) verkleinen tot een JPEG.
+  if (file.size <= Math.min(1_500_000, limit) && /^image\/(png|jpeg|webp)$/.test(file.type)) return file
   const bmp = await createImageBitmap(file)
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height))
   const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale)

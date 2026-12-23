@@ -397,7 +397,7 @@
      (backdrop-filter maakt van elke kaart een eigen stapel). */
   .wrap > :global(.card:first-child) { z-index: 5 }
   .down { all: unset; cursor: pointer; color: var(--err); text-decoration: underline dotted; text-underline-offset: 3px }
-  .down:hover, .down:focus-visible { color: #ffb0b0 }
+  .down:hover, .down:focus-visible { color: var(--err) }
   .zl { all: unset; cursor: pointer; color: var(--mid); text-decoration: underline dotted; text-underline-offset: 3px }
   .zl:hover, .zl:focus-visible { color: var(--text-h) }
   .maint { color: var(--mid) }
@@ -414,7 +414,7 @@
   .zoek .search { width: 100% }
   .recent { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20; display: flex; flex-wrap: wrap;
     gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--line-2); border-radius: 8px;
-    background: #101010; box-shadow: 0 8px 24px rgba(0, 0, 0, .5) }
+    background: var(--surface); box-shadow: 0 8px 24px rgba(0, 0, 0, .5) }
   .recent .lbl { font-size: 11.5px; color: var(--dim) }
   .recent .wis { margin-left: auto; opacity: .7 }
   :global(.empty) { margin-top: 18px }

@@ -338,6 +338,10 @@ async def test_log_search_timeout_gives_clear_error(authed, monkeypatch):
         # Echt: een app-verbinding met statement_timeout 1 s, en een slot op de tabel zodat het zoeken blijft wachten.
         monkeypatch.setattr(get_settings(), "db_statement_timeout", 1)
         slow = make_engine(TEST_DB)
+        # Eerst een verbinding openen en de dialect laten opstarten (show standard_conforming_strings, types): onder
+        # het slot en met 1 s kon dat op een trage CI-runner zelf de timeout halen, in plaats van het zoeken.
+        async with slow.connect() as warm:
+            await warm.execute(text("SELECT 1"))
         maker = async_sessionmaker(slow, expire_on_commit=False)
         normal = app.dependency_overrides[get_db]
 

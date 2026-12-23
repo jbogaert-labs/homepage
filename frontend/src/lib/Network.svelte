@@ -156,15 +156,15 @@
   .hist { margin: 6px 0 0; font-size: 12px; color: var(--muted) }
   .hist summary { cursor: pointer }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px }
-  .c { padding: 10px 12px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .08);
-       border-left: 3px solid #666; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px }
+  .c { padding: 10px 12px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(var(--ink), .08);
+       border-left: 3px solid var(--line-3); display: flex; flex-direction: column; gap: 2px; font-size: 12.5px }
   .c b { color: var(--text-h); font-weight: 500 }
   .c small { color: var(--dim); font-size: 11.5px }
   .ok-b { border-left-color: var(--ok) }
   .w-b { border-left-color: var(--mid) }
   .e-b { border-left-color: var(--err) }
   .ln { display: flex; gap: 10px; align-items: center; justify-content: space-between; font-size: 12.5px; padding: 5px 0;
-        border-bottom: 1px solid rgba(255, 255, 255, .05) }
+        border-bottom: 1px solid rgba(var(--ink), .05) }
   .ln small { color: var(--dim) }
   .wl span { flex: 1 }
   .g { color: var(--ok) !important }

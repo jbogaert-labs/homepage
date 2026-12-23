@@ -1,6 +1,15 @@
 // English texts of changelog.js, by nr: the title, the items and the setup steps (instellen), in the same order and
 // number as the Dutch entry. A new entry in changelog.js needs its English here too (test_changelog.py checks it).
 export const CHANGELOG_EN = {
+  301: {
+    titel: 'Light mode and more branding',
+    items: [
+      'Choose dark, light or follow the system: Settings → Mode. Every user chooses for themselves, read-only accounts too (◐ at the top). Without a choice it stays dark, as before.',
+      'A custom accent colour now also colours the buttons; the text on them turns near-black or white by itself. Links and borders are adjusted per mode so they stay readable.',
+      'Branding now also shows the background: switch it on or off without losing the image, choose another or go back to the default. With a background the content sits on a panel so everything stays readable.',
+      'Logo up to 1 MB and background up to 5 MB, as PNG, JPEG or WebP (another image is converted first).',
+    ],
+  },
   300: {
     titel: 'A calmer start and better on phones',
     items: [

@@ -31,7 +31,7 @@
 
 <style>
   .keys { width: 100%; border-collapse: collapse; font-size: 13px }
-  .keys td { padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: top }
+  .keys td { padding: 6px 8px; border-bottom: 1px solid rgba(var(--ink), 0.06); vertical-align: top }
   .keys td:first-child { white-space: nowrap; width: 1% }
   kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--muted); border-radius: 4px }
 </style>

@@ -235,6 +235,6 @@
   .go { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0 }
   .go .hint { margin: 0; font-size: 12px; flex: 1; min-width: 220px }
   .link { background: none; border: none; padding: 0; color: var(--text-h); cursor: pointer; font: inherit; text-decoration: underline }
-  .log { font-size: 12px; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .3); border: 1px solid var(--line); white-space: pre-wrap }
+  .log { font-size: 12px; padding: 8px 10px; border-radius: 8px; background: rgba(var(--shade), .3); border: 1px solid var(--line); white-space: pre-wrap }
   .small { font-size: 11.5px }
 </style>

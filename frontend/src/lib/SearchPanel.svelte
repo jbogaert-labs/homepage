@@ -397,7 +397,7 @@
   .acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 12px 12px 0 }
   .act { display: inline-flex; gap: 8px; align-items: baseline; padding: 6px 10px; border-radius: 9px; cursor: pointer;
          background: var(--fill); border: 1px solid var(--line-2); color: var(--text); font-size: 12.5px; text-align: left }
-  .act:hover { background: var(--fill-h); color: #fff }
+  .act:hover { background: var(--fill-h); color: var(--text-h) }
   .act.danger:hover { border-color: var(--err); color: var(--err) }
   .act:disabled { opacity: .5; cursor: progress }
   .act .src { color: var(--muted); font-size: 11.5px }

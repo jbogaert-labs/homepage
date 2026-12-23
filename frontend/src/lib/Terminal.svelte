@@ -328,7 +328,7 @@
   .fold small { color: var(--dim) }
   .h { display: flex; gap: 4px; align-items: stretch }
   .h.in { padding-left: 10px }
-  .go { flex: 1; min-width: 0; text-align: left; background: var(--fill); border: 1px solid rgba(255, 255, 255, .06); border-radius: 8px; padding: 5px 8px; color: var(--text); cursor: pointer; font: inherit }
+  .go { flex: 1; min-width: 0; text-align: left; background: var(--fill); border: 1px solid rgba(var(--ink), .06); border-radius: 8px; padding: 5px 8px; color: var(--text); cursor: pointer; font: inherit }
   .go:hover { background: var(--fill-h) }
   .go b { display: block; font-weight: 500; color: var(--text-h); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .go small { display: block; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
@@ -337,16 +337,16 @@
   .foot { display: flex; gap: 4px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--line) }
   section { flex: 1; min-width: 0; display: flex; flex-direction: column }
   .tabs { display: flex; gap: 4px; padding: 6px 8px 0; border-bottom: 1px solid var(--line); overflow-x: auto; min-height: 36px }
-  .tab { display: flex; align-items: center; border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; background: rgba(255, 255, 255, .03) }
-  .tab.on { background: #0c0c0c; border-color: var(--line-2) }
+  .tab { display: flex; align-items: center; border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; background: rgba(var(--ink), .03) }
+  .tab.on { background: var(--surface-2); border-color: var(--line-2) }
   .tb, .tx { background: none; border: 0; color: var(--text); cursor: pointer; font: inherit; font-size: 12.5px; padding: 6px 8px; white-space: nowrap }
   .tx { color: var(--dim); padding: 6px 6px }
   .tx:hover { color: var(--text-h) }
-  .tb i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; background: #666 }
+  .tb i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; background: var(--line-3) }
   .tb i.ok { background: var(--ok) }
   .tb i.mid { background: var(--mid) }
   .tb i.err { background: var(--err) }
-  .tools { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; background: #0c0c0c; border-bottom: 1px solid rgba(255, 255, 255, .05); flex-wrap: wrap }
+  .tools { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; background: var(--surface-2); border-bottom: 1px solid rgba(var(--ink), .05); flex-wrap: wrap }
   .tg { display: flex; gap: 4px; align-items: center }
   .bc { background: rgba(230, 181, 107, .2); color: var(--mid); border-color: rgba(230, 181, 107, .5) }
   .hint-k { color: var(--dim); font-size: 11.5px }
@@ -358,7 +358,7 @@
   .menu button:hover { background: var(--fill-h) }
   .menu b { display: block; font-weight: 500; font-size: 12.5px; color: var(--text-h) }
   .menu small { display: block; color: var(--dim); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-  .stage { flex: 1; position: relative; min-height: 0; background: #0c0c0c }
+  .stage { flex: 1; position: relative; min-height: 0; background: var(--surface-2) }
   .stage.bcast { box-shadow: inset 0 0 0 2px rgba(230, 181, 107, .45) }
   .empty { color: var(--muted); text-align: center; margin-top: 16vh; font-size: 13px; padding: 0 20px }
   .empty .hint { font-size: 12px; line-height: 1.8 }

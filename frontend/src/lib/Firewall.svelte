@@ -98,7 +98,7 @@
   .scroll { overflow-x: auto }
   .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px }
   .tbl th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid var(--line) }
-  .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .05); vertical-align: top }
+  .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(var(--ink), .05); vertical-align: top }
   .tbl b { color: var(--text-h); font-weight: 500 }
   .tbl small { color: var(--muted); font-size: 11.5px }
   .tbl tr.dim td { opacity: .65 }
@@ -107,6 +107,6 @@
   .sc { font-size: 10.5px; padding: 0 5px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--muted) }
   .sc.s-ander-netwerk { color: var(--mid); border-color: rgba(230, 181, 107, .5) }
   .in { margin: 4px 0; padding-left: 18px; font-size: 12.5px }
-  pre { background: rgba(0, 0, 0, .35); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 11.5px;
-        overflow-x: auto; color: #d6e6ff; margin: 4px 0 }
+  pre { background: rgba(var(--shade), .35); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 11.5px;
+        overflow-x: auto; color: var(--code); margin: 4px 0 }
 </style>

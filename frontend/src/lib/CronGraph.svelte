@@ -135,21 +135,21 @@
 
 <style>
   .wrap { flex: 1; overflow: auto; padding: 10px 14px 20px; border-top: 1px solid var(--line); margin-top: 8px }
-  .canvas { overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, .25); padding: 6px }
+  .canvas { overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: rgba(var(--shade), .25); padding: 6px }
   svg { width: 100%; height: auto; display: block }
   .node rect { fill: rgba(30, 30, 30, .95); stroke: var(--line-2) }
-  .node.cluster rect { stroke: #a9c7ff }
-  .node.external rect { stroke-dasharray: 4 3; fill: rgba(20, 20, 20, .7) }
+  .node.cluster rect { stroke: var(--link) }
+  .node.external rect { stroke-dasharray: 4 3; fill: rgba(var(--panel), .7) }
   .node .t { fill: var(--text-h); font-size: 12.5px; font-family: var(--mono) }
   .node .s { fill: var(--dim); font-size: 10.5px; font-family: var(--mono) }
   .node .b { fill: var(--muted); font-size: 10px; font-family: var(--mono) }
   .edge { cursor: pointer }
-  .edge path { fill: none; stroke: #7d9cc4; stroke-width: 1.6 }
+  .edge path { fill: none; stroke: var(--link-dim); stroke-width: 1.6 }
   .edge .hit { stroke: transparent; stroke-width: 12 }
   .edge.ok path:not(.hit) { stroke: var(--ok) }
   .edge.bad path:not(.hit) { stroke: var(--err) }
   .edge.sel path:not(.hit), .edge:hover path:not(.hit) { stroke-width: 3 }
-  .edge text { fill: var(--muted); font-size: 10.5px; font-family: var(--mono); paint-order: stroke; stroke: #111; stroke-width: 3px }
+  .edge text { fill: var(--muted); font-size: 10.5px; font-family: var(--mono); paint-order: stroke; stroke: var(--surface); stroke-width: 3px }
   .small { font-size: 12px }
   .tbl { display: flex; flex-direction: column; gap: 2px }
   .ln { display: grid; grid-template-columns: minmax(100px, 1fr) 16px minmax(100px, 1fr) minmax(200px, 2fr) minmax(120px, 1fr) 90px; gap: 10px;
@@ -158,8 +158,8 @@
   .ln:hover { background: var(--fill) }
   .ln b { font-weight: 500; color: var(--text-h) }
   .ln small, .w { color: var(--dim); font-size: 11.5px }
-  .f { color: #a9c7ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .f { color: var(--link); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .ar { color: var(--dim) }
-  .s-ok { color: var(--ok) } .s-fout { color: var(--err) } .s-gemist { color: var(--mid) } .s-gestart { color: #9fc3a9 } .s-none { color: var(--dim) }
+  .s-ok { color: var(--ok) } .s-fout { color: var(--err) } .s-gemist { color: var(--mid) } .s-gestart { color: var(--ok-dim) } .s-none { color: var(--dim) }
   @media (max-width: 700px) { .ln { grid-template-columns: 1fr 16px 1fr; } .ln > span:nth-child(n + 4) { grid-column: 1 / -1 } }
 </style>

@@ -15,7 +15,7 @@
 
 <style>
   .cmd { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 }
-  code { flex: 1; min-width: 0; font-size: 12px; padding: 5px 8px; border-radius: 6px; background: rgba(0, 0, 0, .3);
+  code { flex: 1; min-width: 0; font-size: 12px; padding: 5px 8px; border-radius: 6px; background: rgba(var(--shade), .3);
          border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-h) }
   .mini { flex-shrink: 0 }
 </style>

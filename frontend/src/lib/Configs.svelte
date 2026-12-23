@@ -193,15 +193,15 @@
   .v { display: flex; gap: 8px; align-items: center; font-size: 12px; padding: 2px 4px; border-radius: 6px }
   .v.on { background: rgba(169, 199, 255, .1) }
   .v small { flex: 1; color: var(--muted) }
-  .link { all: unset; cursor: pointer; color: #a9c7ff }
-  .diff { margin: 0; padding: 10px; border-radius: 8px; background: rgba(0, 0, 0, .35); font-size: 11.5px; line-height: 1.45;
+  .link { all: unset; cursor: pointer; color: var(--link) }
+  .diff { margin: 0; padding: 10px; border-radius: 8px; background: rgba(var(--shade), .35); font-size: 11.5px; line-height: 1.45;
           max-height: 52vh; overflow: auto; white-space: pre-wrap; word-break: break-all }
   .diff span { display: block }
   .add { color: var(--ok) }
   .del { color: var(--err) }
   .diff .add { background: rgba(110, 220, 150, .08) }
   .diff .del { background: rgba(255, 110, 110, .08) }
-  .diff .at { color: #a9c7ff }
+  .diff .at { color: var(--link) }
   .diff .h { color: var(--muted) }
   .form { display: flex; flex-direction: column; gap: 8px; font-size: 12.5px }
   .row { display: flex; gap: 8px; align-items: center }

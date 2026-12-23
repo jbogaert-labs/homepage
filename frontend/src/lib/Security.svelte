@@ -654,7 +654,7 @@
   .made code { user-select: all; font-size: 14px }
   .made small { display: block; color: var(--muted); margin-top: 4px }
   .sess { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--fill);
-          border: 1px solid rgba(255, 255, 255, .08); margin-bottom: 6px }
+          border: 1px solid rgba(var(--ink), .08); margin-bottom: 6px }
   .sess.me { border-color: rgba(143, 214, 164, .45) }
   .who { flex: 1; min-width: 0 }
   .who b { display: block; font-weight: 500; color: var(--text-h); font-size: 13px }
@@ -663,8 +663,8 @@
   .seen.live { color: var(--ok) }
   .foot { margin-top: 12px }
   .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px }
-  .tbl th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .1) }
-  .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .05); vertical-align: top; word-break: break-word }
+  .tbl th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(var(--ink), .1) }
+  .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(var(--ink), .05); vertical-align: top; word-break: break-word }
   /* G7: op de gsm brak "wat" per letter; nu breekt het enkel tussen woorden en schuift de tabel zijwaarts. */
   .tbl td.wat { word-break: normal; min-width: 9em }
   .nw { white-space: nowrap }

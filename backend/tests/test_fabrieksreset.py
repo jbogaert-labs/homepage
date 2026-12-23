@@ -122,7 +122,7 @@ def test_reset_kent_alle_tabellen():
 
 async def test_achtergrond_upload_en_instellingen(authed):
     r = (await authed.get("/api/achtergrond")).json()
-    assert r == {"effecten": True, "dimmen": 35, "vervagen": 0, "beeld": None}
+    assert r == {"aan": True, "effecten": True, "dimmen": 35, "vervagen": 0, "beeld": None}
 
     r = await authed.post("/api/achtergrond/beeld", content=b"<svg onload=alert(1)>",
                           headers={"Content-Type": "application/octet-stream"})

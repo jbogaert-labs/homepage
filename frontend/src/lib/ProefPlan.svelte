@@ -66,7 +66,7 @@
 
 <style>
   .proef { margin: 8px 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line-2);
-           background: rgba(0, 0, 0, .25); font-size: 12.5px }
+           background: rgba(var(--shade), .25); font-size: 12.5px }
   .top { display: flex; gap: 8px; align-items: center }
   .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; padding: 1px 7px; border-radius: 6px;
          border: 1px solid var(--mid); color: var(--mid) }
@@ -81,7 +81,7 @@
   .steps li { margin: 0 0 8px }
   .m { color: var(--muted) }
   .m b { font-weight: 500; color: var(--text-h) }
-  code { display: block; margin: 3px 0; padding: 5px 8px; border-radius: 6px; background: rgba(0, 0, 0, .3);
+  code { display: block; margin: 3px 0; padding: 5px 8px; border-radius: 6px; background: rgba(var(--shade), .3);
          border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--text-h) }
   code.data { color: var(--muted) }
   .note { color: var(--muted); font-size: 11.5px }

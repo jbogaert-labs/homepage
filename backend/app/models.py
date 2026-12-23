@@ -53,6 +53,8 @@ class User(Base):
     # "admin" (alles) of "kijker" (alleen-lezen: de tegels en hun status, geen acties, terminal of instellingen; zie
     # viewer.py). De eerste gebruiker is altijd admin.
     role: Mapped[str] = mapped_column(String(16), default="admin", server_default="admin")
+    # Donker, licht of volgens het systeem (kleurmodus.js). Leeg = donker, zoals voor er een keuze was.
+    kleurmodus: Mapped[str | None] = mapped_column(String(8))
 
 
 class ApiToken(Base):

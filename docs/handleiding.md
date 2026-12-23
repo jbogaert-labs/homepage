@@ -911,14 +911,20 @@ buitensluit: [docs/authentik.md](authentik.md).
   bliksem en vonken bij een geslaagde actie (herstarten, wekken), een vuurbal met flits en schudden bij verwijderen
   en uitloggen, en een bliksem op het belletje als er een nieuwe storing binnenkomt. Uit te zetten met `Ctrl+K` →
   "effecten"; staat ook uit als je systeem "minder beweging" vraagt
-- **eigen achtergrond** (Instellingen → Weergave): een afbeelding uploaden (PNG, JPEG, WebP, GIF of AVIF; groter dan
-  1,5 MB verkleint de browser ze eerst, nginx neemt hoogstens 4 MB) of één keer laten ophalen van een adres (tot 12 MB,
-  ook op je LAN; van buitenaf hoort dat bij *acties*). Ze staat in de database (tabel `achtergrond`), dus mee in de
+- **eigen achtergrond** (Instellingen → Weergave of Huisstijl): een afbeelding uploaden (PNG, JPEG of WebP, hoogstens
+  5 MB; een grotere foto of een GIF of AVIF zet de browser eerst om) of één keer laten ophalen van een adres (ook tot
+  5 MB, ook op je LAN; van buitenaf hoort dat bij *acties*). Met *Achtergrond tonen* uit blijft de afbeelding bewaard
+  en ziet het dashboard eruit zoals zonder. Met een achtergrond staat de inhoud op een paneel (90 % dekkend, 12 px
+  vervaging), de bovenbalk 82 %. Ze staat in de database (tabel `achtergrond`), dus mee in de
   back-up. Met *effecten erboven* komen de radiale gloed, de scanlijnen en de punten van LabSentry over de foto;
   zonder alleen de foto. Dimmen (0-90%) en vervagen (0-20 px) houden de tegels leesbaar. Geldt voor elk toestel
 - **huisstijl** (Instellingen → Huisstijl, plugins): een eigen **logo** (upload of van een adres; PNG, JPEG, WebP,
-  GIF of AVIF, geen SVG, hoogstens 500 kB), een **naam** (titel van het tabblad) en een **accentkleur** uit het palet,
-  met de kleurkiezer of als R, G en B, met een live voorbeeld; pas *opslaan* bewaart. Plugin *Huisstijl* uit: de
+  geen SVG, hoogstens 1 MB), een **naam** (titel van het tabblad) en een **accentkleur** uit het palet,
+  met de kleurkiezer of als R, G en B, met een live voorbeeld; pas *opslaan* bewaart. De knoppen krijgen de
+  accentkleur, de tekst erop wordt bijna zwart of wit (WCAG-luminantie, grens 0,179); links en randen worden per
+  modus bijgesteld tot minstens 4,5:1.
+- **modus** (Instellingen → Modus, voor een alleen-lezen account ◐ bovenaan): donker, licht of volgens het systeem,
+  per gebruiker bewaard. Zonder keuze donker, zoals altijd. Plugin *Huisstijl* uit: de
   gewone kleuren. Plugin *Loginscherm* aan: logo, naam en kleur ook op het loginscherm (de enige gegevens zonder
   login, `GET /api/openbaar/huisstijl`). Aanmelden met je eigen wachtwoord en 2FA, en de knop *Inloggen met
   Authentik*, zijn geen plugin en werken altijd. Plugins aan- of uitzetten vraagt een recente 2FA en komt in het

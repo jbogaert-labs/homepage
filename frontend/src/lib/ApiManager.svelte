@@ -657,7 +657,7 @@
   .full { grid-column: 1 / -1 }
   .cb { display: flex; align-items: flex-end; padding-bottom: 8px }
   .sk { display: flex; gap: 8px; align-items: center; margin: 4px 0; max-width: 760px }
-  .sk code { min-width: 80px; font-size: 12.5px; color: #d6e6ff }
+  .sk code { min-width: 80px; font-size: 12.5px; color: var(--code) }
   .sk input { flex: 1 }
   .set { color: var(--muted); font-size: 12.5px }
   .gone { color: var(--dim); text-decoration: line-through; font-size: 12.5px }

@@ -186,7 +186,7 @@
   .st::before { content: "# "; color: var(--dim) }
   .filter { max-width: 180px; padding: 4px 8px; font-size: 12px; margin-left: auto }
   .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px }
-  .kvi { padding: 8px 10px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .08) }
+  .kvi { padding: 8px 10px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(var(--ink), .08) }
   .kvi small { display: block; color: var(--muted); font-size: 11.5px }
   .kvi b { display: block; font-size: 16px; color: var(--text-h) }
   .kvi.lv-warn b { color: var(--mid) }
@@ -195,15 +195,15 @@
   .meter { margin-bottom: 8px }
   .bl { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text) }
   .amt { color: var(--muted) }
-  .track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; margin-top: 3px }
+  .track { height: 6px; border-radius: 3px; background: rgba(var(--ink), .08); overflow: hidden; margin-top: 3px }
   .fill { height: 100%; background: var(--ok) }
   .fill.warn { background: var(--mid) }
   .fill.errb { background: var(--err) }
   .note { color: var(--muted); font-size: 11px }
   .tw { max-height: 360px; overflow: auto }
   .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px }
-  .tbl th { position: sticky; top: 0; background: #151515; text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .1) }
-  .tbl td { padding: 4px 6px; border-bottom: 1px solid rgba(255, 255, 255, .05); white-space: nowrap }
+  .tbl th { position: sticky; top: 0; background: var(--surface); text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(var(--ink), .1) }
+  .tbl td { padding: 4px 6px; border-bottom: 1px solid rgba(var(--ink), .05); white-space: nowrap }
   .tbl td.lv-ok { color: var(--ok) }
   .feed { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle }
   .tbl td.lv-warn { color: var(--mid) }
@@ -216,7 +216,7 @@
   .acts .mini { padding: 5px 10px; font-size: 12px; min-height: 30px; margin-left: 4px }
   .acts .mini.x { margin-left: 14px }
   @media (pointer: coarse) { .acts .mini { min-height: 36px } }
-  pre { max-height: 300px; overflow: auto; font-size: 11.5px; background: rgba(0, 0, 0, .35); padding: 10px; border-radius: 8px; color: var(--text) }
+  pre { max-height: 300px; overflow: auto; font-size: 11.5px; background: rgba(var(--shade), .35); padding: 10px; border-radius: 8px; color: var(--text) }
   .reauth { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px; border: 1px solid var(--mid); border-radius: 10px; font-size: 12.5px }
   .reauth input { width: 110px; padding: 5px 8px }
   .msg { color: var(--ok); font-size: 12.5px }

@@ -92,8 +92,8 @@
   .pill.g { color: var(--ok) }
   .cand > :not(.ch) { margin-left: 12px; margin-right: 12px }
   .tbl { width: calc(100% - 24px); border-collapse: collapse; font-size: 12.5px; margin-top: 2px }
-  .tbl th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .1) }
-  .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .05) }
+  .tbl th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(var(--ink), .1) }
+  .tbl td { padding: 5px 6px; border-bottom: 1px solid rgba(var(--ink), .05) }
   .wrapcell { white-space: normal; font-size: 11.5px }
   .m { color: var(--muted) }
   .e { color: var(--err) }
