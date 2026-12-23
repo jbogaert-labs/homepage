@@ -142,6 +142,9 @@ for an existing installation see *Installation → Requirements*.
   get no separate "resolved" message later.
 - Cluster: nodes that start at the same time no longer overwrite each other's report; only one node sends "the
   worker is not running".
+- Cluster: two workers on the same database (after a failover of the database) no longer run the same self-healing action
+  or the nightly updates twice. The worker now holds its own lock: a second one waits, and a worker that loses the lock
+  to another one stops.
 - An invalid `HOMEPAGE_TIMEZONE` uses the same fallback everywhere, with a line in the log.
 - Self-update: a request made while an update runs waits for its turn instead of disappearing; a local tag with the
   same name and another commit no longer makes the update fail.
