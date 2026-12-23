@@ -133,8 +133,6 @@ for an existing installation see *Installation → Requirements*.
 - Docker: the web container looks up the API through Docker's DNS on every request, so restarting only the API no
   longer gives 502 errors.
 - No certificate notification during maintenance; the expiry date is still kept.
-- Background tasks no longer keep a database transaction open while they wait for Proxmox, PBS, NPM, Portainer,
-  OPNsense, Cloudflare, Home Assistant, ClusterForge or a feed. A slow API no longer holds up the cleanup in PostgreSQL.
 - Nightly updates: an unexpected error while rolling back no longer stops the other runs of the night; with the hour
   set to 2 the updates also run in the night of the change to summer time.
 - A manual update that can no longer run now sends the usual notification.
@@ -169,6 +167,8 @@ for an existing installation see *Installation → Requirements*.
   of its description.
 - iPhone no longer zooms in on number, time, date and email fields (16 px on small screens), and those fields are
   dark like the others instead of white boxes.
+- Background tasks no longer keep a database transaction open while they wait for Proxmox, PBS, NPM, Portainer,
+  OPNsense, Cloudflare, Home Assistant, ClusterForge or a feed. A slow API no longer holds up the cleanup in PostgreSQL.
 - Touch screens: small buttons are at least 36 px.
 - `--reset-admin` in the Docker one-liner (`curl … | bash -s -- --reset-admin`) stopped with "stdin is not a
   terminal"; it now runs the account restore without a terminal for Docker.
