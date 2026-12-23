@@ -31,6 +31,11 @@ docker compose pull && docker compose up -d
 The database migrates at start-up. To stay on a version, set `HOMEPAGE_VERSION=v0.10.1` in `.env` (with or without the `v`). The dashboard shows
 this command instead of the button.
 
+When an update changes the database, the `api` container first makes a dump: `voor-update-*.dump` in the `backups`
+volume. If that fails, for example because the disk is full, the container stops with the reason in
+`docker compose logs api` and the database stays as it was, so the previous version still starts. To update without
+that dump: `HOMEPAGE_SKIP_UPDATE_BACKUP=1` in `.env`. Restoring: see [Backup](backup.md).
+
 ## Managed by ClusterForge
 
 When the dashboard runs as a ClusterForge cluster, do **not** update from the dashboard or with the installer. In

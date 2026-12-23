@@ -3560,5 +3560,6 @@
  "Alle nodes van cluster {name} draaien weer dezelfde Proxmox-release; alleen het patchniveau verschilt nog": "All nodes of cluster {name} run the same Proxmox release again; only the patch level still differs",
  "niet na te gaan of CT {0} verhuisde: {1}": "cannot tell whether CT {0} moved: {1}",
  "niet na te gaan of CT {0} verhuisde": "cannot tell whether CT {0} moved",
- "CT {0} staat nu op {1}: ruim de snapshot daar op": "CT {0} is now on {1}: clean up the snapshot there"
+ "CT {0} staat nu op {1}: ruim de snapshot daar op": "CT {0} is now on {1}: clean up the snapshot there",
+ "{0}De worker doet dat elke 1e van de maand vanaf 04:15. Nu testen: {1}": "{0}The worker does this on the 1st of every month from 04:15. Test now: {1}"
 }

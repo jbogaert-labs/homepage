@@ -31,7 +31,23 @@ bewaarde API-sleutels en wachtwoorden niet te ontcijferen).
   Gezondheid → LabBeacon zelf* toont de nieuwste.
 - **Bewaar `secret.key` op een veilige plek**, één keer: zonder dat bestand zijn de bewaarde API-sleutels en
   wachtwoorden onleesbaar.
-- **Een kopie buiten de machine** regel je zelf, bv. vanuit cron op de host:
+- **Elke 1e van de maand vanaf 04:15** zet de worker de nieuwste dump terug in een tijdelijke database en kijkt hij die
+  na. Meteen testen: `docker compose exec worker python -m app.health.dockerbackup`. Zou de schijf daardoor voor meer
+  dan 70% vol zijn, dan slaat hij de test over.
+- **Voor een update die de database verandert** maakt de container `api` een extra dump (`voor-update-*.dump`, de 3
+  nieuwste blijven). Zie [Bijwerken](updating.nl.md).
+- **Een kopie buiten de machine**: koppel op de host een NAS-share of een andere schijf, maak er een map waarin
+  gebruiker 1000 mag schrijven, en zet die in `.env`. De worker zet er elk uur de nieuwste dumps neer, met `secret.key`
+  versleuteld met een wachtzin die je zelf kiest, en meldt het als dat mislukt:
+
+  ```sh
+  chown 1000:1000 /mnt/nas/homepage
+  echo 'BACKUP_COPY_DIR=/mnt/nas/homepage' >> .env
+  docker compose up -d
+  ```
+
+  Zet daarna *Infrastructuur → Gezondheid → LabBeacon zelf → kopie buiten de container* aan en stel de wachtzin in.
+- **Met de hand**, bv. vanuit cron op de host:
 
 ```bash
 cd /opt/homepage    # Windows: cd $env:USERPROFILE\homepage (of je HOMEPAGE_DIR)

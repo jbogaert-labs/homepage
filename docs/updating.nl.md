@@ -31,6 +31,11 @@ docker compose pull && docker compose up -d
 De database migreert bij het starten. Op een vaste versie blijven: zet `HOMEPAGE_VERSION=v0.10.1` in `.env` (met of zonder `v`). Het
 dashboard toont dit commando in plaats van de knop.
 
+Verandert een update de database, dan maakt de container `api` eerst een dump: `voor-update-*.dump` in het volume
+`backups`. Mislukt dat, bijvoorbeeld omdat de schijf vol is, dan stopt de container met de reden in
+`docker compose logs api` en blijft de database zoals ze was; de vorige versie start dus nog. Toch bijwerken zonder die
+dump: `HOMEPAGE_SKIP_UPDATE_BACKUP=1` in `.env`. Terugzetten: zie [Back-up](backup.nl.md).
+
 ## Beheerd door ClusterForge
 
 Draait het dashboard als cluster in ClusterForge, werk dan **niet** bij vanuit het dashboard of met de installer. In

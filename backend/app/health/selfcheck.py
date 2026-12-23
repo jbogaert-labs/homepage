@@ -57,6 +57,7 @@ RESTORE_FILE = "backuptest"
 RESTORE_LOG = "backuptest.log"
 RESTORE_STALE = timedelta(days=40)
 RESTORE_RUN = "systemctl start homepage-backuptest"
+RESTORE_RUN_DOCKER = "docker compose exec worker python -m app.health.dockerbackup"
 RESTORE_STATUS = {"1": "ok", "0": "fout", "overgeslagen": "overgeslagen"}
 KEY_STALE = ("secret.key veranderde nadat je de wachtzin instelde: met de sleutel in de kopie buiten de container zijn "
              "de nieuwe back-ups onleesbaar. Stel de wachtzin opnieuw in (hw → LabBeacon zelf).")
@@ -235,12 +236,16 @@ def read_restore(folder: Path) -> dict | None:
 
 def restore_state(found: dict | None, prev: dict, now: datetime, docker: bool = False) -> dict:
     """Wat de zelfcontrole van de test bijhoudt: het laatste resultaat, wanneer de test laatst lukte, en sinds wanneer
-    er nog geen is (voor de waarschuwing na RESTORE_STALE). Bugaudit 22/12 (M4): in Docker bestaat de maandelijkse
-    test niet (het is een systemd-timer); dan geen waarschuwing dat hij niet liep (docker=True)."""
+    er nog geen is (voor de waarschuwing na RESTORE_STALE). docker: daar start de worker de test, en is de opdracht om
+    hem nu te doen een andere (restore_run)."""
     if found is None:
         return {"status": None, "last_ok": prev.get("last_ok"),
                 "missing_since": prev.get("missing_since") or now.isoformat(), "docker": docker}
-    return {**found, "last_ok": found["at"] if found["status"] == "ok" else prev.get("last_ok")}
+    return {**found, "docker": docker, "last_ok": found["at"] if found["status"] == "ok" else prev.get("last_ok")}
+
+
+def restore_run(r: dict) -> str:
+    return RESTORE_RUN_DOCKER if r.get("docker") else RESTORE_RUN
 
 
 def key_sha256(path: Path) -> str | None:
@@ -513,7 +518,7 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
         notify(db, "Back-up van LabBeacon lukt niet terug te zetten",
                f"{restore['dump'] or 'De nieuwste dump'}: {restore['why'] or 'onbekende fout'}\n" +
                (f"Wat pg_restore schreef: {s.backup_dir / RESTORE_LOG}. " if restore.get("log") else "") +
-               f"Opnieuw proberen: {RESTORE_RUN}",
+               f"Opnieuw proberen: {restore_run(restore)}",
                level="err", source="homepage")
         alerts["restore"] = restore["at"]
     elif restore["status"] == "ok" and alerts.get("restore"):

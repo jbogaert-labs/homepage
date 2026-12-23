@@ -403,10 +403,8 @@
           <p class="small e">{t('hl.rt_fout', { tijd: ago(rt.at) })} — {rt.why}</p>
         {:else if rt.status === 'overgeslagen'}
           <p class="small w">{t('hl.rt_skip', { tijd: ago(rt.at) })} — {rt.why}</p>
-        {:else if sc.checked_at && rt.docker}
-          <p class="dim small">{t('hl.rt_docker')}</p>
         {:else if sc.checked_at}
-          <p class="dim small">{t('hl.rt_nog')}: <code>systemctl start homepage-backuptest</code></p>
+          <p class="dim small">{t('hl.rt_nog')}: <code>{rt.docker ? 'docker compose exec worker python -m app.health.dockerbackup' : 'systemctl start homepage-backuptest'}</code></p>
         {/if}
         {#if rtTables.length}
           <details class="small tbls"><summary class="dim">{rt.dump} · {t('hl.tabellen', { n: rtTables.length })}{rt.timescaledb ? ` · TimescaleDB ${rt.timescaledb}` : ''}{rt.postgresql ? ` · PostgreSQL ${rt.postgresql}` : ''}</summary>
@@ -436,7 +434,7 @@
           {#if sc.offsite?.latest}<p class="small">{t('hl.dumps_daar', { n: sc.offsite.count, x: sc.offsite.latest.name })}{sc.offsite.key && !sc.offsite.key_stale ? ` · ${t('sl.sleutel')} ✓` : ''}</p>{/if}
           {#if sc.offsite?.key_stale}<p class="small e">{t('hl.key_stale')}</p>{/if}
         {/if}
-        <p class="dim small">{t('hl.koppel1', { dir: data?.offsite_dir })} <code>pct set &lt;id&gt; -mp0 /mnt/nas/homepage,mp={data?.offsite_dir}</code>) {t('hl.koppel2')}</p>
+        <p class="dim small">{t('hl.koppel1', { dir: data?.offsite_dir })} <code>{#if rt.docker}BACKUP_COPY_DIR=/mnt/nas/homepage{:else}pct set &lt;id&gt; -mp0 /mnt/nas/homepage,mp={data?.offsite_dir}{/if}</code>{rt.docker ? ` ${t('hl.koppel_env')}` : ''}) {t('hl.koppel2')}</p>
         <p class="small">{data?.offsite_key?.set ? t('hl.wachtzin_ok', { tijd: ago(data.offsite_key.at) }) : t('hl.geen_wachtzin')}</p>
         <div class="row">
           <input type="password" bind:value={pass} placeholder={t('hl.wachtzin_ph')} autocomplete="new-password" />

@@ -40,7 +40,8 @@ COPY frontend/src/lib/i18n/ /app/frontend/src/lib/i18n/
 COPY --from=frontend /src/frontend/dist/index.html /app/frontend/dist/index.html
 COPY deploy/docker/app-entrypoint.sh /usr/local/bin/homepage-entrypoint
 # De nachtelijke back-up: de worker voert hetzelfde script uit als systemd op Debian (app/health/dockerbackup.py).
-COPY deploy/homepage-backup.sh /app/deploy/homepage-backup.sh
+# De maandelijkse test ervan ook, met zijn hulpscripts.
+COPY deploy/homepage-backup.sh deploy/homepage-backuptest.sh deploy/herstelfouten.sh deploy/dumpinfo.sh /app/deploy/
 RUN printf 'versie=%s\ncommit=%s\nkanaal=docker\ndatum=%s\n' "$VERSION" "$COMMIT" "$BUILD_DATE" > /app/versie
 USER homepage
 EXPOSE 8000 5514/udp 5514/tcp

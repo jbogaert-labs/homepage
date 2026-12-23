@@ -470,7 +470,7 @@ class Worker:
                     self.job("network", lambda with_ip=with_ip: self.network(with_ip))
                 if time.monotonic() - last_dbbackup > dockerbackup.EVERY:
                     last_dbbackup = time.monotonic()
-                    self.job("dbbackup", dockerbackup.run_docker_backup)
+                    self.job("dbbackup", dockerbackup.run_nightly)
                 if time.monotonic() - last_updates > UPDATES_EVERY:
                     last_updates = time.monotonic()
                     self.job("updates", self.updates)
