@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..db import get_db
 from ..deps import audit, confirm_silence, current_session, current_user, notify
 from ..models import Service, Session, User, WebhookSource
-from ..security import decrypt, encrypt
+from ..security import decrypt_or_none, encrypt
 
 router = APIRouter(prefix="/api", tags=["hooks"])
 
@@ -117,7 +117,7 @@ async def receive(token: str, request: Request, db: AsyncSession = Depends(get_d
 # --- beheer ------------------------------------------------------------------------------------------
 
 def _out(s: WebhookSource) -> dict:
-    return {"id": s.id, "name": s.name, "kind": s.kind, "token": decrypt(s.token), "service_id": s.service_id,
+    return {"id": s.id, "name": s.name, "kind": s.kind, "token": decrypt_or_none(s.token), "service_id": s.service_id,
             "enabled": s.enabled, "count": s.count, "last_at": s.last_at, "created_at": s.created_at}
 
 

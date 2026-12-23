@@ -18,7 +18,7 @@ from ..models import ApiConnection, Group, Page, Revision, Service, Session, Use
 from ..monitoring import buitencheck
 from ..monitoring.engine import active, group_silencing, identity, parent_silencing, reset_state, restarts, silencing
 from ..schemas import GroupIn, OrderIn, PageIn, ServiceIn
-from ..security import decrypt_json, encrypt_json
+from ..security import decrypt_json, merge_secrets, readable
 
 router = APIRouter(prefix="/api", tags=["layout"])
 
@@ -163,15 +163,8 @@ async def delete_group(group_id: int, request: Request, sess: Session = Depends(
 def _apply_secrets(service: Service, secrets: dict[str, str | None] | None) -> None:
     if secrets is None:
         return
-    current = decrypt_json(service.secrets)
-    for k, v in secrets.items():
-        if inlinesecrets.reserved(k):
-            continue  # webhook, community en adressen met een sleutel gaan via check en config (HP-08)
-        if v in (None, ""):
-            current.pop(k, None)
-        else:
-            current[k] = v
-    service.secrets = encrypt_json(current)
+    # Webhook, community en adressen met een sleutel gaan via check en config (HP-08).
+    service.secrets = merge_secrets(service.secrets, inlinesecrets.without_reserved(secrets))
 
 
 async def _check_parent(db: AsyncSession, service_id: int | None, parent_id: int | None) -> None:
@@ -288,7 +281,8 @@ async def update_service(service_id: int, data: ServiceIn, request: Request, ses
     old_secrets = decrypt_json(service.secrets) if service.secrets else {}
     _inline(data, old_secrets)
     stored = set(inlinesecrets.public_keys(old_secrets)) if moved else set()
-    if stored and not stored <= set(data.secrets or {}):
+    # Onleesbaar op deze node is niet hetzelfde als leeg: een node met de juiste sleutel gebruikt ze nog.
+    if (stored and not stored <= set(data.secrets or {})) or (moved and not readable(service.secrets)):
         await recent_auth(sess, user)
         await audit(db, request, user, "service_target_changed", service=service.name, url=data.url,
                     type=data.type, old_url=service.url, old_type=service.type)

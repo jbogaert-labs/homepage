@@ -3560,5 +3560,12 @@
  "Alle nodes van cluster {name} draaien weer dezelfde Proxmox-release; alleen het patchniveau verschilt nog": "All nodes of cluster {name} run the same Proxmox release again; only the patch level still differs",
  "niet na te gaan of CT {0} verhuisde: {1}": "cannot tell whether CT {0} moved: {1}",
  "niet na te gaan of CT {0} verhuisde": "cannot tell whether CT {0} moved",
- "CT {0} staat nu op {1}: ruim de snapshot daar op": "CT {0} is now on {1}: clean up the snapshot there"
+ "CT {0} staat nu op {1}: ruim de snapshot daar op": "CT {0} is now on {1}: clean up the snapshot there",
+ "Webhook: typ het adres opnieuw in": "Webhook: enter the address again",
+ "SNMP: typ de community opnieuw in": "SNMP: enter the community again",
+ "{0}{1}. Zet de juiste secret.key terug of vul het geheim opnieuw in.": "{0}{1}. Restore the right secret.key or enter the secret again.",
+ "De sleutels van {0} zijn op deze node niet te lezen (andere secret.key): zet de juiste secret.key terug of vul ze opnieuw in, en verhuis daarna": "The keys of {0} cannot be read on this node (different secret.key): restore the right secret.key or enter them again, then move them",
+ "het wachtwoord of de sleutel voor {0} is onleesbaar op deze node: versleuteld met een andere secret.key ({1} in de terminal)": "the password or key for {0} is unreadable on this node: encrypted with a different secret.key ({1} in the terminal)",
+ "bij ✎ naast {0}": "at ✎ next to {0}",
+ "onder ⚙ standaard": "under ⚙ default"
 }

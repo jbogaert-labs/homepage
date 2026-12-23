@@ -65,11 +65,13 @@
     <span class="lbl">push-monitor</span>
     <small class="st">{t('push.verwacht', { per: per(every) })}</small>
     <span class="sp"></span>
-    {#if data?.path}<button class="mini" disabled={busy} onclick={rotate}>{t('push.nieuw_adres')}</button>{/if}
+    {#if data?.path || data?.unreadable}<button class="mini" disabled={busy} onclick={rotate}>{t('push.nieuw_adres')}</button>{/if}
   </div>
   {#if error}<p class="err">{error}</p>{/if}
 
-  {#if data && !data.path}
+  {#if data?.unreadable}
+    <p class="err" role="alert">{t('geheim.adres_onleesbaar')}</p>
+  {:else if data && !data.path}
     <p class="hint small">{t('push.uitleg', { per: per(every) })}</p>
     <button class="mini" disabled={busy} onclick={() => act('')}>{t('push.maken')}</button>
   {:else if data}

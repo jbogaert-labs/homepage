@@ -23,6 +23,7 @@ from sqlalchemy import func, select, update
 
 from .models import Runbook, RunbookRun, SshHost, this_node
 from .ssh_exec import SshFail, connect, run as ssh_run
+from .security import Unreadable
 from .ssh_login import login_for
 
 log = logging.getLogger("homepage.runbooks")
@@ -104,7 +105,10 @@ async def _step(maker, step: dict) -> dict:
         if h is None:
             return {**res, "status": "fout", "error": "SSH-host bestaat niet meer", "seconds": 0}
         res["host"] = h.name
-        login = await login_for(db, h)
+        try:
+            login = await login_for(db, h)
+        except Unreadable as e:
+            return {**res, "status": "fout", "error": str(e)[:300], "seconds": 0}
         await db.commit()
     try:
         async with connect(h, login) as conn:
