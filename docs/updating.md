@@ -23,10 +23,19 @@ previous version with the database from just before that update.
 
 ## Docker
 
+Run the installer again on the Docker host. It refreshes `compose.yaml` and the images, and keeps your `.env` (the
+previous file stays next to it as `compose.yaml.previous`):
+
 ```bash
-cd /opt/homepage    # Windows: cd $env:USERPROFILE\homepage (or your HOMEPAGE_DIR)
-docker compose pull && docker compose up -d
+curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
 ```
+
+On Windows, in PowerShell: `irm https://docs.jbogaert.be/homepage/install.ps1 | iex`. Did you install in another folder, set `HOMEPAGE_DIR` first.
+
+Only `docker compose pull && docker compose up -d` in the folder with `compose.yaml` also works, but keeps your old
+`compose.yaml`. New settings in that file are then missing. One of them is the fixed node name: without it, *Attention*
+reports after every update that not every node runs the same version. If you maintain `compose.yaml` yourself, compare
+it with the one of the new release.
 
 The database migrates at start-up. To stay on a version, set `HOMEPAGE_VERSION=v0.10.1` in `.env` (with or without the `v`). The dashboard shows
 this command instead of the button.

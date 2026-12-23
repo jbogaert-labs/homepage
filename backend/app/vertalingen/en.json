@@ -3002,7 +3002,7 @@
  "Repository: owner/repo, https://github.com/owner/repo of een https-adres dat op /releases eindigt": "Repository: owner/repo, https://github.com/owner/repo or an https address that ends in /releases",
  "Documentatie": "Documentation",
  "Deze LabBeacon wordt door ClusterForge bijgewerkt.": "This LabBeacon is updated by ClusterForge.",
- "Deze LabBeacon draait in Docker: werk bij met docker compose pull && docker compose up -d.": "This LabBeacon runs in Docker: update with docker compose pull && docker compose up -d.",
+ "Deze LabBeacon draait in Docker: werk bij door het installatiescript opnieuw uit te voeren (docs: Bijwerken).": "This LabBeacon runs in Docker: update by running the installer again (docs: Updating).",
  "De zelfupdate is hier niet geïnstalleerd: werk één keer bij met het bootstrap-commando, daarna kan het met deze knop.": "The self-update is not installed here: update once with the bootstrap command, after that it is possible with this button.",
  "Er loopt al een update.": "An update is already running.",
  "Geen geldige versie": "Not a valid version",

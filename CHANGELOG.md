@@ -135,6 +135,10 @@ for an existing installation see *Installation → Requirements*.
   moment; the heartbeat now carries the node and a content fingerprint.
 - Docker: no more warning about a monthly restore test that does not exist there, and one fixed node name for all
   containers (`HOMEPAGE_NODE_NAME`, default `docker`) so updates no longer leave ghost nodes behind.
+- Docker: *About & updates* and the docs now say to update with the installer, which also refreshes `compose.yaml`. With
+  only `docker compose pull` the fixed node name was missing and the ghost nodes stayed.
+- Docker: a long database migration no longer makes the API count as unhealthy, which kept the worker, syslog and web
+  containers from starting. `HOMEPAGE_RESOLVER` can be set in `.env` (for Podman).
 - Docker: the web container looks up the API through Docker's DNS on every request, so restarting only the API no
   longer gives 502 errors.
 - No certificate notification during maintenance; the expiry date is still kept.
