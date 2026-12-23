@@ -420,8 +420,8 @@ async def update_start(data: UpdateIn, request: Request, user: User = Depends(re
     if state["reden"] == "clusterforge":
         raise HTTPException(409, "Deze LabBeacon wordt door ClusterForge bijgewerkt.")
     if state["reden"] == "docker":
-        raise HTTPException(409, "Deze LabBeacon draait in Docker: werk bij met docker compose pull "
-                                 "&& docker compose up -d.")
+        raise HTTPException(409, "Deze LabBeacon draait in Docker: werk bij door het installatiescript opnieuw uit te "
+                                 "voeren (docs: Bijwerken).")
     if not state["kan"]:
         raise HTTPException(409, "De zelfupdate is hier niet geïnstalleerd: werk één keer bij met het "
                                  "bootstrap-commando, daarna kan het met deze knop.")

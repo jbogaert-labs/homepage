@@ -7,6 +7,7 @@ Elke API meldt bij het opstarten (en bij *Authentik nu testen*) in AppState "nod
 vingerafdruk, nooit de sleutel zelf) en of hij het client secret kan ontsleutelen. Aandacht en de testknop vergelijken
 dat over de nodes heen."""
 
+import asyncio
 import hashlib
 import os
 import shutil
@@ -68,6 +69,9 @@ async def report(db: AsyncSession, now: datetime | None = None) -> dict:
           "code": cv.CONTENT, "started": cv.STARTED_AT, "stale": cv.api_stale()}
     # Ronde 33 nr. 1: hoeveel de klok van deze node afwijkt van die van de database (seconden, + = voor).
     me["skew"] = await clock_skew(db)
+    # Databaseonderzoek DB-09: de nieuwste dump op deze node. De zelfcontrole draait maar op één node en ziet anders
+    # alleen haar eigen map.
+    me["backup"] = await asyncio.to_thread(newest_dump)
     # Bugaudit 22/12 (L7): de rij vergrendelen. Twee nodes die tegelijk starten, lazen anders allebei de oude stand en
     # de laatste die schreef, wiste de andere tot zijn volgende melding (een uur later).
     st = (await db.execute(select(AppState).where(AppState.key == KEY).with_for_update()
@@ -80,6 +84,16 @@ async def report(db: AsyncSession, now: datetime | None = None) -> dict:
     else:
         db.add(AppState(key=KEY, value=nodes))
     return nodes
+
+
+def newest_dump() -> dict | None:
+    from .health.selfcheck import list_dumps
+
+    try:
+        dumps = list_dumps(get_settings().backup_dir)
+    except OSError:
+        return None
+    return dumps[0] if dumps else None
 
 
 async def clock_skew(db: AsyncSession) -> float | None:
@@ -144,6 +158,11 @@ def problems(nodes: dict, now: datetime, cfg: dict) -> list[str]:
 
 # Hoe recent een node zich gemeld moet hebben om mee te tellen voor de versie: de API meldt zich elk uur.
 LEVEND = timedelta(hours=2)
+
+
+def levende(nodes: dict | None, now: datetime) -> dict[str, dict]:
+    """De nodes waarvan de API zich de laatste twee uur meldde."""
+    return {h: v for h, v in (nodes or {}).items() if isinstance(v, dict) and _recent(v.get("at"), now, LEVEND)}
 
 
 def versie_problemen(nodes: dict, now: datetime) -> list[str]:

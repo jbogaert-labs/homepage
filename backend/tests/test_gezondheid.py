@@ -1,6 +1,8 @@
 import hashlib
 import json
 import os
+import shutil
+import subprocess
 import time
 from datetime import date, datetime, timedelta, timezone
 
@@ -286,6 +288,7 @@ async def test_selfcheck_backup_offsite_and_worker(authed, tmp_path, monkeypatch
     s = get_settings()
     monkeypatch.setattr(s, "backup_dir", src)
     monkeypatch.setattr(s, "offsite_dir", dst)
+    monkeypatch.setattr(sc, "_same_disk", lambda src, dst: False)  # hier staat alles op één schijf
     # Een vaste, lege schijf: vanaf 75% komt er een melding bij, en zo vol mag de schijf van de testmachine zijn.
     monkeypatch.setattr(sc, "disk", lambda p: {"path": str(p), "total": 100, "used": 10, "free": 90, "pct": 10.0})
     agen, db = await _db()
@@ -316,7 +319,9 @@ async def test_selfcheck_backup_offsite_and_worker(authed, tmp_path, monkeypatch
     v = await sc.run_selfcheck(db, offsite_on=True)
     await db.commit()
     assert not v["stale"] and v["backups"][0]["name"] == "homepage-2026-10-04.dump"
-    assert v["offsite"]["error"] is None and v["offsite"]["count"] == 2 and v["offsite"]["key"]
+    # De nieuwste is niet te lezen (als pg_restore er is): die gaat niet mee.
+    assert v["offsite"]["error"] is None and v["offsite"]["key"]
+    assert v["offsite"]["count"] == (1 if v["verified"]["ok"] is False else 2)
     blob = json.loads((dst / "secret.key.enc").read_text())
     assert sc.decrypt_key(blob, "een lange wachtzin") == s.secret_key_file.read_bytes()
     leesmij = (dst / "LEESMIJ.txt").read_text()
@@ -372,6 +377,29 @@ async def test_selfcheck_uurtotalen(authed, tmp_path, monkeypatch):
     assert (await warn()).json()["warn"] == before
     await agen.aclose()
 
+
+
+async def test_stilgevallen_taken_van_timescaledb_gemeld(authed, tmp_path, monkeypatch):
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "backup_dir", tmp_path)
+    monkeypatch.setattr(sc, "disk", lambda p: None)
+    found = [{"table": "log_entries", "job": "opruimen", "last_ok": None, "failed": True, "off": False}]
+
+    async def problems(db):
+        return list(found)
+    monkeypatch.setattr(sc.tsjobs, "problems", problems)
+    agen, db = await _db()
+    for _ in range(2):
+        await sc.run_selfcheck(db, offsite_on=False)
+        await db.commit()
+    assert (await _titles(db)).count("TimescaleDB ruimt niet meer op") == 1
+    items = (await authed.get("/api/attention")).json()["items"]
+    assert any(i["key"] == "ts-taken" and "log_entries (opruimen)" in i["text"] for i in items)
+    found.clear()
+    await sc.run_selfcheck(db, offsite_on=False)
+    await db.commit()
+    assert not any(i["key"] == "ts-taken" for i in (await authed.get("/api/attention")).json()["items"])
+    await agen.aclose()
 
 
 async def test_uurtotalen_ingehaald_voor_de_volgende_zelfcontrole(authed, tmp_path, monkeypatch):
@@ -437,7 +465,7 @@ async def test_selfcheck_test_van_de_back_up(authed, tmp_path, monkeypatch):
 
     good = result(30, "1")
     r = await run()
-    assert r == {"at": good, "dump": "homepage-2026-10-01.dump", "status": "ok", "why": None, "seconds": 37,
+    assert r == {"at": good, "docker": False, "dump": "homepage-2026-10-01.dump", "status": "ok", "why": None, "seconds": 37,
                  "alembic": "0023", "timescaledb": "2.17.2", "postgresql": "16.15", "last_ok": good, "log": True,
                  "tables": {"alembic_version": 1, "check_results": 52000, "log_entries": 0, "services": 42, "users": 1}}
     assert "terugzetten mislukt" not in (await authed.get("/api/health/summary")).json()["problems"]
@@ -486,6 +514,7 @@ async def test_sleutel_buiten_de_container_verouderd(authed, tmp_path, monkeypat
     key.write_bytes(b"sleutel-1")
     monkeypatch.setattr(s, "backup_dir", src)
     monkeypatch.setattr(s, "offsite_dir", dst)
+    monkeypatch.setattr(sc, "_same_disk", lambda src, dst: False)  # hier staat alles op één schijf
     monkeypatch.setattr(s, "secret_key_file", key)
     monkeypatch.setattr(sc, "disk", lambda p: {"path": str(p), "total": 100, "used": 10, "free": 90, "pct": 10.0})
     (src / f"homepage-{date.today()}.dump").write_bytes(b"PGDMP" + b"x" * 100)
@@ -560,3 +589,98 @@ async def test_pve_node_zonder_hostsleutel_staat_erbij(authed):
     assert row["todo"].startswith("hostsleutel nog niet bevestigd") and not row["error"]
     hw.evaluate(row, __import__("datetime").datetime.now(__import__("datetime").timezone.utc))
     assert row["level"] == "unknown"
+
+
+def _dump(d, name, content, age_hours=0):
+    p = d / name
+    p.write_bytes(content)
+    t = time.time() - age_hours * 3600
+    os.utime(p, (t, t))
+    return p
+
+
+def test_kopie_wordt_nagelezen(tmp_path, monkeypatch):
+    """De kopie buiten de container krijgt een controlesom, wordt elke dag nagelezen en zo nodig opnieuw gemaakt."""
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    src.mkdir()
+    dst.mkdir()
+    monkeypatch.setattr(sc, "_same_disk", lambda a, b: False)
+    name = "homepage-2026-12-22.dump"
+    _dump(src, name, b"PGDMP-goed")
+    now = datetime.now(timezone.utc)
+    r = sc.offsite_copy(src, dst, None, now)
+    assert r["copied"] == [name] and r["failed"] is None
+    som = (dst / f"{name}.sha256").read_text()
+    assert som == f"{hashlib.sha256(b'PGDMP-goed').hexdigest()}  {name}\n"
+
+    # Even groot maar beschadigd: binnen de dag nog niet gelezen, daarna wel en hersteld.
+    _dump(dst, name, b"PGDMP-fout")
+    r = sc.offsite_copy(src, dst, None, now + timedelta(hours=1), sums=r["sums"])
+    assert r["copied"] == []
+    r = sc.offsite_copy(src, dst, None, now + timedelta(hours=25), sums=r["sums"])
+    assert r["copied"] == [name] and (dst / name).read_bytes() == b"PGDMP-goed"
+    r = sc.offsite_copy(src, dst, None, now + timedelta(hours=50), sums=r["sums"])
+    assert r["copied"] == [] and r["sums"][name]["at"] == (now + timedelta(hours=50)).isoformat()
+
+    # Een nieuwe dump met dezelfde naam en grootte gaat mee.
+    _dump(src, name, b"PGDMP-nieu", age_hours=-1)
+    r = sc.offsite_copy(src, dst, None, now + timedelta(hours=51), sums=r["sums"])
+    assert r["copied"] == [name] and (dst / name).read_bytes() == b"PGDMP-nieu"
+
+
+def test_kopie_van_een_veranderde_of_onleesbare_dump(tmp_path, monkeypatch):
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    src.mkdir()
+    dst.mkdir()
+    monkeypatch.setattr(sc, "_same_disk", lambda a, b: False)
+    goed, stuk, slecht = (f"homepage-2026-12-{d}.dump" for d in (20, 21, 22))
+    _dump(src, goed, b"goed", 48)
+    _dump(src, stuk, b"stuk", 24)
+    _dump(src, slecht, b"slecht")
+    (src / f"{stuk}.sha256").write_text(f"{'0' * 64}  {stuk}\n")
+    r = sc.offsite_copy(src, dst, {"v": 1}, datetime.now(timezone.utc), skip=slecht)
+    # De andere dump en de sleutel gaan wel mee.
+    assert r["copied"] == [goed, "secret.key.enc"] and stuk in r["failed"] and "controlesom" in r["failed"]
+    assert [d["name"] for d in sc.list_dumps(dst)] == [goed] and not list(dst.glob("*.part"))
+
+
+def test_kopie_op_dezelfde_schijf_geweigerd(tmp_path):
+    """Zonder gekoppelde share is /mnt/homepage-backup een gewone map op de schijf van de container."""
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    src.mkdir()
+    dst.mkdir()
+    _dump(src, "homepage-2026-12-22.dump", b"x")
+    with pytest.raises(OSError, match="dezelfde schijf"):
+        sc.offsite_copy(src, dst, None, datetime.now(timezone.utc))
+    assert not any(dst.iterdir())
+
+
+def test_instellingen_in_de_kopie_zonder_geheimen(monkeypatch):
+    for k in [k for k in os.environ if k.startswith("HOMEPAGE_")]:
+        monkeypatch.delenv(k)
+    for k, v in {"DATABASE_URL": "postgresql+asyncpg://u:geheim1@db/homepage", "DB_POOL_API": "7", "SITE_NAME": "Mijn lab",
+                 "IETS_ANDERS": "geheim2", "DOCS_URL": "https://ik:geheim3@example.org/"}.items():
+        monkeypatch.setenv(f"HOMEPAGE_{k}", v)
+    t = sc.settings_text()
+    assert "geheim" not in t and "HOMEPAGE_DB_POOL_API=7\n" in t and "HOMEPAGE_SITE_NAME='Mijn lab'\n" in t
+    for k in ("DATABASE_URL", "IETS_ANDERS", "DOCS_URL"):
+        assert f"# HOMEPAGE_{k}=***\n" in t
+
+
+@pytest.mark.skipif(not (shutil.which("pg_dump") and os.environ.get("HOMEPAGE_TEST_DATABASE_URL", "").startswith("postgres")),
+                    reason="met PostgreSQL")
+async def test_afgekapte_dump_valt_op(tmp_path):
+    """De inhoudstafel staat vooraan: pg_restore --list alleen ziet niet dat het einde ontbreekt."""
+    from sqlalchemy.engine import make_url
+    u = make_url(os.environ["HOMEPAGE_TEST_DATABASE_URL"])
+    f = tmp_path / "homepage-2026-12-22.dump"
+    r = subprocess.run(["pg_dump", "-Fc", "-f", str(f)], capture_output=True, text=True, env={
+        **os.environ, "PGHOST": u.host or "", "PGPORT": str(u.port or 5432), "PGUSER": u.username or "",
+        "PGPASSWORD": u.password or "", "PGDATABASE": u.database})
+    if r.returncode:
+        pytest.skip(r.stderr[:200])
+    ok, why = await sc.verify_dump(f)
+    assert ok and why.endswith(" tabellen")
+    f.write_bytes(f.read_bytes()[:-200])
+    assert (await sc._run_restore("--list", str(f), timeout=60))[0]
+    assert (await sc.verify_dump(f))[0] is False

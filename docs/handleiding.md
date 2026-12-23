@@ -317,7 +317,8 @@ Knop `logs` in de titelbalk.
   (rsyslog houdt de regels dan zelf vast), over udp vallen de nieuwe regels weg (wat al in de wachtrij staat, blijft)
   en worden ze geteld. Raken er regels verloren of draait de ontvanger niet, dan staat dat in **!** en in hw →
   LabBeacon zelf. Stopt de ontvanger terwijl de database weg is, dan bewaart hij het verlies in
-  `/var/lib/homepage-syslog` tot de volgende start
+  `/var/lib/homepage-syslog` tot de volgende start. In een cluster staat elke node er apart, met zijn eigen tellers;
+  een node die weg is, haal je in hw → LabBeacon zelf weg met *vergeten* (anders na 14 dagen vanzelf)
 - meldingsregels (regex, machine, ernst, max. één melding per x minuten) naar het meldingencentrum;
   standaard staat "alles vanaf crit" aan
 - **machines toevoegen**: kies een SSH-host en het dashboard installeert en configureert rsyslog. Op een
@@ -570,7 +571,7 @@ buitensluit: [docs/authentik.md](authentik.md).
   - **domeinen**: dagelijks vervaldatum, registrar en nameservers via RDAP (rdap.org). Meldingen 30, 7 en 1 dag op
     voorhand, en als de nameservers veranderen. DNS Belgium geeft voor .be geen vervaldatum: vul die zelf in
   - **LabBeacon zelf**: leeft de worker (zo niet, dan meldt de API het), is er een back-up van vannacht en is die
-    leesbaar (`pg_restore --list`), hoe groot is de database per tabel, hoe vol de schijf (oranje vanaf 75%, rood
+    van begin tot einde leesbaar (`pg_restore` naar `/dev/null`), hoe groot is de database per tabel, hoe vol de schijf (oranje vanaf 75%, rood
     vanaf 90%), en telt de worker de checks nog per uur op (anders een waarschuwing in **!** na een dag). De back-up
     van elke nacht (03:30, `homepage-backup`) laat de logregels weg: de tabel is er na het terugzetten wel, maar
     leeg. De 5 nieuwste blijven staan
@@ -591,7 +592,10 @@ buitensluit: [docs/authentik.md](authentik.md).
     update, met alle logregels erin), dan wacht hij onder 90% op de back-up van 03:30 die ze opruimt; niet
     wachten kan met `systemctl start homepage-backup`
   - **kopie buiten de container**: elk uur de nieuwste dumps naar `/mnt/homepage-backup`, samen met `secret.key`
-    versleuteld met een wachtzin die nergens bewaard wordt (scrypt + AES-GCM). Koppel er een NAS-share, PBS-opslag of
+    versleuteld met een wachtzin die nergens bewaard wordt (scrypt + AES-GCM). Elke kopie krijgt een controlesom
+    (`.sha256`) en wordt na het kopiëren en daarna elke dag nagelezen; `instellingen.env` houdt je instellingen bij,
+    zonder wachtwoorden. Is er niets gekoppeld (de map staat op dezelfde schijf als de back-ups), dan kopieert hij
+    niets en meldt hij dat. Koppel er een NAS-share, PBS-opslag of
     USB-schijf aan, bv. `pct set <id> -mp0 /mnt/nas/homepage,mp=/mnt/homepage-backup` en
     `chown homepage: /mnt/homepage-backup` in de container, daarna `systemctl restart homepage-worker`. Terugzetten
     staat in `LEESMIJ.txt` in die map, met de versies van PostgreSQL en TimescaleDB van de laatste kopie (de extensie

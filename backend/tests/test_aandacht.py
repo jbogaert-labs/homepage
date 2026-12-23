@@ -71,7 +71,7 @@ async def test_syslog_ontvanger_onder_aandacht(authed):
     assert loss["fix"] == down["fix"] == {"window": "health", "tab": "homepage"}
     assert r["counts"]["err"] == 0
     # Ook in Gezondheid › homepage.
-    h = (await authed.get("/api/health")).json()["syslog"]
+    h = (await authed.get("/api/health")).json()["syslog"][0]
     assert h["ok"] is False and h["loss"]["n"] == 1234 and "12 min" in h["why"]
 
     # Draait weer, en het verlies is meer dan een dag oud: niets meer onder Aandacht.
@@ -81,7 +81,7 @@ async def test_syslog_ontvanger_onder_aandacht(authed):
     await db.commit()
     keys = [i["key"] for i in (await authed.get("/api/attention")).json()["items"]]
     assert not [k for k in keys if k.startswith("syslog")]
-    h = (await authed.get("/api/health")).json()["syslog"]
+    h = (await authed.get("/api/health")).json()["syslog"][0]
     assert h["ok"] is True and h["loss"] is None and h["lost"] == 1234
     await agen.aclose()
 
@@ -513,8 +513,8 @@ async def test_bronnen_gemeten(authed, monkeypatch, caplog):
     assert any("Aandacht: bron services duurde" in r.getMessage() for r in caplog.records)
 
 
-def test_geen_hersteltest_in_docker():
-    """Bug audit (M4): Docker has no monthly restore test, so no warning that it did not run."""
+def test_hersteltest_in_docker():
+    """In Docker the worker runs the monthly restore test; the command to run it now is another one."""
     from datetime import datetime, timedelta, timezone
 
     from app import attention
@@ -523,12 +523,14 @@ def test_geen_hersteltest_in_docker():
     now = datetime.now(timezone.utc)
     old = {"missing_since": (now - timedelta(days=41)).isoformat()}
     r = sc.restore_state(None, old, now, docker=True)
-    assert r["docker"] and attention._restore(r, now, {}) == []
+    i = attention._restore(r, now, {})
+    assert [x["key"] for x in i] == ["selfrestore"] and "app.health.dockerbackup" in i[0]["text"]
+    assert "systemctl" not in i[0]["text"]
     r = sc.restore_state(None, old, now)
-    assert [x["key"] for x in attention._restore(r, now, {})] == ["selfrestore"]
+    assert "systemctl start homepage-backuptest" in attention._restore(r, now, {})[0]["text"]
 
 
-def test_kopie_buiten_de_container_houdt_de_volgorde(tmp_path):
+def test_kopie_buiten_de_container_houdt_de_volgorde(tmp_path, monkeypatch):
     """Bug audit (L5): the copy keeps the time of each dump, so the newest dump stays the newest."""
     import os
     import time
@@ -544,5 +546,6 @@ def test_kopie_buiten_de_container_houdt_de_volgorde(tmp_path):
         p = src / f"homepage-{day}.dump"
         p.write_bytes(b"x" * (10 + i))
         os.utime(p, (now - (2 - i) * 86400, now - (2 - i) * 86400))
+    monkeypatch.setattr(sc, "_same_disk", lambda a, b: False)
     sc.offsite_copy(src, dst, None, datetime.now(timezone.utc))
     assert sc.list_dumps(dst)[0]["name"] == "homepage-2026-12-22.dump"

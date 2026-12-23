@@ -128,6 +128,8 @@ async def discover(db: AsyncSession, clients) -> dict:
     by_addr = {(h.host, h.port) for h in (await db.execute(select(SshHost))).scalars()}
     groups, errors, skipped = _bron(services, clients)
     keys = list(groups)
+    # Geen transactie open terwijl Proxmox antwoordt (databaseonderzoek DB-14).
+    await db.commit()
     got = await asyncio.gather(*(_vraag(groups[k][0][1]) for k in keys), return_exceptions=True)
     answers = dict(zip(keys, got))
     for k in keys:

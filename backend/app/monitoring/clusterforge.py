@@ -418,7 +418,9 @@ def is_proxmox(slug: str, icon: str | None) -> bool:
 async def proxmox_nodes(db: AsyncSession, http: HttpClients) -> list[tuple[int, list[dict]]]:
     """Per Proxmox-API in API-beheer: de nodes (naam en IP) uit /cluster/status. Een API die niet antwoordt telt niet."""
     out = []
-    for conn in (await db.execute(select(ApiConnection).where(ApiConnection.kind == "proxmox"))).scalars().all():
+    conns = (await db.execute(select(ApiConnection).where(ApiConnection.kind == "proxmox"))).scalars().all()
+    await db.commit()
+    for conn in conns:
         try:
             items = await from_api(conn, {}, http).get("/cluster/status")
         except (IntegrationError, httpx.HTTPError, ValueError) as e:
@@ -784,6 +786,8 @@ async def run_sync(db: AsyncSession, http: HttpClients) -> None:
             continue
         also = {i for i, j in same.items() if j == conn.id and i != conn.id}
         etag = cur.get("etag") if cur.get("pve") == pve_ids and cur.get("regels") == RULES else None
+        # Geen transactie open terwijl de API antwoordt (databaseonderzoek DB-14).
+        await db.commit()
         try:
             layout, etag = await fetch_layout(conn, http, etag)
         except IntegrationError as e:

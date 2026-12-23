@@ -43,7 +43,10 @@ async def _guest_snaps(px, g: dict, sem: asyncio.Semaphore) -> list[dict]:
 async def collect(db: AsyncSession, http, now: datetime) -> dict:
     items, errors, seen = [], [], set()
     sem = asyncio.Semaphore(8)
-    for svc in (await db.execute(select(Service).where(Service.type == "proxmox").order_by(Service.id))).scalars():
+    svcs = (await db.execute(select(Service).where(Service.type == "proxmox").order_by(Service.id))).scalars().all()
+    # Geen transactie open terwijl Proxmox antwoordt (databaseonderzoek DB-14).
+    await db.commit()
+    for svc in svcs:
         px = build(svc, http)
         try:
             res = await px.resources()

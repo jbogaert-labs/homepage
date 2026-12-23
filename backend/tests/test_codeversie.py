@@ -29,3 +29,10 @@ def test_worker_op_een_andere_node_vergelijkt_de_inhoud(monkeypatch):
     assert cv.worker_stale({**hb, "content": "oud"})
     assert not cv.worker_stale({"code": "tijd-daar", "node": "andere-node"})  # a worker from before this fix
     assert cv.worker_stale({**hb, "node": this_node()})  # on its own node the file times still count
+
+
+def test_vlak_na_het_opstarten_van_de_machine(monkeypatch):
+    """time.monotonic() telt vanaf de boot: de eerste 30 seconden was er nog geen vingerafdruk, en faalde Aandacht."""
+    monkeypatch.setattr(cv, "_CACHE", {})
+    monkeypatch.setattr(cv.time, "monotonic", lambda: 5.0)
+    assert cv.on_disk() == cv.fingerprint() and cv.api_stale() is False

@@ -41,7 +41,7 @@ STARTED_AT = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 def on_disk() -> str:
     """De vingerafdruk van nu (hoogstens elke 30 s opnieuw berekend)."""
     now = time.monotonic()
-    if now - float(_CACHE.get("at", 0)) > 30:
+    if now - float(_CACHE.get("at", float("-inf"))) > 30:
         _CACHE.update(at=now, fp=fingerprint())
     return str(_CACHE["fp"])
 

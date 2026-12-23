@@ -63,7 +63,7 @@
   // De klok van de browser kan iets achterlopen op die van de server: nooit "zo meteen" voor iets dat al gebeurde.
   const ago = (ts) => rel(ts, Math.max(now, Date.parse(ts)))
   const LEVEL = { ok: t('exp.f_ok'), warn: t('hl.opletten'), err: t('bk.probleem'), unknown: t('sd.onbekend') }
-  // Waarom de syslog-ontvanger regels niet bewaarde (AppState "syslog", loss.why).
+  // Waarom de syslog-ontvanger regels niet bewaarde (AppState "syslog:<node>", loss.why).
   const LOSS = { vol: t('hl.loss_vol'), geweigerd: t('hl.loss_geweigerd'), gestopt: t('hl.loss_gestopt') }
   const num = (n) => (n ?? 0).toLocaleString(dateLocale())
   const age = (h) => h == null ? '—' : h >= 8760 ? t('hl.jaar', { n: (h / 8760).toFixed(1) }) : h >= 720 ? t('hl.maanden', { n: Math.round(h / 720) }) : t('hist.dagen', { n: Math.round(h / 24) })
@@ -74,7 +74,8 @@
   let snaps = $derived(data?.snapshots?.items || [])
   let oldSnaps = $derived(snaps.filter((s) => (s.age_days || 0) >= (data?.settings?.snapshot_days || 14)))
   let sc = $derived(data?.selfcheck || {})
-  let rx = $derived(data?.syslog)
+  // Per node een ontvanger; null: nog nooit gemeld.
+  let receivers = $derived(data?.syslog?.length ? data.syslog : [null])
   let rt = $derived(sc.restore || {})
   let rtTables = $derived(Object.entries(rt.tables || {}))
   let s = $derived(data?.summary)
@@ -375,20 +376,22 @@
           {#each data.nodes.problemen as p (p)}<p class="small w">{p}</p>{/each}
         </div>
       {/if}
-      <div class="host lv-{!rx ? 'unknown' : !rx.ok || rx.loss || rx.down_since ? 'warn' : 'ok'}">
-        <div class="hh"><b>{t('hl.syslog')}</b>
-          {#if rx}<span class="right"><span class="pill lv-{rx.ok ? 'ok' : 'warn'}">{rx.ok ? t('hl.draait') : t('hl.draait_niet')}</span></span>{/if}</div>
-        {#if !rx}
-          <p class="dim small">{t('hl.niet_gemeld')}</p>
-        {:else}
-          <p class="small">{rx.ok ? t('hl.leven', { a: ago(rx.started), b: ago(rx.at) }) : rx.why}</p>
-          <p class="dim small">{t('hl.regels', { a: num(rx.received), b: num(rx.stored), c: num(rx.lost) })}</p>
-          {#if rx.down_since}<p class="small w">{t('hl.wacht_db', { tijd: ago(rx.down_since), n: num(rx.backlog) })}</p>{/if}
-          {#if rx.loss}<p class="small w">{t('hl.loss', { n: num(rx.loss.n), a: ago(rx.loss.since), b: ago(rx.loss.at) })}{LOSS[rx.loss.why] ? ` (${LOSS[rx.loss.why]})` : ''}</p>{/if}
-          {#if rx.last_error}<p class="dim small">{t('hl.db_fout', { tijd: ago(rx.last_error.since) })}{rx.last_error.until ? `, ${t('hl.opgelost', { tijd: ago(rx.last_error.until) })}` : ''}: {rx.last_error.error}</p>{/if}
-          {#if !rx.ok}<p class="dim small">{t('hl.op_container')}: <code>systemctl status homepage-syslog</code></p>{/if}
-        {/if}
-      </div>
+      {#each receivers as rx (rx?.node)}
+        <div class="host lv-{!rx ? 'unknown' : !rx.ok || rx.loss || rx.down_since ? 'warn' : 'ok'}">
+          <div class="hh"><b>{t('hl.syslog')}</b>{#if receivers.length > 1}<small>{rx.node}</small>{/if}
+            {#if rx}<span class="right"><span class="pill lv-{rx.ok ? 'ok' : 'warn'}">{rx.ok ? t('hl.draait') : t('hl.draait_niet')}</span></span>{/if}</div>
+          {#if !rx}
+            <p class="dim small">{t('hl.niet_gemeld')}</p>
+          {:else}
+            <p class="small">{rx.ok ? t('hl.leven', { a: ago(rx.started), b: ago(rx.at) }) : rx.why}</p>
+            <p class="dim small">{t('hl.regels', { a: num(rx.received), b: num(rx.stored), c: num(rx.lost) })}</p>
+            {#if rx.down_since}<p class="small w">{t('hl.wacht_db', { tijd: ago(rx.down_since), n: num(rx.backlog) })}</p>{/if}
+            {#if rx.loss}<p class="small w">{t('hl.loss', { n: num(rx.loss.n), a: ago(rx.loss.since), b: ago(rx.loss.at) })}{LOSS[rx.loss.why] ? ` (${LOSS[rx.loss.why]})` : ''}</p>{/if}
+            {#if rx.last_error}<p class="dim small">{t('hl.db_fout', { tijd: ago(rx.last_error.since) })}{rx.last_error.until ? `, ${t('hl.opgelost', { tijd: ago(rx.last_error.until) })}` : ''}: {rx.last_error.error}</p>{/if}
+            {#if !rx.ok}<p class="dim small">{t('hl.op_container')}: <code>systemctl status homepage-syslog</code></p>{/if}
+          {/if}
+        </div>
+      {/each}
       <div class="host lv-{!sc.checked_at ? 'unknown' : sc.stale || sc.verified?.ok === false || rt.status === 'fout' ? 'err' : rt.status === 'overgeslagen' ? 'warn' : 'ok'}">
         <div class="hh"><b>back-up</b><small>{sc.backup_dir}</small>
           {#if sc.checked_at}<span class="right"><span class="pill lv-{sc.stale ? 'err' : 'ok'}">{sc.stale ? t('hl.te_oud') : t('hl.recent')}</span></span>{/if}</div>
@@ -403,10 +406,8 @@
           <p class="small e">{t('hl.rt_fout', { tijd: ago(rt.at) })} — {rt.why}</p>
         {:else if rt.status === 'overgeslagen'}
           <p class="small w">{t('hl.rt_skip', { tijd: ago(rt.at) })} — {rt.why}</p>
-        {:else if sc.checked_at && rt.docker}
-          <p class="dim small">{t('hl.rt_docker')}</p>
         {:else if sc.checked_at}
-          <p class="dim small">{t('hl.rt_nog')}: <code>systemctl start homepage-backuptest</code></p>
+          <p class="dim small">{t('hl.rt_nog')}: <code>{rt.docker ? 'docker compose exec worker python -m app.health.dockerbackup' : 'systemctl start homepage-backuptest'}</code></p>
         {/if}
         {#if rtTables.length}
           <details class="small tbls"><summary class="dim">{rt.dump} · {t('hl.tabellen', { n: rtTables.length })}{rt.timescaledb ? ` · TimescaleDB ${rt.timescaledb}` : ''}{rt.postgresql ? ` · PostgreSQL ${rt.postgresql}` : ''}</summary>
@@ -414,12 +415,15 @@
           </details>
         {/if}
         {#each (sc.backups || []).slice(0, 5) as b}<p class="dim small">{b.name} · {bytes(b.size)} · {ago(b.at)}</p>{/each}
-        {#if sc.checked_at && !(sc.backups || []).length}<p class="small e">{t('hl.geen_dumps')}</p>{/if}
+        <!-- Een cluster: de nieuwste dump per node (de zelfcontrole zelf ziet alleen de node van de worker). -->
+        {#each sc.cluster_backups || [] as b (b.node)}<p class="dim small">{b.node}: {b.name} · {ago(b.at)}</p>{/each}
+        {#if sc.checked_at && !(sc.backups || []).length && !(sc.cluster_backups || []).length}<p class="small e">{t('hl.geen_dumps')}</p>{/if}
       </div>
-      <div class="host lv-{sc.rollup?.late ? 'warn' : 'ok'}">
+      <div class="host lv-{sc.rollup?.late || sc.ts_jobs?.length ? 'warn' : 'ok'}">
         <div class="hh"><b>database</b><span class="right">{bytes(sc.db?.total)}</span></div>
         {#each sc.db?.tables || [] as tb}<p class="dim small row2"><span>{tb.name}</span><span>{bytes(tb.size)}</span></p>{/each}
         {#each sc.disks || [] as d}<p class="small row2" class:w={d.pct >= 75 && d.pct < 90} class:e={d.pct >= 90}><span>{t('cap.schijf')} {d.path}</span><span>{d.pct}% · {t('hl.vrij', { x: bytes(d.free) })}</span></p>{/each}
+        {#if sc.ts_jobs?.length}<p class="small w">{t('hl.ts_jobs', { x: sc.ts_jobs.map((j) => j.table).join(', ') })}</p>{/if}
         {#if sc.rollup}
           <!-- De worker telt de checks per uur op; de grafiek en de uptime over 7 dagen tot een jaar lezen die uren. -->
           <p class="small row2" class:w={sc.rollup.late}><span>{t('hl.rollup')}</span><span>{sc.rollup.late ? t('hl.achter', { x: behind(sc.rollup.behind_h) }) : sc.rollup.until ? t('hl.opgeteld', { tijd: ago(sc.rollup.until) }) : t('hl.niets_optellen')}</span></p>
@@ -436,7 +440,7 @@
           {#if sc.offsite?.latest}<p class="small">{t('hl.dumps_daar', { n: sc.offsite.count, x: sc.offsite.latest.name })}{sc.offsite.key && !sc.offsite.key_stale ? ` · ${t('sl.sleutel')} ✓` : ''}</p>{/if}
           {#if sc.offsite?.key_stale}<p class="small e">{t('hl.key_stale')}</p>{/if}
         {/if}
-        <p class="dim small">{t('hl.koppel1', { dir: data?.offsite_dir })} <code>pct set &lt;id&gt; -mp0 /mnt/nas/homepage,mp={data?.offsite_dir}</code>) {t('hl.koppel2')}</p>
+        <p class="dim small">{t('hl.koppel1', { dir: data?.offsite_dir })} <code>{#if rt.docker}BACKUP_COPY_DIR=/mnt/nas/homepage{:else}pct set &lt;id&gt; -mp0 /mnt/nas/homepage,mp={data?.offsite_dir}{/if}</code>{rt.docker ? ` ${t('hl.koppel_env')}` : ''}) {t('hl.koppel2')}</p>
         <p class="small">{data?.offsite_key?.set ? t('hl.wachtzin_ok', { tijd: ago(data.offsite_key.at) }) : t('hl.geen_wachtzin')}</p>
         <div class="row">
           <input type="password" bind:value={pass} placeholder={t('hl.wachtzin_ph')} autocomplete="new-password" />

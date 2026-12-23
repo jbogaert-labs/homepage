@@ -23,15 +23,15 @@ from ..models import AppState, Service
 from ..ssh_discovery import SYNC_EVERY, auto_sync
 from . import watchdog
 from .checks import HttpClients, Outcome, check_service
-from .engine import active, cleanup, housekeeping, identity, mass_check, record
+from .engine import CLEANUP, HOUSEKEEPING, active, identity, mass_check, record
 from .capacity import SAMPLE_EVERY, check_forecasts, sample
 from .network import NETWORK_EVERY, PUBLIC_IP_EVERY, sample_power, watch_gateways, watch_public_ip, watch_tunnels
 from .report import weekly_notification
 from .updates import UPDATES_EVERY, run_updates
 from ..routers.oidc import SECRET_CHECK_EVERY, daily_secret_check
 from .upgrade import auto_updates, cleanup_snapshots, mark_interrupted
-from . import (buitencheck, cluster, clusterforge, configs, containerlogs, coverage, devices, exposure, healing, noodplan, planned,
-               restoretest, rollup, routes, tokens, zabbix)
+from . import (buitencheck, cluster, clusterforge, configs, containerlogs, coverage, devices, eenworker, exposure, healing,
+               noodplan, planned, restoretest, rollup, routes, tokens, zabbix)
 from . import autotegels
 from .watchers import watch_docker, watch_npm, watch_pbs
 from .. import clusterforge_sync
@@ -93,6 +93,8 @@ class Worker:
         self.started = datetime.now(timezone.utc).replace(microsecond=0)
         # Periodieke taken per naam: een trage ronde (SSH die hangt) mag niet stapelen met de volgende.
         self.jobs: dict[str, asyncio.Task] = {}
+        # Hebben we het slot (eenworker.py)? Zonder slot geen nieuwe taken.
+        self.may_run = lambda: True
 
     async def detect_timescale(self) -> None:
         async with self.maker() as db:
@@ -354,17 +356,15 @@ class Worker:
             log.exception("eigen logregels bewaren mislukt")
 
     async def tidy(self) -> None:
+        """Elk uur opruimen, elke tabel in een eigen stap: mislukt er een, dan lopen de andere gewoon."""
+        from .. import tilestate
         from . import webpush
-        async with self.maker() as db:
-            if self.self_cleanup:
-                await cleanup(db)
-            await housekeeping(db)
-            from .. import tilestate
-            await tilestate.purge(db)
-            now = datetime.now(timezone.utc)
-            await webpush.switch_off_failing(db, now)
-            await webpush.forget_gone(db, now)
-            await db.commit()
+        now = datetime.now(timezone.utc)
+        for name, fn in (*(CLEANUP if self.self_cleanup else ()), *HOUSEKEEPING):
+            await self.step(name, fn)
+        await self.step("toestand van verwijderde tegels", tilestate.purge)
+        await self.step("push naar dode toestellen uitzetten", lambda db: webpush.switch_off_failing(db, now))
+        await self.step("vergeten toestellen", lambda db: webpush.forget_gone(db, now))
 
     def spawn(self, coro) -> asyncio.Task:
         task = asyncio.create_task(coro)
@@ -443,6 +443,9 @@ class Worker:
         # Docker: de nachtelijke back-up van de database (op Debian doet systemd dat), 10 minuten na de start en elk uur.
         last_dbbackup = start - dockerbackup.EVERY + 600
         while True:
+            if not self.may_run():
+                await asyncio.sleep(1)
+                continue
             try:
                 for sid, check, url in await self.due_services():
                     self.spawn(self.run_one(sid, check, url))
@@ -470,7 +473,7 @@ class Worker:
                     self.job("network", lambda with_ip=with_ip: self.network(with_ip))
                 if time.monotonic() - last_dbbackup > dockerbackup.EVERY:
                     last_dbbackup = time.monotonic()
-                    self.job("dbbackup", dockerbackup.run_docker_backup)
+                    self.job("dbbackup", dockerbackup.run_nightly)
                 if time.monotonic() - last_updates > UPDATES_EVERY:
                     last_updates = time.monotonic()
                     self.job("updates", self.updates)
@@ -548,8 +551,13 @@ def main() -> None:
     logring.install("worker")
     from ..config import apply_timezone
     apply_timezone()
-    maker = async_sessionmaker(get_engine("worker"), expire_on_commit=False)
-    asyncio.run(Worker(maker).run())
+    engine = get_engine("worker")
+    maker = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        asyncio.run(eenworker.run(engine, Worker(maker)))
+    except eenworker.Taken:
+        log.warning("een andere worker nam het over: deze stopt")
+        raise SystemExit(1) from None
 
 
 if __name__ == "__main__":

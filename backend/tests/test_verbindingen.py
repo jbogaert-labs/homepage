@@ -610,9 +610,9 @@ async def test_selfcheck_copies_offsite_without_open_transaction(client, tmp_pat
     monkeypatch.setattr(sc, "disk", lambda p: {"path": str(p), "total": 100, "used": 80, "free": 20, "pct": 80.0})
     seen = []
 
-    def copy(src, dst, blob, now, versions):
+    def copy(src, dst, blob, now, versions, **kw):
         seen.append(asyncio.run_coroutine_threadsafe(_idle_in_transaction(), loop).result(10))
-        return {"copied": [], "latest": None, "count": 0, "key": False}
+        return {"copied": [], "latest": None, "count": 0, "key": False, "failed": None}
     loop = asyncio.get_running_loop()
     monkeypatch.setattr(sc, "offsite_copy", copy)
     agen, db = await _db()
@@ -622,11 +622,11 @@ async def test_selfcheck_copies_offsite_without_open_transaction(client, tmp_pat
     await db.commit()
     real_copy = asyncio.to_thread
 
-    async def to_thread(fn, *a):
+    async def to_thread(fn, *a, **kw):
         # Een klaargezette melding begint wel een transactie in de sessie, maar zonder verbinding: dat mag.
         tx = db.sync_session.get_transaction()
         seen.append(bool(tx and tx._connections))
-        return await real_copy(fn, *a)
+        return await real_copy(fn, *a, **kw)
     monkeypatch.setattr(sc.asyncio, "to_thread", to_thread)
     v = await sc.run_selfcheck(db, offsite_on=True)
     await db.commit()

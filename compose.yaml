@@ -1,7 +1,7 @@
 # homepage with Docker Compose. Easiest: the one-line installer (https://docs.jbogaert.be/homepage/install.sh),
 # which creates .env with random secrets. By hand: cp deploy/docker/env.example .env (set POSTGRES_PASSWORD),
 # then docker compose up -d. Open http://<host>:8080; the setup code is in: docker compose logs api | grep -i setup
-# Update: run the installer again, or docker compose pull && docker compose up -d
+# Update: run the installer again. It also refreshes this file; docker compose pull && docker compose up -d does not.
 
 # Every container starts with a read-only file system, without extra privileges and with only the capabilities it needs.
 x-strict: &strict
@@ -25,9 +25,14 @@ x-app: &app
     # One fixed node name for api, worker and syslog. The container id changes with every update and would show up
     # as a new node each time.
     HOMEPAGE_NODE_NAME: ${HOMEPAGE_NODE_NAME:-docker}
+    # 1 = update the database without making a backup of it first.
+    HOMEPAGE_SKIP_UPDATE_BACKUP: ${HOMEPAGE_SKIP_UPDATE_BACKUP:-}
   volumes:
     - config:/etc/homepage
     - backups:/var/backups/homepage
+    # The copy of the backups outside this machine: set BACKUP_COPY_DIR in .env to a folder on a NAS share or another
+    # disk. Without it this is an empty volume on the same disk, and nothing is copied.
+    - ${BACKUP_COPY_DIR:-nocopy}:/mnt/homepage-backup
     # On disk, not in memory: an uploaded backup passes through here.
     - /tmp
   depends_on:
@@ -111,6 +116,8 @@ services:
       HOMEPAGE_NPM_IP: ${HOMEPAGE_NPM_IP:-}
       HOMEPAGE_LAN_OPEN: ${HOMEPAGE_LAN_OPEN:-}
       HOMEPAGE_LAN_NETS: ${HOMEPAGE_LAN_NETS:-}
+      # The DNS server that knows the name "api". Empty = the one of Docker (127.0.0.11); Podman has another one.
+      HOMEPAGE_RESOLVER: ${HOMEPAGE_RESOLVER:-}
     ports:
       - "${HTTP_PORT:-8080}:80"
     depends_on:
@@ -121,3 +128,4 @@ volumes:
   db:
   config:
   backups:
+  nocopy:

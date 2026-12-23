@@ -34,23 +34,6 @@ from .test_meldingen_onderhoud import _db
 from .test_verbindingen import _idle_in_transaction
 
 
-@pytest.fixture
-def ring(monkeypatch):
-    """logring.install() in een test: daarna de handlers en niveaus terug zoals ze waren."""
-    root = logging.getLogger()
-    levels = {n: logging.getLogger(n).level for n in ("", *logring.QUIET)}
-    monkeypatch.setattr(logring, "_ring", None)
-    monkeypatch.setattr(logring, "_started", None)
-    monkeypatch.setattr(logring, "_flushed", {})
-    yield
-    for lg in (root, logging.getLogger("uvicorn.error")):
-        for h in list(lg.handlers):
-            if isinstance(h, (logring.RingHandler, logring._Stderr)):
-                lg.removeHandler(h)
-    for n, lv in levels.items():
-        logging.getLogger(n).setLevel(lv)
-
-
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
     """De checklist in de export vraagt de API's van de tegels: in de tests nooit echt het netwerk op."""
@@ -736,7 +719,7 @@ async def test_flush_alleen_bij_nieuwe_regels(client, ring):
     logging.getLogger("homepage.worker").info("eerste regel")
     assert await logring.flush(db, "worker") is True
     await db.commit()
-    st = await db.get(AppState, "logs:worker")
+    st = await db.get(AppState, logring.state_key("worker"))
     assert st.value["lines"][-1]["msg"] == "eerste regel" and st.value["pid"] == os.getpid()
     at = st.value["at"]
     assert await logring.flush(db, "worker") is False
@@ -746,7 +729,7 @@ async def test_flush_alleen_bij_nieuwe_regels(client, ring):
     logging.getLogger("homepage.worker").warning("tweede regel")
     await Worker.beat(SimpleNamespace(maker=maker, started=datetime.now(timezone.utc)))
     await db.rollback()
-    st = await db.get(AppState, "logs:worker", populate_existing=True)
+    st = await db.get(AppState, logring.state_key("worker"), populate_existing=True)
     assert st.value["lines"][-1]["msg"] == "tweede regel" and (await db.get(AppState, "worker")) is not None
     assert st.value["at"] >= at
 
@@ -756,7 +739,7 @@ async def test_flush_alleen_bij_nieuwe_regels(client, ring):
         for _ in range(300):
             await asyncio.sleep(0.01)
             await db.rollback()
-            if await db.get(AppState, "logs:syslog", populate_existing=True):
+            if await db.get(AppState, logring.state_key("syslog"), populate_existing=True):
                 break
         else:
             raise AssertionError("logs:syslog niet bewaard")
@@ -790,6 +773,6 @@ async def test_export_toont_de_logregels(authed, ring):
     await agen.aclose()
     logs = (await _diagnose(authed))["logs"]
     assert logs["api"]["regels"][-1]["msg"] == "iets in de API" and logs["api"]["pid"] == os.getpid()
-    assert len(logs["worker"]["regels"]) == 200 and logs["worker"]["regels"][-1]["msg"] == "w299"
-    assert logs["worker"]["pid"] == 7 and logs["syslog"]["regels"] == []
+    assert len(logs["worker"]) == 1 and len(logs["worker"][0]["regels"]) == 200 and logs["worker"][0]["regels"][-1]["msg"] == "w299"
+    assert logs["worker"][0]["pid"] == 7 and logs["syslog"] == []
     assert "journalctl" in logs["tip"]
