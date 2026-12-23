@@ -18,7 +18,20 @@ let zonderLogin = false
 let lezenAfgebroken = false
 export function setZonderLogin(v) { zonderLogin = !!v; lezenAfgebroken = false }
 
-export async function api(path, opts = {}) {
+// Dezelfde wijziging die nog loopt (een dubbele klik, een trage lijn): geen tweede verzoek, wel hetzelfde antwoord.
+// Lezen niet: na een wijziging moet wat je leest vers zijn. Een stuk van een upload of iets met signal ook niet.
+const bezig = new Map()
+
+/** timeout: na zoveel ms zonder antwoord opgeven. Lezen standaard na 90 s; een wijziging wacht tot ze klaar is. */
+export function api(path, opts = {}) {
+  const { method = 'GET', body, signal } = opts
+  if (method === 'GET' || signal || (typeof Blob !== 'undefined' && body instanceof Blob)) return vraag(path, opts)
+  const key = `${method} ${path} ${body === undefined ? '' : JSON.stringify(body)}`
+  if (!bezig.has(key)) bezig.set(key, vraag(path, opts).finally(() => bezig.delete(key)))
+  return bezig.get(key)
+}
+
+async function vraag(path, opts) {
   try {
     return await call(path, opts)
   } catch (e) {
@@ -52,33 +65,57 @@ export async function metLogin() {
   return true
 }
 
-async function call(path, { method = 'GET', body, signal } = {}) {
+// Een antwoord van iets anders dan het dashboard: een proxy ertussen (nginx, NPM, Cloudflare) zonder uitleg in JSON.
+const tussenin = (status) => (status === 413 ? t('api.te_groot') : [502, 503, 504].includes(status) || (status >= 520 && status <= 526)
+  ? t('api.server_weg', { status }) : null)
+
+const LEZEN_MS = 90000
+
+async function call(path, { method = 'GET', body, signal, timeout = method === 'GET' ? LEZEN_MS : 0 } = {}) {
   // X-Taal: de backend antwoordt in de taal van de pagina (backend/app/i18n.py).
   const headers = { 'X-Requested-With': 'homepage', 'X-Taal': lang() }
   const raw = typeof Blob !== 'undefined' && body instanceof Blob
   if (body !== undefined) headers['Content-Type'] = raw ? 'application/octet-stream' : 'application/json'
-  let r
+  // Een verbinding die blijft hangen (van wifi naar 4G, een vastgelopen server) geeft zelf geen fout: zelf opgeven.
+  const ctl = new AbortController()
+  const stop = () => ctl.abort()
+  if (signal?.aborted) stop()
+  signal?.addEventListener('abort', stop)
+  let teLaat = false
+  const klok = timeout ? setTimeout(() => { teLaat = true; stop() }, timeout) : null
+  let r, text
   try {
     r = await fetch('/api' + path, {
       method,
       headers,
       credentials: 'same-origin',
-      signal,
+      signal: ctl.signal,
       body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
     })
+    text = await r.text()
   } catch (e) {
-    // Geen antwoord (geen netwerk, de server herstart): voor de diagnose als status 0. Zelf afgebroken telt niet.
-    if (e?.name !== 'AbortError') apiFailed(method, '/api' + path, 0, e?.message)
-    throw e
+    // Zelf afgebroken: geen fout voor de diagnose.
+    if (e?.name === 'AbortError' && !teLaat) throw e
+    // Geen antwoord (geen netwerk, de server herstart, te lang gewacht): status 0, met uitleg in de taal van de pagina.
+    apiFailed(method, '/api' + path, 0, teLaat ? `timeout ${timeout} ms` : e?.message)
+    throw new ApiError(t(teLaat ? 'api.te_traag' : 'api.geen_antwoord'), 0)
+  } finally {
+    clearTimeout(klok)
+    signal?.removeEventListener('abort', stop)
   }
-  const text = await r.text()
   let data = null
   try { data = text ? JSON.parse(text) : null } catch { data = text }
+  // 200 met een pagina: het loginscherm van een proxy (Cloudflare Access, Authentik) in plaats van de API. Alleen het
+  // noodplan is zelf HTML.
+  if (r.ok && r.headers?.get('content-type')?.startsWith('text/html') && !path.startsWith('/noodplan/document')) {
+    apiFailed(method, '/api' + path, r.status, 'text/html')
+    throw new ApiError(t('api.andere_pagina'), 0)
+  }
   if (!r.ok) {
     const d = data?.detail
     // Zonder uitleg van de API (bv. een 502/504 van een proxy ertussen) en zonder statusText (leeg over HTTP/2,
     // zoals via NPM of Cloudflare): dan toch iets leesbaars, met de code.
-    const msg = typeof d === 'string' ? d : Array.isArray(d) ? d.map((x) => String(x.msg).replace(/^Value error, /, '')).join(', ') : r.statusText || t('api.mislukt', { status: r.status })
+    const msg = typeof d === 'string' ? d : Array.isArray(d) ? d.map((x) => String(x.msg).replace(/^Value error, /, '')).join(', ') : tussenin(r.status) || r.statusText || t('api.mislukt', { status: r.status })
     apiFailed(method, '/api' + path, r.status, msg)
     if (r.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('hp:unauth'))
     if (r.status === 403 && msg.startsWith('buiten:')) {
@@ -92,9 +129,19 @@ async function call(path, { method = 'GET', body, signal } = {}) {
 
 // Herhaalt fn elke ms milliseconden, maar niet zolang het tabblad verborgen is.
 // Komt het tabblad terug in beeld, dan meteen een verse lading. Geeft een stopfunctie terug.
+// Loopt de vorige lading nog (een trage lijn), dan geen tweede ernaast; na een halve minuut toch opnieuw.
+const WACHT_MS = 30000
 export function poll(fn, ms) {
-  const t = setInterval(() => { if (!document.hidden) fn() }, ms)
-  const vis = () => { if (!document.hidden) fn() }
+  let sinds = 0
+  const vis = () => {
+    if (document.hidden || (sinds && Date.now() - sinds < WACHT_MS)) return
+    const r = fn()
+    if (typeof r?.then !== 'function') return
+    const start = (sinds = Date.now())
+    const klaar = () => { if (sinds === start) sinds = 0 }
+    r.then(klaar, klaar)
+  }
+  const t = setInterval(vis, ms)
   document.addEventListener('visibilitychange', vis)
   return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis) }
 }

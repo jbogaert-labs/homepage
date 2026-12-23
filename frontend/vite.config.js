@@ -1,8 +1,15 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { buildId } from './scripts/buildid.mjs'
+
+// Welke talen elke tekst van het Engels hebben: die laden het Engels niet als terugval (src/lib/i18n.js).
+const I18N = new URL('./src/lib/i18n/', import.meta.url)
+const woorden = (f) => JSON.parse(readFileSync(new URL(f, I18N), 'utf8'))
+const ENGELS = Object.keys(woorden('en.json'))
+const VOLLEDIG = readdirSync(I18N).filter((f) => f.endsWith('.json'))
+  .filter((f) => { const d = woorden(f); return ENGELS.every((k) => typeof d[k] === 'string') }).map((f) => f.slice(0, -5))
 
 // Elke build krijgt een eigen cachenaam in de service worker (appversie + hash van de build): zo ruimt hij bij een
 // update de oude bestanden op, en zie je in de browser (Application → Cache storage) welke versie er staat. Dezelfde
@@ -23,6 +30,7 @@ function swVersion() {
 
 export default defineConfig({
   plugins: [svelte(), swVersion()],
+  define: { __TALEN_VOLLEDIG__: JSON.stringify(VOLLEDIG) },
   server: {
     // Tijdens ontwikkelen: API draait lokaal op poort 8000.
     proxy: { '/api': { target: 'http://127.0.0.1:8000', ws: true } },

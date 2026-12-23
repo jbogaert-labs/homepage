@@ -16,6 +16,7 @@
   let el = $state()
   let ws
   let rest = ''
+  let weg = false
 
   let names = $derived(Object.fromEntries(jobs.filter((j) => j.monitored).map((j) => [j.wid, j.name])))
   const dec = new TextDecoder()
@@ -54,7 +55,7 @@
             state = outsideMessage(m.m)
             signalOutside(m.m)
           } else state = m.m
-          if (m.m === 'reauth_required') { try { await requestReauth(); connect() } catch { /* */ } }
+          if (m.m === 'reauth_required') { try { await requestReauth(); if (sock === ws && !weg) connect() } catch { /* */ } }
         }
         return
       }
@@ -73,7 +74,7 @@
     target
     untrack(connect)
   })
-  onMount(() => () => ws?.close())
+  onMount(() => () => { weg = true; ws?.close() })
 
   let shown = $derived(filter ? lines.filter((l) => l.text.toLowerCase().includes(filter.toLowerCase())) : lines)
   const withName = (t) => t.replace(/\[([0-9a-f]{10})\]/, (m, id) => (names[id] ? `[${names[id]}]` : m))

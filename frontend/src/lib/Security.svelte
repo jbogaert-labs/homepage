@@ -643,7 +643,7 @@
 
 <style>
   .flt { flex: 1 1 140px; max-width: 220px }
-  .flt.dt { flex: 0 1 150px; color-scheme: dark }
+  .flt.dt { flex: 0 1 150px }
   .keep { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px }
   .keep input { width: 90px }
   .linkish { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: underline dotted }

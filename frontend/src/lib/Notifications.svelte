@@ -97,7 +97,7 @@
 </script>
 
 <button bind:this={bell} class="mini bell" class:has={unread > 0} onclick={() => (dash.notifOpen = !dash.notifOpen)}
-        aria-label={t('dash.meldingen')} aria-expanded={dash.notifOpen} title={t('dash.meldingen.title')}>
+        aria-label={unread > 0 ? `${t('dash.meldingen')} (${unread})` : t('dash.meldingen')} aria-expanded={dash.notifOpen} title={t('dash.meldingen.title')}>
   ◉<span class="ml">{t('dash.meldingen')}</span>{#if unread > 0}<b>{unread}</b>{/if}
 </button>
 {#if dash.notifOpen}

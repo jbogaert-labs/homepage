@@ -12,17 +12,21 @@
   }
 </script>
 
-<div class="tabs" class:pad role="tablist" aria-label={label || t('alg.tabbladen')}>
+<div class="tabs" class:pad>
+  <!-- Alleen de tabbladen zelf in de tablist: knoppen en filters ernaast (extra) horen er niet in. -->
+  <div class="lijst" role="tablist" aria-label={label || t('alg.tabbladen')}>
   {#each items as tab (tab.key)}
     <button class="mini" class:on={value === tab.key} role="tab" aria-selected={value === tab.key} title={tab.title}
             onclick={() => pick(tab)}>{tab.label}{#if tab.count}<b class="n {tab.level || ''}">{tab.count}</b>{/if}{#if tab.dot}<i class="dot {tab.dot}"></i>{/if}{#if badge}{@render badge(tab)}{/if}</button>
   {/each}
+  </div>
   {#if extra}<span class="sp"></span>{@render extra()}{/if}
 </div>
 
 <style>
   .tabs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 12px }
   .tabs.pad { padding: 10px 12px 0; margin-bottom: 0 }
+  .lijst { display: contents }
   .sp { flex: 1 }
   .n { margin-left: 5px; color: var(--text-h); font-size: 11px; font-weight: 500 }
   .n.err { color: var(--err) }

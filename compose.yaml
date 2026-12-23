@@ -18,6 +18,8 @@ x-app: &app
     HOMEPAGE_TAAL: ${HOMEPAGE_TAAL:-en}
     HOMEPAGE_TIMEZONE: ${TZ:-UTC}
     HOMEPAGE_COOKIE_SECURE: ${HOMEPAGE_COOKIE_SECURE:-auto}
+    # The address in the browser, only needed behind a proxy on another port than 80 or 443.
+    HOMEPAGE_PUBLIC_URL: ${HOMEPAGE_PUBLIC_URL:-}
     # Ook voor de API: verzoeken die als bezoeker het adres van de proxy dragen (geen X-Forwarded-For) tellen als buiten.
     HOMEPAGE_NPM_IP: ${HOMEPAGE_NPM_IP:-}
     # From whom the API accepts X-Forwarded-For/-Proto. Empty = only the web container.

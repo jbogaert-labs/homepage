@@ -1477,7 +1477,19 @@ test('statuspagina: bericht bovenaan, balk van 30 dagen en storingen', async () 
   const p3 = await licht.newPage()
   await p3.goto('/status')
   await expect(p3.locator('h1')).toBeVisible()
-  expect(await p3.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(238, 240, 243)')
+  // Leesbaar: de gewone tekst haalt 4,5:1 op de kaart (de kaart zelf was hier een tijd donker met donkere tekst).
+  const contrast = await p3.evaluate(() => {
+    const lum = (kleur) => {
+      const [r, g, b] = kleur.match(/[\d.]+/g).slice(0, 3).map((x) => x / 255)
+        .map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const kaart = getComputedStyle(document.querySelector('.card'))
+    const [a, b] = [lum(kaart.color), lum(kaart.backgroundColor)].sort((x, y) => y - x)
+    return { ratio: (a + 0.05) / (b + 0.05), licht: lum(kaart.backgroundColor) > 0.5 }
+  })
+  expect(contrast.licht).toBe(true)
+  expect(contrast.ratio).toBeGreaterThan(4.5)
   await p3.screenshot({ path: 'test-results/status-licht.png' })
   await licht.close()
   await page.reload()
