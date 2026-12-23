@@ -142,6 +142,9 @@ for an existing installation see *Installation → Requirements*.
   get no separate "resolved" message later.
 - Cluster: nodes that start at the same time no longer overwrite each other's report; only one node sends "the
   worker is not running".
+- Cluster: nodes that migrate the database at the same time wait for each other instead of one of them failing. A
+  migration that needs a table that is in use lets go after a few seconds and tries again, so signing in keeps working
+  meanwhile.
 - An invalid `HOMEPAGE_TIMEZONE` uses the same fallback everywhere, with a line in the log.
 - Self-update: a request made while an update runs waits for its turn instead of disappearing; a local tag with the
   same name and another commit no longer makes the update fail.
