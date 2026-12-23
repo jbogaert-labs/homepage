@@ -12,6 +12,8 @@ fi
 
 case "${1:-api}" in
   api)
+    # Eerst een dump als de migraties iets gaan veranderen; mislukt die, dan stopt het hier.
+    python -m app.dockerstart backup
     alembic upgrade head
     # Alleen zolang er nog geen account is (security review 20/12): daarna hoort de code niet meer in de log.
     python -m app.dockerstart setupcode || true

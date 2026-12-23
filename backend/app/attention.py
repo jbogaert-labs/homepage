@@ -480,10 +480,8 @@ def _restore(r: dict, now: datetime, fix: dict) -> list[dict]:
         return [item("selfrestore", "err", "homepage", "De back-up van het dashboard lukt niet terug te zetten",
                      f"{r.get('dump') or 'De nieuwste dump'}: {r.get('why') or 'onbekende fout'}. " +
                      (f"Wat pg_restore schreef, staat in {sc.RESTORE_LOG} bij de back-ups. " if r.get("log") else "") +
-                     f"Opnieuw proberen: {sc.RESTORE_RUN}.", fix,
+                     f"Opnieuw proberen: {sc.restore_run(r)}.", fix,
                      sig=r.get("at"), since=r.get("at"))]
-    if r.get("docker") and not r.get("status"):
-        return []  # bugaudit M4: geen maandelijkse test in Docker
     since = r.get("last_ok") or r.get("missing_since")
     days = (now - _aware(datetime.fromisoformat(since))).days if since else 0
     if days > sc.RESTORE_STALE.days:
@@ -491,7 +489,9 @@ def _restore(r: dict, now: datetime, fix: dict) -> list[dict]:
         return [item("selfrestore", "warn", "homepage",
                      f"De back-up van het dashboard is al {_days(days)} niet op een testdatabase teruggezet",
                      f"{skipped}Dat gebeurt elke 1e van de maand om 04:15 (homepage-backuptest.timer). Op de "
-                     f"container: {sc.RESTORE_RUN}", fix, sig=since)]
+                     f"container: {sc.RESTORE_RUN}" if not r.get("docker") else
+                     f"{skipped}De worker doet dat elke 1e van de maand vanaf 04:15. Nu testen: {sc.RESTORE_RUN_DOCKER}",
+                     fix, sig=since)]
     if r.get("status") == "overgeslagen":
         return [item("selfrestore", "warn", "homepage", "Test van de back-up van het dashboard overgeslagen",
                      str(r.get("why") or ""), fix, sig=r.get("at"))]

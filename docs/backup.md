@@ -31,7 +31,23 @@ passwords cannot be decrypted).
   (`/var/backups/homepage` in the containers), without the log lines, with the same script as on Debian. The 5 newest
   are kept. *Infrastructure → Health → LabBeacon itself* shows the newest one.
 - **Keep `secret.key` somewhere safe**, once: without it the stored API keys and passwords cannot be decrypted.
-- **A copy outside the machine** is up to you, for example from cron on the host:
+- **Every 1st of the month from 04:15** the worker restores the newest dump into a temporary database and checks it.
+  Test now: `docker compose exec worker python -m app.health.dockerbackup`. It is skipped when the disk would be more
+  than 70% full.
+- **Before an update that changes the database** the `api` container makes an extra dump (`voor-update-*.dump`, the 3
+  newest are kept). See [Updating](updating.md).
+- **A copy outside the machine**: mount a NAS share or another disk on the host, make a folder there that user id 1000
+  may write to, and put it in `.env`. The worker copies the newest dumps there every hour, with `secret.key` encrypted
+  with a passphrase you choose, and reports it when that fails:
+
+  ```sh
+  chown 1000:1000 /mnt/nas/homepage
+  echo 'BACKUP_COPY_DIR=/mnt/nas/homepage' >> .env
+  docker compose up -d
+  ```
+
+  Then turn on *Infrastructure → Health → LabBeacon itself → copy outside the container* and set the passphrase.
+- **By hand**, for example from cron on the host:
 
 ```bash
 cd /opt/homepage    # Windows: cd $env:USERPROFILE\homepage (or your HOMEPAGE_DIR)

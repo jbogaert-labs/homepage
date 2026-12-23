@@ -513,8 +513,8 @@ async def test_bronnen_gemeten(authed, monkeypatch, caplog):
     assert any("Aandacht: bron services duurde" in r.getMessage() for r in caplog.records)
 
 
-def test_geen_hersteltest_in_docker():
-    """Bug audit (M4): Docker has no monthly restore test, so no warning that it did not run."""
+def test_hersteltest_in_docker():
+    """In Docker the worker runs the monthly restore test; the command to run it now is another one."""
     from datetime import datetime, timedelta, timezone
 
     from app import attention
@@ -523,9 +523,11 @@ def test_geen_hersteltest_in_docker():
     now = datetime.now(timezone.utc)
     old = {"missing_since": (now - timedelta(days=41)).isoformat()}
     r = sc.restore_state(None, old, now, docker=True)
-    assert r["docker"] and attention._restore(r, now, {}) == []
+    i = attention._restore(r, now, {})
+    assert [x["key"] for x in i] == ["selfrestore"] and "app.health.dockerbackup" in i[0]["text"]
+    assert "systemctl" not in i[0]["text"]
     r = sc.restore_state(None, old, now)
-    assert [x["key"] for x in attention._restore(r, now, {})] == ["selfrestore"]
+    assert "systemctl start homepage-backuptest" in attention._restore(r, now, {})[0]["text"]
 
 
 def test_kopie_buiten_de_container_houdt_de_volgorde(tmp_path, monkeypatch):

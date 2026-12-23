@@ -442,7 +442,7 @@ async def test_selfcheck_test_van_de_back_up(authed, tmp_path, monkeypatch):
 
     good = result(30, "1")
     r = await run()
-    assert r == {"at": good, "dump": "homepage-2026-10-01.dump", "status": "ok", "why": None, "seconds": 37,
+    assert r == {"at": good, "docker": False, "dump": "homepage-2026-10-01.dump", "status": "ok", "why": None, "seconds": 37,
                  "alembic": "0023", "timescaledb": "2.17.2", "postgresql": "16.15", "last_ok": good, "log": True,
                  "tables": {"alembic_version": 1, "check_results": 52000, "log_entries": 0, "services": 42, "users": 1}}
     assert "terugzetten mislukt" not in (await authed.get("/api/health/summary")).json()["problems"]

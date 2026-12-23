@@ -8,12 +8,14 @@ set -eu
 BK=${BACKUP_DIR:-/var/backups/homepage}
 KEEP=5
 export PGDATABASE="${PGDATABASE:-homepage}"
-F="$BK/homepage-$(date +%F).dump"
+# BACKUP_NAAM: een andere naam dan die van de nachtelijke dump (Docker: de dump voor een update, app/dockerstart.py).
+F="$BK/${BACKUP_NAAM:-homepage-$(date +%F).dump}"
 
 # Een testdatabase van de maandelijkse test die bleef staan (de container viel uit tijdens de test): weg, anders
-# neemt hij tot de volgende test plaats in. Alleen als systemd zegt dat de test nu niet loopt.
+# neemt hij tot de volgende test plaats in. Alleen als systemd zegt dat de test nu niet loopt (in Docker zegt de worker
+# het zelf: BACKUPTEST_STATUS).
 T=${BACKUPTEST_DB:-${PGDATABASE}_backuptest}
-case "$(systemctl is-active homepage-backuptest 2>/dev/null)" in
+case "${BACKUPTEST_STATUS:-$(systemctl is-active homepage-backuptest 2>/dev/null)}" in
   inactive|failed) dropdb --if-exists --force "$T" 2>/dev/null || true ;;
 esac
 

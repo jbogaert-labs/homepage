@@ -139,6 +139,9 @@ for an existing installation see *Installation → Requirements*.
 - Nightly updates: an unexpected error while rolling back no longer stops the other runs of the night; with the hour
   set to 2 the updates also run in the night of the change to summer time.
 - A manual update that can no longer run now sends the usual notification.
+- Docker: an update that changes the database first makes a dump (`voor-update-*.dump`); without a dump the update stops
+  and the previous version still works. The monthly restore test now runs in Docker too, and the hourly copy to a NAS
+  share or another disk works with `BACKUP_COPY_DIR` in `.env`.
 - Rolling back and cleaning up update snapshots look up the current node of a VM or container after a migration.
 - The off-site copy keeps the time of each dump, so Health shows the newest dump as newest.
 - ntfy: a failure halfway through a round no longer sends the first messages again; messages bundled into "N more"
