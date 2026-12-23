@@ -34,23 +34,6 @@ from .test_meldingen_onderhoud import _db
 from .test_verbindingen import _idle_in_transaction
 
 
-@pytest.fixture
-def ring(monkeypatch):
-    """logring.install() in een test: daarna de handlers en niveaus terug zoals ze waren."""
-    root = logging.getLogger()
-    levels = {n: logging.getLogger(n).level for n in ("", *logring.QUIET)}
-    monkeypatch.setattr(logring, "_ring", None)
-    monkeypatch.setattr(logring, "_started", None)
-    monkeypatch.setattr(logring, "_flushed", {})
-    yield
-    for lg in (root, logging.getLogger("uvicorn.error")):
-        for h in list(lg.handlers):
-            if isinstance(h, (logring.RingHandler, logring._Stderr)):
-                lg.removeHandler(h)
-    for n, lv in levels.items():
-        logging.getLogger(n).setLevel(lv)
-
-
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
     """De checklist in de export vraagt de API's van de tegels: in de tests nooit echt het netwerk op."""

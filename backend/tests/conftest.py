@@ -1,3 +1,4 @@
+import logging
 import os
 import subprocess
 import sys
@@ -217,3 +218,21 @@ def pytest_collection_modifyitems(config, items):
     from . import tijdreis
 
     tijdreis.skip_echte_klok(items)
+
+
+@pytest.fixture
+def ring(monkeypatch):
+    """logring.install() in een test: daarna de handlers en niveaus terug zoals ze waren."""
+    from app import logring
+    root = logging.getLogger()
+    levels = {n: logging.getLogger(n).level for n in ("", *logring.QUIET)}
+    monkeypatch.setattr(logring, "_ring", None)
+    monkeypatch.setattr(logring, "_started", None)
+    monkeypatch.setattr(logring, "_flushed", {})
+    yield
+    for lg in (root, logging.getLogger("uvicorn.error")):
+        for h in list(lg.handlers):
+            if isinstance(h, (logring.RingHandler, logring._Stderr)):
+                lg.removeHandler(h)
+    for n, lv in levels.items():
+        logging.getLogger(n).setLevel(lv)
