@@ -27,7 +27,7 @@ from ..monitoring.checks import HttpClients
 from .. import ssh_pin
 from ..ssh_discovery import apply, discover
 from ..ssh_login import DEFAULTS_KEY, TcpVolger, geweigerd, login_for, methode, waarom
-from ..security import encrypt, token_id
+from ..security import Unreadable, encrypt, token_id
 
 router = APIRouter(prefix="/api/ssh", tags=["ssh"])
 log = logging.getLogger("homepage.ssh")
@@ -466,7 +466,12 @@ async def terminal(ws: WebSocket, host_id: int, cols: int = 100, rows: int = 30,
 
     ip = ws.client.host if ws.client else None
     # Eigen sleutel of wachtwoord van de host; anders de standaard login. Gebruiker leeg = standaard.
-    login = await login_for(db, h)
+    try:
+        login = await login_for(db, h)
+    except Unreadable as e:
+        await _send(ws, t="error", m=str(e))
+        await ws.close()
+        return
     tcp = TcpVolger()
     size = [cols, rows]
     try:

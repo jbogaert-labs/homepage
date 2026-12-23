@@ -585,8 +585,9 @@ buitensluit: [docs/authentik.md](authentik.md).
   - **schijfbewaker**: elke 10 minuten kijkt de worker hoe vol de schijf van de container is. Vanaf 75% gooit hij de
     oudste logregels weg, dag per dag, tot de schijf weer onder 75% zit of alleen de laatste 3 dagen nog over zijn.
     Daarover één melding; helpt het niet, dan zegt een melding wat de schijf wel vult (de grootste tabellen en de
-    back-ups). Zonder TimescaleDB komt de plaats van verwijderde regels niet terug op de schijf, maar gebruikt
-    PostgreSQL ze opnieuw voor nieuwe regels. Staan er bij de back-ups nog meer dan 5 dagelijkse dumps (net na de
+    back-ups). Zonder TimescaleDB komt de plaats van verwijderde regels niet terug op de schijf (PostgreSQL
+    gebruikt ze wel opnieuw voor nieuwe regels): dan gaat er pas vanaf 90% iets weg, en hoogstens één dag per
+    etmaal. Staan er bij de back-ups nog meer dan 5 dagelijkse dumps (net na de
     update, met alle logregels erin), dan wacht hij onder 90% op de back-up van 03:30 die ze opruimt; niet
     wachten kan met `systemctl start homepage-backup`
   - **kopie buiten de container**: elk uur de nieuwste dumps naar `/mnt/homepage-backup`, samen met `secret.key`

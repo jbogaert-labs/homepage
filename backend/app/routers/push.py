@@ -26,7 +26,7 @@ from ..db import get_db
 from ..deps import audit, current_user, limit_ip, recent_auth
 from ..models import PushMonitor, Service, User
 from ..outside import where
-from ..security import LoginLimiter, decrypt, encrypt
+from ..security import LoginLimiter, decrypt_or_none, encrypt
 
 router = APIRouter(prefix="/api", tags=["push"])
 
@@ -121,7 +121,9 @@ def _out(m: PushMonitor | None) -> dict:
     if m is None:
         return {"path": None, "outside": False, "last_at": None, "last_ok": None, "last_msg": None,
                 "last_ping": None, "count": 0}
-    return {"path": f"/api/push/{decrypt(m.token)}", "outside": m.outside, "last_at": m.last_at,
+    # Onleesbaar (andere secret.key): het bestaande adres werkt nog (dat gaat op een hash), maar is niet te tonen.
+    token = decrypt_or_none(m.token)
+    return {"path": f"/api/push/{token}" if token else None, "unreadable": token is None, "outside": m.outside, "last_at": m.last_at,
             "last_ok": m.last_ok, "last_msg": m.last_msg, "last_ping": m.last_ping, "count": m.count}
 
 

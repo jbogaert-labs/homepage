@@ -15,6 +15,7 @@ from .proxy import ProxyMiddleware
 from .config import apply_timezone, get_settings
 from .db import get_db, get_maker
 from .nulbytes import NulMiddleware
+from .security import Unreadable
 from .deps import COOKIE, csrf_guard, id_range, secure_cookie, viewer_guard
 from .monitoring import watchdog
 from .routers import (apis, attention, auth, backups, bestanden, buitencheck, capacity, configs, cron, diagnose, exposure, heal, health, hooks, importexport, integrations, layout, logs, monitoring, network, notifications,
@@ -117,6 +118,13 @@ async def vertaalde_fout(request: Request, exc: StarletteHTTPException):
     elif isinstance(exc.detail, (dict, list)):
         exc.detail = i18n.tr_diep(exc.detail, alles=True)
     return await http_exception_handler(request, exc)
+
+
+@app.exception_handler(Unreadable)
+async def onleesbaar_geheim(request: Request, exc: Unreadable):
+    """Een scherm dat een geheim nodig heeft dat deze node niet kan ontsleutelen: uitleg in plaats van een 500."""
+    return await vertaalde_fout(request, StarletteHTTPException(
+        409, f"{str(exc)[:1].upper()}{str(exc)[1:]}. Zet de juiste secret.key terug of vul het geheim opnieuw in."))
 
 
 @app.exception_handler(RequestValidationError)

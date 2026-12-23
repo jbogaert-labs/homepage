@@ -4,6 +4,10 @@ Elke 10 minuten kijken hoe vol de schijf is. Vanaf 75% gaan de oudste logregels 
 onder 75% zit of alleen de laatste 3 dagen nog over zijn. Daarover één melding per keer dat het gebeurt. Zit de schijf
 daarna nog boven 75%, dan zijn het de logregels niet: een melding zegt wat de schijf wel vult.
 
+Zonder TimescaleDB geeft PostgreSQL de plaats van gewiste regels niet terug aan de schijf (hij vult ze wel op met
+nieuwe). De meting daalt dan niet, en dag per dag opruimen zou bijna alles wissen zonder iets te winnen. Daarom gaat
+er dan pas vanaf 90% iets weg, en hoogstens één dag per etmaal: genoeg om de tabel niet verder te laten groeien.
+
 Staan er meer dan 5 dagelijkse dumps bij de back-ups (van voor deze versie bleven ze 14 dagen staan; install.sh en
 de back-up van 03:30 houden er 5), dan blijven de logregels onder 90% staan en zegt een melding het.
 """
@@ -28,6 +32,7 @@ LIMIT = sc.DISK_WARN
 CALM = LIMIT - 5
 KEEP_DAYS = 3
 BATCH = 10_000
+PLAIN_EVERY = timedelta(hours=24)  # zonder TimescaleDB: zo lang tussen twee gewiste dagen
 KEEP_DUMPS = 5  # zoals deploy/homepage-backup.sh
 
 
@@ -102,6 +107,14 @@ async def _drop(db: AsyncSession, hyper: bool, cut: datetime) -> None:
             return
 
 
+def _may_drop(hyper: bool, pct: float, state: dict, now: datetime) -> bool:
+    """Mag er (nog) een dag logregels weg?"""
+    if hyper:
+        return pct >= LIMIT
+    last = state.get("plain_drop")
+    return pct >= sc.DISK_ERR and (not last or now - datetime.fromisoformat(last) >= PLAIN_EVERY)
+
+
 async def _consumers(db: AsyncSession, hyper: bool) -> str:
     """Wat de schijf vult: de grootste tabellen en de map met back-ups."""
     s = get_settings()
@@ -117,8 +130,9 @@ async def _consumers(db: AsyncSession, hyper: bool) -> str:
         pass
     out = f"Wat de schijf vult: {'; '.join(parts) or 'onbekend'}. Ruim op of maak de schijf van de CT groter."
     if db.bind.dialect.name == "postgresql" and not hyper:
-        out += ("\nZonder TimescaleDB geeft PostgreSQL de plaats van verwijderde logregels niet terug aan de schijf; "
-                "hij gebruikt ze wel opnieuw voor nieuwe regels.")
+        out += (f"\nZonder TimescaleDB geeft PostgreSQL de plaats van verwijderde logregels niet terug aan de schijf; "
+                f"hij gebruikt ze wel opnieuw voor nieuwe regels. Daarom blijven ze staan tot {sc.DISK_ERR}%, en "
+                f"gaat er daarna hoogstens één dag per etmaal weg.")
     return out
 
 
@@ -133,6 +147,8 @@ async def run_diskguard(db: AsyncSession) -> dict:
     if d["pct"] < LIMIT:
         if prev.get("since") and d["pct"] < CALM:
             value = {"checked_at": now.isoformat(), "pct": d["pct"]}
+            if prev.get("plain_drop"):  # hoogstens één dag per etmaal, ook als de schijf rond de grens schommelt
+                value["plain_drop"] = prev["plain_drop"]
             log.info("Schijf weer %s%% vol", d["pct"])
         return _save(db, st, value)
 
@@ -142,7 +158,7 @@ async def run_diskguard(db: AsyncSession) -> dict:
     extra = _extra_dumps(d)
     floor = _day(now - timedelta(days=KEEP_DAYS))
     before, removed, last = d["pct"], None, None
-    while d["pct"] >= LIMIT and not extra:
+    while not extra and _may_drop(hyper, d["pct"], value, now):
         day = await _oldest(db, hyper)
         # Ook stoppen als de vorige stap niets weghaalde (een chunk die over de grens loopt): niet blijven proberen.
         if day is None or day[1] > floor or (last and day[0] <= last):
@@ -150,6 +166,8 @@ async def run_diskguard(db: AsyncSession) -> dict:
         last = day[0]
         await _drop(db, hyper, day[1])
         removed = day[1]
+        if not hyper:
+            value["plain_drop"] = now.isoformat()
         d = fullest() or d
     if removed:
         log.warning("Schijf %s%% vol: logregels van voor %s verwijderd, nu %s%%", before, removed.isoformat(), d["pct"])
@@ -165,11 +183,13 @@ async def run_diskguard(db: AsyncSession) -> dict:
         lines.append(await _consumers(db, hyper))
         value["waited"] = True
     if removed and not prev.get("noted"):
+        # Zonder TimescaleDB gaat het om de oudste dag; _consumers hieronder zegt waarom de schijf niet leger wordt.
         lines.append(f"Logregels van voor {_local(removed)} verwijderd (de laatste {KEEP_DAYS} dagen blijven). "
                      f"De schijf was {before:.0f}% vol, nu {d['pct']:.0f}%.")
         value["noted"] = True
     if d["pct"] >= LIMIT and not extra and not prev.get("warned"):
-        lines.append(f"Oude logregels opruimen helpt niet genoeg: de schijf zit nog boven {LIMIT}%.")
+        if hyper:
+            lines.append(f"Oude logregels opruimen helpt niet genoeg: de schijf zit nog boven {LIMIT}%.")
         lines.append(await _consumers(db, hyper))
         value["warned"] = True
     if lines:

@@ -36,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .config import get_settings
 from .models import AppState, SshHost
 from .ssh_exec import SshFail, connect, exit_code
+from .security import Unreadable
 from .ssh_login import Login, login_for
 
 STATE_KEY = "ssh_pin"
@@ -322,7 +323,12 @@ async def seen_ips(db: AsyncSession) -> set[str]:
 async def run_all(db: AsyncSession, hosts: list[SshHost], fn) -> dict[int, dict]:
     """fn(h, login) voor elke host, een paar tegelijk. Een fout bij één host stopt de rest niet.
     De logins eerst ophalen: de databasesessie mag niet door meerdere taken tegelijk gebruikt worden."""
-    logins = [(h, await login_for(db, h)) for h in hosts]
+    logins, unreadable = [], {}
+    for h in hosts:
+        try:
+            logins.append((h, await login_for(db, h)))
+        except Unreadable as e:
+            unreadable[h.id] = {"state": "fout", "text": str(e)}
     # Geen transactie open tijdens SSH naar alle hosts: de verbinding gaat terug naar de pool.
     await db.commit()
     sem = asyncio.Semaphore(PARALLEL)
@@ -334,7 +340,7 @@ async def run_all(db: AsyncSession, hosts: list[SshHost], fn) -> dict[int, dict]
             except SshFail as e:
                 return h.id, {"state": "fout", "text": str(e)}
 
-    return dict(await asyncio.gather(*(one(h, lg) for h, lg in logins)))
+    return {**unreadable, **dict(await asyncio.gather(*(one(h, lg) for h, lg in logins)))}
 
 
 async def all_hosts(db: AsyncSession, ids: list[int] | None = None) -> list[SshHost]:

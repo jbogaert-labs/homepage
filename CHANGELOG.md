@@ -123,16 +123,26 @@ for an existing installation see *Installation → Requirements*.
   integrations, SSH scans and self-healing report a clear error; signing in with 2FA explains how to recover.
 - Cluster: an API that starts no longer marks manual updates and new-service runs of another node as interrupted
   (migration 0048). A run of another node only counts as interrupted once that node is gone.
+- When the database server disappears (power or network loss), the API, the worker and the syslog receiver no longer
+  wait forever: they give up on their side after a time limit and reconnect once it is back. After a failover, a
+  connection to a server that only allows reading is replaced.
 - The installer no longer stops when `HOMEPAGE_NPM_IP` contains a network such as `192.168.1.4/30`.
 - The ClusterForge safety brake notifies once (again when the list changes, or after a day) instead of every five
   minutes.
 - Cluster: "the worker still runs the old version" no longer appears on nodes that built the same code at another
   moment; the heartbeat now carries the node and a content fingerprint.
+- Without TimescaleDB, a disk above 75% full no longer makes the dashboard delete all log lines but the last three days:
+  PostgreSQL does not give that space back to the disk. It now deletes at most one day of lines every 24 hours, and
+  only from 90%.
 - Docker: no more warning about a monthly restore test that does not exist there, and one fixed node name for all
   containers (`HOMEPAGE_NODE_NAME`, default `docker`) so updates no longer leave ghost nodes behind.
 - Docker: the web container looks up the API through Docker's DNS on every request, so restarting only the API no
   longer gives 502 errors.
 - No certificate notification during maintenance; the expiry date is still kept.
+- A secret that a node cannot decrypt, continued. Webhooks, push addresses and configuration versions explain it
+  instead of giving a server error, and a manual update on such a host ends with a clear reason and the usual
+  notification. Changing the address of such a tile or API asks for the same confirmation as always, and moving the
+  tile to API management is refused, so its stored keys stay intact.
 - Nightly updates: an unexpected error while rolling back no longer stops the other runs of the night; with the hour
   set to 2 the updates also run in the night of the change to summer time.
 - A manual update that can no longer run now sends the usual notification.
