@@ -184,6 +184,8 @@ async def run_coverage(db: AsyncSession, http: HttpClients) -> dict:
     now = datetime.now(timezone.utc).replace(microsecond=0)
     svcs = list((await db.execute(select(Service).where(Service.type.in_(("proxmox", "proxmoxbackupserver")))
                                   .order_by(Service.id))).scalars())
+    # Geen transactie open terwijl de API antwoordt (databaseonderzoek DB-14).
+    await db.commit()
     pves, seen_nodes = [], set()
     for svc in (s for s in svcs if s.type == "proxmox"):
         try:

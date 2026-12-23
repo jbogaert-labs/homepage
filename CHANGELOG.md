@@ -133,6 +133,8 @@ for an existing installation see *Installation → Requirements*.
 - Docker: the web container looks up the API through Docker's DNS on every request, so restarting only the API no
   longer gives 502 errors.
 - No certificate notification during maintenance; the expiry date is still kept.
+- Background tasks no longer keep a database transaction open while they wait for Proxmox, PBS, NPM, Portainer,
+  OPNsense, Cloudflare, Home Assistant, ClusterForge or a feed. A slow API no longer holds up the cleanup in PostgreSQL.
 - Nightly updates: an unexpected error while rolling back no longer stops the other runs of the night; with the hour
   set to 2 the updates also run in the night of the change to summer time.
 - A manual update that can no longer run now sends the usual notification.

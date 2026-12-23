@@ -356,6 +356,8 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
     src = await db.get(Service, sid)
     if src is None or src.type != "clusterforge":
         return done({"error": "De ClusterForge-tegel van het beheer bestaat niet meer: kies een andere."})
+    # Geen transactie open terwijl ClusterForge antwoordt (databaseonderzoek DB-14).
+    await db.commit()
     try:
         integ = build(src, http)
         if not isinstance(integ, ClusterForge):

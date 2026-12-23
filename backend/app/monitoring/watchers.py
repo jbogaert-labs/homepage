@@ -27,6 +27,8 @@ async def watch_npm(db: AsyncSession, clients: HttpClients) -> None:
     known = {_host(u) for u in (await db.execute(select(Service.url))).scalars()}
     auto = (await autotegels.settings(db))["npm"]
     for svc in (await db.execute(select(Service).where(Service.type == "npm"))).scalars().all():
+        # Geen transactie open terwijl de API antwoordt (databaseonderzoek DB-14).
+        await db.commit()
         try:
             hosts = await build(svc, clients).proxy_hosts()
         except IntegrationError as e:
@@ -65,6 +67,7 @@ async def watch_docker(db: AsyncSession, clients: HttpClients) -> None:
     # Een container waarvan het adres al een tegel heeft (zelf gemaakt, of uit NPM): geen tweede.
     urls = {(s.url or "").rstrip("/").lower() for s in tiles_now} - {""}
     for svc in (await db.execute(select(Service).where(Service.type == "portainer").order_by(Service.id))).scalars().all():
+        await db.commit()
         try:
             p = build(svc, clients)
             containers = []
@@ -98,6 +101,7 @@ async def watch_docker(db: AsyncSession, clients: HttpClients) -> None:
 async def watch_pbs(db: AsyncSession, clients: HttpClients) -> None:
     """Meldt back-ups die te oud zijn, een mislukte taak of een mislukte verify hebben (één keer per probleem)."""
     for svc in (await db.execute(select(Service).where(Service.type == "proxmoxbackupserver"))).scalars().all():
+        await db.commit()
         try:
             _, groups, _ = await build(svc, clients).backup_status()
         except IntegrationError as e:
