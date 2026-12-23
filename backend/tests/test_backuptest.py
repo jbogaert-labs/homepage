@@ -137,13 +137,19 @@ def test_back_up_opnieuw_als_timescaledb_een_chunk_vervangt(tmp_path, fouten, ok
         (fake / f).chmod(0o755)
     bk = tmp_path / "bk"
     bk.mkdir()
+    if ok:
+        (bk / "homepage-2020-01-01.dump.sha256").write_text("oud\n")
     r = subprocess.run(["sh", str(DEPLOY / "homepage-backup.sh")], capture_output=True, text=True, timeout=30,
                        env={**os.environ, "PATH": f"{fake}:{os.environ['PATH']}", "BACKUP_DIR": str(bk),
                             "BACKUP_WACHT": "0"})
     assert (r.returncode == 0) == ok, r.stderr
     assert (fake / "pg_dump.n").read_text().strip() == str(keer)
-    dumps = list(bk.iterdir())
+    dumps = [p for p in bk.iterdir() if p.suffix != ".sha256"]
+    sommen = list(bk.glob("*.sha256"))
     if ok:
+        # De controlesom ernaast, en die van een opgeruimde dump is weg.
+        assert [p.name for p in sommen] == [f"{dumps[0].name}.sha256"]
+        assert subprocess.run(["sha256sum", "-c", sommen[0].name], cwd=bk, capture_output=True).returncode == 0
         assert len(dumps) == 1 and dumps[0].read_text() == "dump\n" and re.fullmatch(r"homepage-[\d-]+\.dump", dumps[0].name)
         assert r.stderr.count("opnieuw") == 2
     else:

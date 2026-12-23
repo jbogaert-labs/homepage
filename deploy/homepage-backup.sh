@@ -79,7 +79,15 @@ until fout=$(dump 2>&1); do
   sleep "${BACKUP_WACHT:-10}"
 done
 [ -z "$fout" ] || printf '%s\n' "$fout" >&2
+# De controlesom ernaast: daarmee kijkt het dashboard de kopie buiten de container na. De oude eerst weg, zodat er nooit
+# een som bij een andere dump staat.
+SOM=$(sha256sum "$F.tmp" | cut -d' ' -f1)
+rm -f "$F.sha256"
 mv "$F.tmp" "$F"
+printf '%s  %s\n' "$SOM" "$(basename "$F")" > "$F.sha256"
 
 # De 5 nieuwste houden, op de datum in de naam (niet op wijzigingstijd: een gekopieerde dump is niet nieuwer).
 find "$BK" -maxdepth 1 -name 'homepage-????-??-??.dump' | sort -r | tail -n +$((KEEP + 1)) | xargs -r rm -f
+for s in "$BK"/homepage-*.dump.sha256; do
+  [ -e "${s%.sha256}" ] || rm -f "$s"
+done
