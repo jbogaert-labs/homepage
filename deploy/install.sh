@@ -515,6 +515,25 @@ pg_klaar() {
   return 1
 }
 
+# Is er een cluster van PostgreSQL? Het pakket maakt er zelf een, behalve als de taalinstelling van de container niet
+# bestaat (LANG=en_US.UTF-8 zonder die locale, zoals in de templates van Proxmox): dan zegt apt alleen dat het niet
+# lukte, en was er verderop geen PostgreSQL. C.UTF-8 zit altijd in Debian.
+pg_cluster() {
+  [ -z "$(pg_lsclusters -h 2>/dev/null)" ] || return 0
+  echo "Nog geen cluster van PostgreSQL (zie hierboven): aanmaken met de taalinstelling C.UTF-8."
+  LC_ALL=C.UTF-8 pg_createcluster --locale=C.UTF-8 -e UTF8 --start "$PG_VER" main
+}
+
+# De database van homepage, altijd in UTF-8. Zonder taalinstelling (LANG=C) maakt PostgreSQL zijn cluster in SQL_ASCII,
+# en dan weigert het elke JSON met een letter als é erin.
+db_maken() {
+  local opties=()
+  if [ "$(runuser -u postgres -- psql -XAtqc "SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname = 'template0'")" != UTF8 ]; then
+    opties=(-E UTF8 --locale=C.UTF-8)
+  fi
+  runuser -u postgres -- createdb -T template0 "${opties[@]}" -O homepage homepage
+}
+
 # Draaien de diensten na het herstarten? De API: antwoordt /api/ping (hoogstens 20 s). De worker en de
 # syslog-ontvanger: actief, en minstens 10 s na de start nog altijd zonder herstart. Met Restart=always (RestartSec=5)
 # staat een proces dat telkens meteen crasht tussen twee pogingen even op "activating", maar soms net op "active":
@@ -606,6 +625,7 @@ apt-get install -y -q postgresql nginx python3-venv python3-dev build-essential 
 
 PG_VER=$(pg_config --version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)
 [ -n "$PG_VER" ] || PG_VER=$(find /usr/lib/postgresql -mindepth 1 -maxdepth 1 -printf "%f\n" | sort -n | tail -1)
+pg_cluster
 
 say "TimescaleDB installeren (nodig vanaf fase 3, monitoring)"
 if ! dpkg -s "timescaledb-2-postgresql-$PG_VER" >/dev/null 2>&1; then
@@ -628,7 +648,7 @@ systemctl enable --now postgresql
 grep -q 1 <<<"$(runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='homepage'")" \
   || runuser -u postgres -- createuser homepage
 grep -q 1 <<<"$(runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_database WHERE datname='homepage'")" \
-  || runuser -u postgres -- createdb -O homepage homepage
+  || db_maken
 if dpkg -s "timescaledb-2-postgresql-$PG_VER" >/dev/null 2>&1; then
   runuser -u postgres -- psql -d homepage -qc "CREATE EXTENSION IF NOT EXISTS timescaledb" || true
 fi

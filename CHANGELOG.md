@@ -254,6 +254,9 @@ for an existing installation see *Installation → Requirements*.
   runbooks, self-healing, cron, log rollout). Before, some of these showed it as succeeded.
 - Rolling back and cleaning up update snapshots: the dashboard now asks Proxmox afterwards whether the machine is on the
   snapshot and running, or whether the snapshot is gone. Only then it counts as done.
+- Debian: the installer creates the database in UTF-8 whatever the locale of the container. Without a locale (`LANG=C`)
+  PostgreSQL chose SQL_ASCII and refused settings with a letter such as é; with a locale that is not installed the
+  installer stopped without a database cluster. Restoring a dump and the monthly restore test do the same.
 - Phone: a wide table in a window can also be scrolled with a keyboard in Safari.
 - Debian: the setup code is now replaced after the first account and after a factory reset, as Docker already did.
 

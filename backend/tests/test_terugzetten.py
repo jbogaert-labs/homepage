@@ -23,7 +23,7 @@ DEPLOY = BACKEND.parent / "deploy"
 SCRIPT = (DEPLOY / "terugzetten.sh").read_text().splitlines()
 pytestmark = pytest.mark.skipif(TEST_DB.startswith("sqlite"), reason="productie draait op PostgreSQL")
 
-FUNCTIES = ("say", "warn", "pg", "q", "qp", "afbreken", "onderbroken", "plaats", "voorbereiden", "kopie_maken", "bewaren",
+FUNCTIES = ("say", "warn", "pg", "q", "qp", "nieuwe_db_opties", "afbreken", "onderbroken", "plaats", "voorbereiden", "kopie_maken", "bewaren",
             "db_terugzetten", "herstel_uitleg", "bij_fout", "uitvoeren")
 DIENSTEN = "homepage-api homepage-worker homepage-syslog"
 
