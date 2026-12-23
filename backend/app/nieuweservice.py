@@ -47,7 +47,7 @@ from .masking import mask
 from .models import ApiConnection, AppState, Group, Page, Service, SshHost, User, this_node
 from .monitoring import coverage, routes
 from .monitoring.engine import active
-from .i18n import tr
+from .i18n import huidige, tr
 
 log = logging.getLogger("homepage.nieuweservice")
 
@@ -1746,7 +1746,8 @@ async def options_key(db: AsyncSession) -> str:
                              .where(ApiConnection.kind.in_(OPTION_KINDS)).order_by(ApiConnection.id))).all()
     tiles = (await db.execute(select(Service.id, Service.api_id).where(Service.type.in_(OPTION_KINDS))
                               .order_by(Service.id))).all()
-    return json.dumps([[[str(x) for x in r] for r in apis], [[str(x) for x in r] for r in tiles]])
+    # Ook per taal: de uitleg in het antwoord is al vertaald (notes).
+    return json.dumps([huidige(), [[str(x) for x in r] for r in apis], [[str(x) for x in r] for r in tiles]])
 
 
 async def options(db: AsyncSession, clients) -> dict:
@@ -1830,6 +1831,8 @@ async def options(db: AsyncSession, clients) -> dict:
             out["jobs"].append({"id": str(j["id"]), "label": label, "pool": j.get("pool") or None,
                                 "pbs": stores.get(j.get("storage")) == "pbs" and not j.get("dumpdir")
                                 and not coverage._on(j.get("all", 0)) and coverage._on(j.get("enabled", 1))})
+    # "notes" is elders een veld van de gebruiker, dus het antwoord vertaalt het niet vanzelf (i18n.EIGEN).
+    out["notes"] = [tr(n) for n in notes]
     return out
 
 

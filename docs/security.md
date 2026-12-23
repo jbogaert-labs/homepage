@@ -48,7 +48,7 @@ forged Cloudflare headers, or a public IP address. Everything else counts as **h
   CGNAT or a shared address, strangers have the same public IP. Installations from before 0.11 keep their setting.
 - **Unknown source counts as outside.** When the address of the visitor is not known, the dashboard treats the request
   as coming from outside: the gateway address of Docker (an IPv6 connection to a container without IPv6, or any
-  connection under Docker Desktop), or a trusted proxy that did not pass on `X-Forwarded-For`.
+  connection under Docker Desktop, or a browser on the Docker host itself), or a trusted proxy that did not pass on `X-Forwarded-For`.
 - **Without login at home** (⚿ → *Sign-in*) means: every device on your LAN or VPN uses the dashboard as the first
   administrator, terminal and files included. Only choose it on a network where you trust every device.
 

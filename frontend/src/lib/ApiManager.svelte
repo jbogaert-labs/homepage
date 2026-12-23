@@ -307,7 +307,7 @@
   const host = (u) => { try { return new URL(u).host } catch { return u } }
 </script>
 
-<Window title="api --beheer" label={t('win.apis')} {onclose}>
+<Window title="api --manage" label={t('win.apis')} {onclose}>
   <div class="cols">
     <aside class="side">
       <div class="sact">

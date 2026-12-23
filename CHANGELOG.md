@@ -57,6 +57,9 @@ for an existing installation see *Installation → Requirements*.
   LookForge) it says to add the dashboard's IP to that app's `TRUSTED_PROXIES` or to use the address via the proxy.
 - First-account page: a language choice, and the path of the setup code for this kind of installation. The 2FA step
   explains how to get back in without your phone (`homepage-beheer 2fa-reset` as root).
+- Leftovers of the old names: the ClusterForge field is called *LabBeacon version* (*Versie van LabBeacon*), the CrowdSec
+  setting names LabSentry, installer messages say LabBeacon, and a window title on a bare IP address reads
+  `root@labbeacon`. README screenshots and the demo animation are new.
 - Pull requests run the shared repository checks (language and links) from `jbogaert-labs/.github`.
 - **New name: LabBeacon** ("LabBeacon: a dashboard for your homelab"). Only the display name changes: the interface,
   the browser tab and installed web app, the authenticator app entry for new 2FA pairings, installer output, README
@@ -118,6 +121,16 @@ for an existing installation see *Installation → Requirements*.
   merge. The documentation deploy uses a per-attempt artifact name and retries once after 30 seconds.
 
 ### Fixed
+- Docker: after an update from 0.12 *Attention* no longer reports for hours that not every node runs the new version; the
+  old container ids are forgotten.
+- Docker: opening the dashboard on the Docker host itself, or with Docker Desktop, no longer counts as a visit from
+  outside without a lock in *Settings checklist*. The *from outside* window and badge name the real reason, and the
+  installation page explains it.
+- Docker: the first-account page, *Settings checklist*, the page for a refused address and the *worker is not running*
+  notice give Docker instructions instead of the Debian ones.
+- English: messages about cluster nodes, and errors with the name of a tile in front, were still in Dutch. The notes in
+  *New service* follow the language of the user.
+- A tile name over two lines no longer pushes the description into the latency chart.
 - One secret that a node cannot decrypt (a different `secret.key`, or a dump restored on a new installation) no
   longer breaks the dashboard with HTTP 500. The tile shows "secret unreadable" and the secrets can be entered again;
   integrations, SSH scans and self-healing report a clear error; signing in with 2FA explains how to recover.

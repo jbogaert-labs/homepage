@@ -1,4 +1,4 @@
-# homepage: install or update with Docker Desktop in one line (Windows, PowerShell 5.1 or 7).
+# LabBeacon: install or update with Docker Desktop in one line (Windows, PowerShell 5.1 or 7).
 #
 #   irm https://docs.jbogaert.be/homepage/install.ps1 | iex
 #

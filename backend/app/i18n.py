@@ -156,6 +156,13 @@ def _vertaal(s: str, code: str, diepte: int = 0, delen: bool = True) -> str | No
             i += 2
         if raak:
             return "".join(uit)
+    # "<naam>: <tekst>" (de naam van een tegel met een fout erachter): de naam blijft, de tekst wordt vertaald. Alleen
+    # als er na de dubbele punt meer dan één woord staat: een los woord kan van de gebruiker zelf zijn.
+    kop, scheiding, rest = s.partition(": ")
+    if scheiding and kop and " " in rest.strip():
+        v = _vertaal(rest, code, diepte + 1)
+        if v is not None:
+            return kop + scheiding + v
     return None
 
 

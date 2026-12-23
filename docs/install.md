@@ -113,6 +113,13 @@ cd / && rm -rf /opt/homepage
 
 Without root, put `sudo` before both `docker` and `rm`.
 
+### "outside" in the title bar
+
+Docker does not always pass on who the visitor is: under Docker Desktop (Windows) for every device, and on Linux for a
+browser on the Docker host itself. LabBeacon then treats the visit as *outside*: viewing and editing tiles works, but the
+terminal, updates, actions and downloads are off. Turn them on for one hour with your 2FA code when you need them. On
+Linux, open the dashboard from another device on your network and this does not apply. See [Security](security.md).
+
 ## Debian container or VM
 
 Requirements: an empty Debian 12 or 13, for example a Proxmox LXC (unprivileged, `nesting=1`), 2 cores, 5 GB disk, and

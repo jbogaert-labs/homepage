@@ -595,11 +595,31 @@ async def ssh_rows(db: AsyncSession, has_proxmox: bool) -> list[dict]:
     return out
 
 
+def _lan_row_docker(title: str) -> dict:
+    """In Docker stelt de container web nginx in, uit .env: de API ziet daarvan alleen HOMEPAGE_NPM_IP."""
+    from .proxy import parse_proxies
+    good, bad = parse_proxies(get_settings().npm_ip)
+    if bad:
+        return row("lan", "beveiliging", title, "half", f"HOMEPAGE_NPM_IP bevat iets dat geen geldig adres of netwerk "
+                   f"is (of ruimer dan /16): {', '.join(bad)}. Dat deel wordt overgeslagen, dus een proxy op dat adres "
+                   "kan het adres van de bezoeker niet doorgeven.",
+                   ["Verbeter HOMEPAGE_NPM_IP in .env (naast compose.yaml) en voer docker compose up -d uit."])
+    if good:
+        return row("lan", "beveiliging", title, "ok", "HOMEPAGE_NPM_IP is ingesteld: alleen je reverse proxy opent het "
+                   "dashboard, tenzij HOMEPAGE_LAN_OPEN=1 in .env staat.")
+    return row("lan", "beveiliging", title, "half", "Het hele LAN kan het dashboard rechtstreeks openen. Over http gaan je "
+               "wachtwoord en sessiecookie onversleuteld over het netwerk.",
+               ["Met een reverse proxy: zet zijn adres als HOMEPAGE_NPM_IP in .env (naast compose.yaml) en voer docker "
+                "compose up -d uit. Zonder: voer het installatiescript opnieuw uit met --https."])
+
+
 def lan_row() -> dict:
     """Kan het hele LAN het dashboard rechtstreeks openen (http://IP: login en cookie onversleuteld), of alleen NPM?
     install.sh schrijft in /etc/homepage/nginx wat nginx toelaat."""
     title, env = "Dashboard alleen via NPM", "/etc/homepage/homepage.env"
     run = "bash /opt/homepage/deploy/install.sh"
+    if get_settings().beheerd_door.strip().lower() == "docker":
+        return _lan_row_docker(title)
     try:
         text = get_settings().nginx_file.read_text()
     except OSError:

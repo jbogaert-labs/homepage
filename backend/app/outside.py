@@ -38,7 +38,7 @@ FORGED_WHY = "vervalste Cloudflare-header van een adres dat geen Cloudflare is"
 FORGED_KEY = "cf-vervalst"
 FORGED_EVERY = timedelta(hours=1)
 # Waarom een verzoek als buiten telt, ook al lijkt het adres van thuis: het echte adres van de bezoeker is onbekend.
-GATEWAY_WHY = "het gateway-adres van Docker: het echte adres is onbekend (IPv6 of Docker Desktop)"
+GATEWAY_WHY = "het gateway-adres van Docker: het echte adres is onbekend (IPv6, Docker Desktop of een browser op de Docker-host zelf)"
 NO_XFF_WHY = "de reverse proxy gaf het adres van de bezoeker niet door (X-Forwarded-For)"
 
 # Volgorde = volgorde in het scherm.

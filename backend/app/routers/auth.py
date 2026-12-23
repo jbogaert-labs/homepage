@@ -283,7 +283,9 @@ async def state(request: Request, response: Response, db: AsyncSession = Depends
         # Voor "Kan niet inloggen?" op de inlogpagina: welk commando de beheerder uitvoert (zegt niets over accounts).
         "herstel_commando": herstel_commando(),
         # Waar de setup-code staat (Debian: /etc/homepage, ClusterForge: een eigen map), voor de eerste-accountpagina.
-        "setup_token_pad": str(get_settings().setup_token_file) if await _user_count(db) == 0 else None,
+        # In Docker staat dat bestand in een volume: daar het commando dat de code toont.
+        "setup_token_pad": None if await _user_count(db) else "docker compose logs api"
+        if get_settings().beheerd_door.strip().lower() == "docker" else str(get_settings().setup_token_file),
     }
 
 

@@ -84,6 +84,14 @@ cd / && rm -rf /opt/homepage
 
 Zonder root zet je `sudo` voor `docker` en `rm`.
 
+### "buiten" in de titelbalk
+
+Docker geeft niet altijd door wie de bezoeker is: onder Docker Desktop (Windows) voor elk toestel, en op Linux voor een
+browser op de Docker-host zelf. LabBeacon behandelt het bezoek dan als *van buitenaf*: kijken en tegels bewerken werkt,
+maar de terminal, updates, acties en downloads staan uit. Zet ze voor één uur aan met je 2FA-code als je ze nodig hebt.
+Open je het dashboard op Linux vanaf een ander toestel in je netwerk, dan speelt dit niet. Zie
+[Beveiliging](security.md).
+
 ## Debian-container of -VM
 
 Nodig: een lege Debian 12 of 13, bv. een Proxmox-LXC (unprivileged, `nesting=1`), 2 cores, 5 GB schijf,

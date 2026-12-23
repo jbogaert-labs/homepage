@@ -1,4 +1,4 @@
-# homepage with Docker Compose. Easiest: the one-line installer (https://docs.jbogaert.be/homepage/install.sh),
+# LabBeacon with Docker Compose. Easiest: the one-line installer (https://docs.jbogaert.be/homepage/install.sh),
 # which creates .env with random secrets. By hand: cp deploy/docker/env.example .env (set POSTGRES_PASSWORD),
 # then docker compose up -d. Open http://<host>:8080; the setup code is in: docker compose logs api | grep -i setup
 # Update: run the installer again, or docker compose pull && docker compose up -d

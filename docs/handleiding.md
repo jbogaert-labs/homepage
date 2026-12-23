@@ -1,4 +1,4 @@
-# homepage: handleiding (Nederlands)
+# LabBeacon: handleiding (Nederlands)
 
 De volledige handleiding van het homelab-dashboard: elke functie, installeren, bijwerken en de draaiboeken.
 Kort overzicht en snelle start: [README](../README.md) (English) of [README.nl.md](../README.nl.md).
@@ -1382,7 +1382,7 @@ Het noodplan gebruikt de tegels en API's die er al zijn: geen nieuwe rechten. Na
 
 Draait LabBeacon als cluster in ClusterForge (template `homepage`), dan nooit `bootstrap.sh`, `install.sh` of
 `homepage-terugzetten` op een node: die stoppen meteen en veranderen niets. Bijwerken gaat in ClusterForge: het
-LabBeacon-cluster → kaart **Specificatie** → **Wijzigen…** → **Versie van de homepage** (een branch, tag of commit) →
+LabBeacon-cluster → kaart **Specificatie** → **Wijzigen…** → **Versie van LabBeacon** (een branch, tag of commit) →
 **Toepassen**. ClusterForge bouwt dan elke node en zet de database één keer bij (`homepage-ctl.sh`).
 
 Hetzelfde bootstrap-commando opnieuw, of:
