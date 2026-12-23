@@ -31,6 +31,7 @@ from ..config import get_settings
 from ..db import ensure_state
 from ..deps import event, notify
 from ..models import AppState
+from ..nodestaat import per_node
 from ..monitoring import rollup
 from ..monitoring.checks import kill
 from ..syslog import server as rxs
@@ -135,7 +136,7 @@ def worker_status(value: dict | None, now: datetime) -> dict:
 
 
 def syslog_status(value: dict | None, now: datetime) -> dict | None:
-    """De syslog-ontvanger, uit wat hij elke minuut bewaart (AppState "syslog"): draait hij nog, en wat raakte er
+    """De syslog-ontvanger, uit wat hij elke minuut bewaart (AppState "syslog:<node>"): draait hij nog, en wat raakte er
     het laatste etmaal niet in de database (loss, anders None). None als hij zich nog nooit meldde (bv. nog niet
     herstart na de update): dan ook geen alarm."""
     if not value or not value.get("at"):
@@ -146,6 +147,11 @@ def syslog_status(value: dict | None, now: datetime) -> dict | None:
     recent = bool(loss and now - datetime.fromisoformat(loss["at"]) < timedelta(hours=rxs.LOSS_HOURS))
     return {**value, "ok": ok, "loss": loss if recent else None,
             "why": None if ok else f"laatste teken van leven {int((now - at).total_seconds() // 60)} min geleden"}
+
+
+async def syslog_nodes(db: AsyncSession, now: datetime) -> list[dict]:
+    """syslog_status van elke node, met zijn naam erbij ("" als er nog maar een gedeelde rij van een vorige versie is)."""
+    return [{**s, "node": n} for n, v in (await per_node(db, rxs.STATE_KEY, now)).items() if (s := syslog_status(v, now))]
 
 
 async def check_worker(db: AsyncSession) -> dict:

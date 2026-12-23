@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import outside
+from .. import logring, nodestaat, outside
 from ..config import get_settings
 from ..db import get_db
 from ..deps import audit, current_user, recent_auth
@@ -102,7 +102,7 @@ async def overview(user: User = Depends(current_user), db: AsyncSession = Depend
     # Eerst de samenvatting: die kijkt in alerts of de schijf vol is.
     summ = await _with_cluster(db, _summary(hardware, snaps, domains, selfc, worker, cfg))
     selfc.pop("alerts", None)
-    syslog = sc.syslog_status(await _value(db, rxs.STATE_KEY), datetime.now(timezone.utc))
+    syslog = await sc.syslog_nodes(db, datetime.now(timezone.utc))
     from .. import nodesleutel
     nodes = nodesleutel.overzicht(await _value(db, nodesleutel.KEY), datetime.now(timezone.utc),
                                   await _value(db, "oidc"), await _value(db, nodesleutel.WORKER_KEY),
@@ -129,6 +129,8 @@ async def forget_node(name: str, request: Request, user: User = Depends(recent_a
         if st and name in (st.value or {}):
             st.value = {k: v for k, v in st.value.items() if k != name}
             found = True
+    # Ook wat zijn syslog-ontvanger en worker over zichzelf schreven: anders blijft die ontvanger als stilgevallen staan.
+    found |= await nodestaat.forget(db, name, (rxs.STATE_KEY, *(logring.state_base(r) for r in ("api", "worker", "syslog"))))
     if not found:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Onbekende node")
     await audit(db, request, user, "node_vergeten", node=name[:64])

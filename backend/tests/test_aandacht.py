@@ -71,7 +71,7 @@ async def test_syslog_ontvanger_onder_aandacht(authed):
     assert loss["fix"] == down["fix"] == {"window": "health", "tab": "homepage"}
     assert r["counts"]["err"] == 0
     # Ook in Gezondheid › homepage.
-    h = (await authed.get("/api/health")).json()["syslog"]
+    h = (await authed.get("/api/health")).json()["syslog"][0]
     assert h["ok"] is False and h["loss"]["n"] == 1234 and "12 min" in h["why"]
 
     # Draait weer, en het verlies is meer dan een dag oud: niets meer onder Aandacht.
@@ -81,7 +81,7 @@ async def test_syslog_ontvanger_onder_aandacht(authed):
     await db.commit()
     keys = [i["key"] for i in (await authed.get("/api/attention")).json()["items"]]
     assert not [k for k in keys if k.startswith("syslog")]
-    h = (await authed.get("/api/health")).json()["syslog"]
+    h = (await authed.get("/api/health")).json()["syslog"][0]
     assert h["ok"] is True and h["loss"] is None and h["lost"] == 1234
     await agen.aclose()
 

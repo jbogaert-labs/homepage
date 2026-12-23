@@ -18,6 +18,7 @@ from app.db import get_db
 from app.health import selfcheck as sc
 from app.main import app
 from app.models import AppState, Base, LogEntry, LogRule, Notification
+from app.nodestaat import key as node_key
 from app.syslog import rollout, server
 from app.syslog.parse import parse
 from app.syslog.server import Receiver, handle_tcp
@@ -393,7 +394,7 @@ async def test_status_with_counters_and_loss(receiver, authed, monkeypatch):
         first.accept(f"<14>udp {i}".encode(), "192.168.40.9")
     assert await first.save_status()
     async with rx.maker() as s:
-        v = (await s.get(AppState, server.STATE_KEY)).value
+        v = (await s.get(AppState, node_key(server.STATE_KEY))).value
     assert (v["received"], v["lost"], v["backlog"], v["stored"]) == (5, 3, 2, 0)
     assert v["loss"]["n"] == 3 and v["loss"]["why"] == server.FULL and v["at"] and v["pid"] == os.getpid()
     assert first._loss["n"] == 0  # bewaard
@@ -404,14 +405,14 @@ async def test_status_with_counters_and_loss(receiver, authed, monkeypatch):
         second.accept(f"<14>udp {i}".encode(), "192.168.40.9")
     assert await second.save_status()
     async with rx.maker() as s:
-        v2 = (await s.get(AppState, server.STATE_KEY)).value
+        v2 = (await s.get(AppState, node_key(server.STATE_KEY))).value
     assert v2["lost"] == 1 and v2["loss"]["n"] == 4 and v2["loss"]["since"] == v["loss"]["since"]
     items = {i["key"]: i for i in (await authed.get("/api/attention")).json()["items"]}
     assert items["syslog:verlies"]["title"] == "4 logregels niet bewaard"
     assert items["syslog:verlies"]["level"] == "warn" and "syslog" not in items
     # Geen push, alleen onder Aandacht en Gezondheid.
     assert await _titles(rx.maker) == []
-    health = (await authed.get("/api/health")).json()["syslog"]
+    health = (await authed.get("/api/health")).json()["syslog"][0]
     assert health["ok"] is True and health["loss"]["n"] == 4 and health["lost"] == 1
 
 
@@ -451,7 +452,7 @@ async def test_start_without_database(receiver, monkeypatch, tmp_path):
         await w.drain()
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as u:
             u.sendto(b"<14>h2 app: via udp", ("127.0.0.1", port))
-        await _until(lambda: rx.received == 2)
+        await _until(lambda: rx.received == 2 and rx.down_since is not None)
         await asyncio.sleep(0.2)
         assert not task.done() and rx.down_since is not None and rx.backlog() == 2
         # Niet gegokt (vroeger: True, en dan op TimescaleDB zelf opruimen). SQLite is nooit TimescaleDB: dat weet de
@@ -469,7 +470,7 @@ async def test_start_without_database(receiver, monkeypatch, tmp_path):
     assert rx.self_cleanup is not await _hypertable(real)
     assert await _count(real) == 2
     async with real() as s:
-        v = (await s.get(AppState, server.STATE_KEY)).value
+        v = (await s.get(AppState, node_key(server.STATE_KEY))).value
     assert v["stored"] == 2 and v["lost"] == 0 and v["last_error"]["until"]
     if own:
         await own.dispose()
@@ -515,7 +516,7 @@ async def test_loss_survives_a_stop_while_the_database_is_away(receiver, monkeyp
         stop.set()
         await asyncio.wait_for(task, 15)
     async with real() as s:
-        v = (await s.get(AppState, server.STATE_KEY)).value
+        v = (await s.get(AppState, node_key(server.STATE_KEY))).value
     assert v["lost"] == 0 and v["loss"]["n"] == 5 and v["loss"]["why"] == server.STOPPED
     # De fout van toen, en dat schrijven nu weer lukt.
     assert v["last_error"]["error"] and v["last_error"]["until"]
@@ -574,7 +575,7 @@ async def test_sigterm_writes_the_queue_before_stopping(tmp_path):
         # Helemaal opgestart: luistert, en heeft zijn eerste teken van leven in de database gezet.
         for _ in range(600):
             async with maker() as s:
-                if await s.get(AppState, server.STATE_KEY):
+                if await s.get(AppState, node_key(server.STATE_KEY)):
                     break
             assert proc.returncode is None
             await asyncio.sleep(0.05)
@@ -593,7 +594,7 @@ async def test_sigterm_writes_the_queue_before_stopping(tmp_path):
     assert proc.returncode == 0, err.decode()[-2000:]
     assert await _count(maker) == 3
     async with maker() as s:
-        assert (await s.get(AppState, server.STATE_KEY)).value["stored"] == 3
+        assert (await s.get(AppState, node_key(server.STATE_KEY))).value["stored"] == 3
     await engine.dispose()
 
 

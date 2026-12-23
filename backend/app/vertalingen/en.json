@@ -3010,6 +3010,8 @@
  "Die versie is niet nieuwer dan wat er draait.": "That version is not newer than what is running.",
  "Aanvraag niet weggeschreven: {0}": "Request not written: {0}",
  "te traag, volgende keer": "too slow, next time",
+ "De syslog-ontvanger op {0} draait niet": "The syslog receiver on {0} is not running",
+ "{0} logregel{1} niet bewaard op {2}": "{0} log line{1|s} not stored on {2}",
  "te traag, vorige stand": "too slow, previous state",
  "Onbekend deel: {0} (kan: {1})": "Unknown part: {0} (possible: {1})",
  "Onbekende delen: {0} (kan: {1})": "Unknown parts: {0} (possible: {1})",

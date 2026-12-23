@@ -369,14 +369,15 @@ LOSS_WHY = {
 }
 
 
-def syslog_items(rx: dict | None, fix: dict) -> list[dict]:
+def syslog_items(rx: dict | None, fix: dict, node: str = "") -> list[dict]:
     """De syslog-ontvanger: draait hij, en raakten er logregels niet in de database? Oranje en zonder push: de
-    logregels zelf zijn geen storing, en een herstart van PostgreSQL 's nachts is geen reden om iemand te wekken."""
+    logregels zelf zijn geen storing, en een herstart van PostgreSQL 's nachts is geen reden om iemand te wekken. node: alleen als er meer dan één ontvanger is."""
     if rx is None:
         return []
     out = []
     if not rx["ok"]:
-        out.append(item("syslog", "warn", "homepage", "De syslog-ontvanger draait niet",
+        out.append(item(f"syslog:niet:{node}" if node else "syslog", "warn", "homepage",
+                        f"De syslog-ontvanger op {node} draait niet" if node else "De syslog-ontvanger draait niet",
                         f"{rx['why'][:1].upper()}{rx['why'][1:]}. Zonder ontvanger komen er geen logregels binnen en "
                         "werken de meldingsregels niet. Draait hij wel, dan kan hij misschien niet in de database "
                         "schrijven (schijf vol?). In de container: systemctl status homepage-syslog.", fix))
@@ -385,7 +386,9 @@ def syslog_items(rx: dict | None, fix: dict) -> list[dict]:
         n = loss["n"]
         # Bij een volle wachtrij of een te trage stop was de database de oorzaak.
         err = (rx.get("last_error") or {}).get("error") if loss.get("why") in (rxs.FULL, rxs.STOPPED) else None
-        out.append(item("syslog:verlies", "warn", "homepage", f"{_n(n)} logregel{'s' if n != 1 else ''} niet bewaard",
+        out.append(item(f"syslog:verlies:{node}" if node else "syslog:verlies", "warn", "homepage",
+                        f"{_n(n)} logregel{'s' if n != 1 else ''} niet bewaard op {node}" if node
+                        else f"{_n(n)} logregel{'s' if n != 1 else ''} niet bewaard",
                         LOSS_WHY.get(loss.get("why"), "") + (f" Laatste fout van de database: {err}" if err else ""),
                         fix, sig=loss["since"], since=loss["since"]))
     return out
@@ -426,7 +429,9 @@ async def homepage(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
                         "database. In de container: journalctl -u homepage-worker | grep uurtotalen.", fix,
                         # Negeren geldt een week; daarna (of als het weer even lukte) komt het terug.
                         sig=f"{hourly['until']}|{behind.days // 7}"))
-    out.extend(syslog_items(sc.syslog_status(await _state(db, rxs.STATE_KEY), now), fix))
+    receivers = await sc.syslog_nodes(db, now)
+    for rx in receivers:
+        out.extend(syslog_items(rx, fix, rx["node"] if len(receivers) > 1 else ""))
     mass = await _state(db, MASS_KEY)
     if mass.get("since"):
         since = _aware(datetime.fromisoformat(mass["since"]))

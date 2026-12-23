@@ -179,6 +179,8 @@ for an existing installation see *Installation → Requirements*.
 - Phone: wide tables in a window (audit log, health, API keys) scroll sideways instead of widening the window; the
   audit log no longer breaks words letter by letter; the cron schedule hour labels no longer overlap; full-screen
   windows show their name again.
+- Cluster: every node keeps its own syslog receiver status and recent log lines. *Attention*, *Health* and the diagnostics
+  file show them per node, so a receiver that stopped or lost lines on one node is no longer hidden by the others.
 - English interface: Dutch text left on several screens. *Attention* now says "· for 2 days" for a tile that is
   down; the widget row, *Widgets → Cards* and the *Settings checklist* show English titles; the edit-mode buttons
   (+ page, + group, ✎ page), "nothing" under *Depends on*, the "home network" reason under *Security*, the key column
