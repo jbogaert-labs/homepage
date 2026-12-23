@@ -414,7 +414,9 @@
           </details>
         {/if}
         {#each (sc.backups || []).slice(0, 5) as b}<p class="dim small">{b.name} · {bytes(b.size)} · {ago(b.at)}</p>{/each}
-        {#if sc.checked_at && !(sc.backups || []).length}<p class="small e">{t('hl.geen_dumps')}</p>{/if}
+        <!-- Een cluster: de nieuwste dump per node (de zelfcontrole zelf ziet alleen de node van de worker). -->
+        {#each sc.cluster_backups || [] as b (b.node)}<p class="dim small">{b.node}: {b.name} · {ago(b.at)}</p>{/each}
+        {#if sc.checked_at && !(sc.backups || []).length && !(sc.cluster_backups || []).length}<p class="small e">{t('hl.geen_dumps')}</p>{/if}
       </div>
       <div class="host lv-{sc.rollup?.late ? 'warn' : 'ok'}">
         <div class="hh"><b>database</b><span class="right">{bytes(sc.db?.total)}</span></div>
