@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import event, select, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app import db as dbmod
@@ -327,6 +328,128 @@ async def test_statement_timeout_on_app_connections(monkeypatch):
             assert not timed_out(err.value)
     finally:
         await e.dispose()
+
+
+class _Tussenpost:
+    """Een doorgeefluik voor de database dat kan bevriezen, zoals een databasenode zonder stroom: niets komt nog aan en
+    er komt ook geen fout. Wat bevroren was, komt nooit meer goed; nieuwe verbindingen na het ontdooien wel."""
+
+    def __init__(self):
+        self.frozen = False
+        self.tasks: set[asyncio.Task] = set()
+
+    async def __aenter__(self):
+        self.server = await asyncio.start_server(self._client, "127.0.0.1", 0)
+        self.port = self.server.sockets[0].getsockname()[1]
+        return self
+
+    async def __aexit__(self, *_):
+        self.server.close()
+        for t in self.tasks:
+            t.cancel()
+        await asyncio.gather(*self.tasks, return_exceptions=True)
+
+    async def _client(self, reader, writer):
+        url = make_url(TEST_DB)
+        up_reader, up_writer = await asyncio.open_connection(url.host or "127.0.0.1", url.port or 5432)
+        dead = [self.frozen]
+
+        async def pipe(r, w):
+            try:
+                while data := await r.read(65536):
+                    dead[0] = dead[0] or self.frozen
+                    if not dead[0]:
+                        w.write(data)
+            finally:
+                w.close()
+        for t in (asyncio.create_task(pipe(reader, up_writer)), asyncio.create_task(pipe(up_reader, writer))):
+            self.tasks.add(t)
+
+    @property
+    def url(self) -> str:
+        return make_url(TEST_DB).set(host="127.0.0.1", port=self.port).render_as_string(hide_password=False)
+
+
+@needs_pg
+async def test_database_server_disappears(monkeypatch):
+    """Valt de databaseserver weg, dan geeft de app na een tijd zelf op, en na het herstel werkt ze meteen weer."""
+    monkeypatch.setattr(get_settings(), "db_statement_timeout", 1)
+    monkeypatch.setattr(dbmod, "CLIENT_MARGIN", 0.5)
+    monkeypatch.setattr(dbmod, "CONNECT_TIMEOUT", 1)
+    async with _Tussenpost() as post:
+        e = make_engine(post.url)
+        try:
+            # Twee open verbindingen: ook de tweede mag na het herstel niet meer in de pool zitten.
+            async with e.connect() as a, e.connect() as b:
+                await a.execute(text("SELECT 1"))
+                await b.execute(text("SELECT 1"))
+            async with e.connect() as c:
+                post.frozen = True
+                async with asyncio.timeout(10):
+                    with pytest.raises(TimeoutError):
+                        await c.execute(text("SELECT 1"))
+                assert c.invalidated
+            async with asyncio.timeout(10):  # een nieuwe verbinding geeft ook op
+                with pytest.raises((TimeoutError, OSError)):
+                    async with e.connect() as c:
+                        await c.execute(text("SELECT 1"))
+            post.frozen = False
+            async with asyncio.timeout(1), e.connect() as a, e.connect() as b:
+                assert (await a.execute(text("SELECT 1"))).scalar() == 1
+                assert (await b.execute(text("SELECT 1"))).scalar() == 1
+        finally:
+            await e.dispose()
+
+
+@needs_pg
+async def test_tcp_keepalive_on_app_connections():
+    import socket
+    e = make_engine(TEST_DB)
+    try:
+        async with e.connect() as c:
+            raw = await c.get_raw_connection()
+            sock = raw.driver_connection._transport.get_extra_info("socket")
+            if sock.family == socket.AF_UNIX:
+                pytest.skip("de testdatabase loopt over een unix-socket")
+            assert sock.getsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE)
+            for name, value in dbmod.TCP_OPTIONS:
+                if hasattr(socket, name):
+                    assert sock.getsockopt(socket.IPPROTO_TCP, getattr(socket, name)) == value, name
+    finally:
+        await e.dispose()
+
+
+@needs_pg
+async def test_read_only_server_drops_connection(monkeypatch):
+    """Na een overname wijst een open verbinding soms nog naar de oude server, nu een kopie: elke wijziging mislukt met
+    25006. De verbinding gaat dan weg, zodat de volgende vraag opnieuw verbindt."""
+    monkeypatch.setattr(get_settings(), "db_pool_api", 2)
+    e = make_engine(TEST_DB)
+    try:
+        async with e.connect() as c:  # deze verbinding doet zich voor als de kopie
+            old = (await c.execute(text("SELECT pg_backend_pid()"))).scalar()
+            await c.execute(text("SET default_transaction_read_only = on"))
+            await c.commit()
+        async with e.connect() as c:
+            assert (await c.execute(text("SELECT pg_backend_pid()"))).scalar() == old  # lezen lukt
+            with pytest.raises(Exception) as err:  # noqa: PT011 - de soort fout hangt af van de databasedriver
+                await c.execute(text("CREATE TABLE mag_niet (id int)"))
+            assert dbmod.sqlstate(err.value) == "25006" and c.invalidated
+        async with e.connect() as c:
+            assert (await c.execute(text("SELECT pg_backend_pid()"))).scalar() != old
+            await c.execute(text("CREATE TEMP TABLE mag_wel (id int)"))
+    finally:
+        await e.dispose()
+
+
+def test_client_limit_follows_server_limit(monkeypatch):
+    seen = []
+    monkeypatch.setattr(dbmod, "create_async_engine", lambda url, **kw: seen.append(kw) or create_async_engine(url))
+    make_engine("postgresql+asyncpg://u:p@localhost/x")
+    monkeypatch.setattr(get_settings(), "db_statement_timeout", 0)  # geen limiet: ook niet aan de kant van de app
+    make_engine("postgresql+asyncpg://u:p@localhost/x")
+    assert [k["connect_args"]["command_timeout"] for k in seen] == [75, None]
+    assert {k["connect_args"]["timeout"] for k in seen} == {10}
 
 
 async def test_log_search_timeout_gives_clear_error(authed, monkeypatch):

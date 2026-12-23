@@ -123,6 +123,9 @@ for an existing installation see *Installation → Requirements*.
   integrations, SSH scans and self-healing report a clear error; signing in with 2FA explains how to recover.
 - Cluster: an API that starts no longer marks manual updates and new-service runs of another node as interrupted
   (migration 0048). A run of another node only counts as interrupted once that node is gone.
+- When the database server disappears (power or network loss), the API, the worker and the syslog receiver no longer
+  wait forever: they give up on their side after a time limit and reconnect once it is back. After a failover, a
+  connection to a server that only allows reading is replaced.
 - The installer no longer stops when `HOMEPAGE_NPM_IP` contains a network such as `192.168.1.4/30`.
 - The ClusterForge safety brake notifies once (again when the list changes, or after a day) instead of every five
   minutes.
