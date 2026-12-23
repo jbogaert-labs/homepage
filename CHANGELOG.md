@@ -121,6 +121,8 @@ for an existing installation see *Installation → Requirements*.
 - One secret that a node cannot decrypt (a different `secret.key`, or a dump restored on a new installation) no
   longer breaks the dashboard with HTTP 500. The tile shows "secret unreadable" and the secrets can be entered again;
   integrations, SSH scans and self-healing report a clear error; signing in with 2FA explains how to recover.
+- The main screen and *Attention* read their background state in two queries instead of about 65, which matters when the
+  database runs on another machine.
 - Cluster: an API that starts no longer marks manual updates and new-service runs of another node as interrupted
   (migration 0048). A run of another node only counts as interrupted once that node is gone.
 - When the database server disappears (power or network loss), the API, the worker and the syslog receiver no longer

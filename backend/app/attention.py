@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from . import nieuweservice as ns
+from . import appstate, nieuweservice as ns
 from .health import domains as dom, scan as hw, security, selfcheck as sc, snapshots as snap
 from .i18n import tr
 from .integrations import REGISTRY
@@ -68,8 +68,7 @@ def item(key: str, level: str, area: str, title: str, text: str = "", fix: dict 
 
 
 async def _state(db: AsyncSession, key: str) -> dict:
-    st = await db.get(AppState, key)
-    return dict(st.value or {}) if st else {}
+    return await appstate.value(db, key)
 
 
 def _cap(items: list[dict], area: str, title: str, fix: dict | None, key: str | None = None) -> list[dict]:
@@ -1261,6 +1260,16 @@ SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, netw
            clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_insecure, oidc_redirect_http, worker_slot, proxy_untrusted, proxy_no_xff, proxy_direct, node_klok, node_schijf, cloud_quota)
 
 
+# Wat de bronnen uit app_state lezen (appstate.py). Eentje vergeten kan geen kwaad: dat is dan een eigen vraag. Niet
+# ACK_KEY en andere sleutels die hetzelfde verzoek schrijft.
+PRELOAD = frozenset({
+    restoretest.STATE_KEY, noodplan.STATE_KEY, coverage.STATE_KEY, upd.KEY, hw.STATE_KEY, hw.SETTINGS_KEY, snap.STATE_KEY,
+    dom.STATE_KEY, sc.HEARTBEAT_KEY, rxs.STATE_KEY, MASS_KEY, sc.STATE_KEY, cluster.STATE_KEY, devices.STATE_KEY,
+    bc.CONFIG_KEY, "public_ip", zbx.STATE_KEY, "nodes", "node_bronnen", "oidc", "oidc_secret_check",
+    "oidc_redirect", "clusterforge_beheer", "forward_auth", "exposure_summary", "nieuwe_service", "token_expiry",
+    "check_webhooks", "plugins", "check_hourly", "secret_key_saved", "outside",
+})
+
 log = logging.getLogger("homepage.aandacht")
 # Hoe lang elke bron de laatste keer duurde, in ms (ronde 3 nr. 9). De diagnose toont het; trager dan SLOW_MS komt in
 # de log. Aandacht wordt elke 2 minuten per tabblad gevraagd: meten wat traag is, geen cache die oude punten laat staan.
@@ -1270,6 +1279,15 @@ SLOW_MS = 1000
 
 async def collect(db: AsyncSession, errors: dict[int, str] | None = None) -> dict:
     """{items, ignored, counts, stale}: stale zijn genegeerde punten die er niet meer zijn (de router ruimt ze op)."""
+    # Eén vraag voor wat de bronnen lezen, en meteen vers: het overzicht wachtte misschien net seconden op de tegels.
+    await appstate.preload(db, PRELOAD, ("pbs_problems:",))
+    try:
+        return await _collect(db, errors)
+    finally:
+        appstate.release(db)
+
+
+async def _collect(db: AsyncSession, errors: dict[int, str] | None) -> dict:
     now = datetime.now(timezone.utc)
     ctx: dict = {}
     items: list[dict] = []
