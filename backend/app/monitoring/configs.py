@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..deps import event, notify
 from ..integrations import IntegrationError, build
 from ..models import AppState, ConfigVersion, Service, SshHost
-from ..security import decrypt, encrypt
+from ..security import decrypt_or_none, encrypt
 from ..ssh_exec import SshFail, connect, run
 from ..ssh_login import Login, defaults, login_for
 from .checks import HttpClients
@@ -216,7 +216,9 @@ async def store(db: AsyncSession, item: str, name: str, kind: str, content: str,
     prev = await latest(db, item)
     if prev and prev.sha == sha:
         return None, False
-    added, removed = counts(decrypt(prev.content), content) if prev else (len(content.splitlines()), 0)
+    # Is de vorige versie onleesbaar (andere secret.key), dan telt deze als een eerste: anders lukte er geen kopie meer.
+    old = decrypt_or_none(prev.content) if prev else None
+    added, removed = counts(old, content) if old is not None else (len(content.splitlines()), 0)
     v = ConfigVersion(item=item, name=name[:300], kind=kind, ts=now, sha=sha, size=len(content), added=added,
                       removed=removed, content=encrypt(content))
     db.add(v)

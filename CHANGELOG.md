@@ -134,6 +134,8 @@ for an existing installation see *Installation → Requirements*.
 - One secret that a node cannot decrypt (a different `secret.key`, or a dump restored on a new installation) no
   longer breaks the dashboard with HTTP 500. The tile shows "secret unreadable" and the secrets can be entered again;
   integrations, SSH scans and self-healing report a clear error; signing in with 2FA explains how to recover.
+- The main screen and *Attention* read their background state in two queries instead of about 65, which matters when the
+  database runs on another machine.
 - Cluster: an API that starts no longer marks manual updates and new-service runs of another node as interrupted
   (migration 0048). A run of another node only counts as interrupted once that node is gone.
 - When the database server disappears (power or network loss), the API, the worker and the syslog receiver no longer
@@ -144,34 +146,66 @@ for an existing installation see *Installation → Requirements*.
   minutes.
 - Cluster: "the worker still runs the old version" no longer appears on nodes that built the same code at another
   moment; the heartbeat now carries the node and a content fingerprint.
+- Without TimescaleDB, a disk above 75% full no longer makes the dashboard delete all log lines but the last three days:
+  PostgreSQL does not give that space back to the disk. It now deletes at most one day of lines every 24 hours, and
+  only from 90%.
 - Docker: no more warning about a monthly restore test that does not exist there, and one fixed node name for all
   containers (`HOMEPAGE_NODE_NAME`, default `docker`) so updates no longer leave ghost nodes behind.
+- Docker: *About & updates* and the docs now say to update with the installer, which also refreshes `compose.yaml`. With
+  only `docker compose pull` the fixed node name was missing and the ghost nodes stayed.
+- Docker: a long database migration no longer makes the API count as unhealthy, which kept the worker, syslog and web
+  containers from starting. `HOMEPAGE_RESOLVER` can be set in `.env` (for Podman).
 - Docker: the web container looks up the API through Docker's DNS on every request, so restarting only the API no
   longer gives 502 errors.
 - No certificate notification during maintenance; the expiry date is still kept.
+- A secret that a node cannot decrypt, continued. Webhooks, push addresses and configuration versions explain it
+  instead of giving a server error, and a manual update on such a host ends with a clear reason and the usual
+  notification. Changing the address of such a tile or API asks for the same confirmation as always, and moving the
+  tile to API management is refused, so its stored keys stay intact.
 - Nightly updates: an unexpected error while rolling back no longer stops the other runs of the night; with the hour
   set to 2 the updates also run in the night of the change to summer time.
 - A manual update that can no longer run now sends the usual notification.
+- Docker: an update that changes the database first makes a dump (`voor-update-*.dump`); without a dump the update stops
+  and the previous version still works. The monthly restore test now runs in Docker too, and the hourly copy to a NAS
+  share or another disk works with `BACKUP_COPY_DIR` in `.env`.
 - Rolling back and cleaning up update snapshots look up the current node of a VM or container after a migration.
 - The off-site copy keeps the time of each dump, so Health shows the newest dump as newest.
 - ntfy: a failure halfway through a round no longer sends the first messages again; messages bundled into "N more"
-  get no separate "resolved" message later.
+  get no separate "resolved" message later. A "resolved" inside such a bundle closes the problem, so you hear about it
+  again as soon as it returns.
 - Cluster: nodes that start at the same time no longer overwrite each other's report; only one node sends "the
   worker is not running".
+- Cluster: nodes that migrate the database at the same time wait for each other instead of one of them failing. A
+  migration that needs a table that is in use lets go after a few seconds and tries again, so signing in keeps working
+  meanwhile.
 - An invalid `HOMEPAGE_TIMEZONE` uses the same fallback everywhere, with a line in the log.
+- Cluster: the self-check looks at the newest backup of all nodes instead of only the node that runs the worker, and
+  remembers when and where the last one succeeded. The check on database connections counts every node. The cluster
+  guide explains who makes the backup, how to restore it and which `max_connections` to use.
 - Self-update: a request made while an update runs waits for its turn instead of disappearing; a local tag with the
   same name and another commit no longer makes the update fail.
+- Backups: the nightly dump is now read from beginning to end instead of only its table of contents, so a truncated
+  dump is noticed. Each dump gets a checksum; the copy outside the container is read back after copying and once a day,
+  and made again when it differs. Nothing is copied when no share or disk is mounted (it reported success before). The
+  copy also holds your settings from `homepage.env`, without passwords.
 - ClusterForge: a short failure to fetch the security overview no longer repeats the critical notification;
   cluster messages no longer say "same Proxmox version" when only the patch level differs, or "back in order" when
   a Proxmox tile was removed.
+- Cleaning up old data: each table is a step of its own and is deleted in parts, so one step that fails no longer keeps
+  all others from running. Health and *Attention* report TimescaleDB jobs that fail or stopped running. The remains of
+  deleted NPM, Docker and PBS tiles are removed.
 - English interface: the remaining fixed Dutch texts are translated (capacity, API manager, tile form, maintenance
   question, confirmation buttons, slow and loss notes); a test keeps new ones out.
+- Webhook per check: when the database drops while alerts are being sent, the next round continues where it stopped
+  instead of sending everything again. The JSON now has the `id` of the alert.
 - ntfy messages started with "Homepage:" instead of the new name; they now start with "LabBeacon:".
 - A fresh installation no longer shows "Emergency plan outdated: something looked like a secret" (the default
   database password and the default ntfy topic counted as secrets) or "No recent backup" during its first day.
 - Phone: wide tables in a window (audit log, health, API keys) scroll sideways instead of widening the window; the
   audit log no longer breaks words letter by letter; the cron schedule hour labels no longer overlap; full-screen
   windows show their name again.
+- Cluster: every node keeps its own syslog receiver status and recent log lines. *Attention*, *Health* and the diagnostics
+  file show them per node, so a receiver that stopped or lost lines on one node is no longer hidden by the others.
 - English interface: Dutch text left on several screens. *Attention* now says "· for 2 days" for a tile that is
   down; the widget row, *Widgets → Cards* and the *Settings checklist* show English titles; the edit-mode buttons
   (+ page, + group, ✎ page), "nothing" under *Depends on*, the "home network" reason under *Security*, the key column
@@ -183,6 +217,9 @@ for an existing installation see *Installation → Requirements*.
   of its description.
 - iPhone no longer zooms in on number, time, date and email fields (16 px on small screens), and those fields are
   dark like the others instead of white boxes.
+- *Attention* no longer misses its "homepage" part during the first 30 seconds after the machine starts.
+- Background tasks no longer keep a database transaction open while they wait for Proxmox, PBS, NPM, Portainer,
+  OPNsense, Cloudflare, Home Assistant, ClusterForge or a feed. A slow API no longer holds up the cleanup in PostgreSQL.
 - Touch screens: small buttons are at least 36 px.
 - `--reset-admin` in the Docker one-liner (`curl … | bash -s -- --reset-admin`) stopped with "stdin is not a
   terminal"; it now runs the account restore without a terminal for Docker.
@@ -196,6 +233,9 @@ for an existing installation see *Installation → Requirements*.
   which a minimal Debian container does not have).
 - Cron scan: output that is not valid text, a number, a date or JSON no longer stops the scan. That one job is skipped
   and the rest is read as usual. A host whose output cannot be read at all now says so.
+- Cluster: two workers on the same database (after a failover of the database) no longer run the same self-healing action
+  or the nightly updates twice. The worker now holds its own lock: a second one waits, and a worker that loses the lock
+  to another one stops.
 - Running commands over SSH no longer fails on output with characters that are not UTF-8.
 - A command over SSH whose connection drops before it finishes now counts as failed everywhere (updates, PBS sync,
   runbooks, self-healing, cron, log rollout). Before, some of these showed it as succeeded.

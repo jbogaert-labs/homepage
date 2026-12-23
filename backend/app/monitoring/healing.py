@@ -463,9 +463,11 @@ async def check(maker: async_sessionmaker, service_id: int, http: HttpClients,
         if state is None or not state.fail_count or state.quiet:
             # Snel weg (gates() kijkt hetzelfde na): geen storing, of iets waar deze service van afhangt ligt plat.
             return None
+        # FOR UPDATE tot de commit hieronder: van twee workers tegelijk ziet de tweede de poging van de eerste al
+        # (wachttijd en limiet), in plaats van dezelfde herstart nog eens uit te voeren.
         rules = (await db.execute(select(HealRule).where(HealRule.service_id == service_id,
                                                          HealRule.enabled.is_(True))
-                                  .order_by(HealRule.id))).scalars().all()
+                                  .order_by(HealRule.id).with_for_update())).scalars().all()
         if not rules:
             return None
         svc = await db.get(Service, service_id)

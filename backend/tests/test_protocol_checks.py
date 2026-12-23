@@ -291,6 +291,48 @@ async def test_webhook(authed):
     assert await _hooks(ok) == 0
 
 
+async def test_webhook_gaat_verder_na_een_databasefout(authed, monkeypatch):
+    """Databaseonderzoek DB-12: viel de database weg tijdens het versturen, dan ging alles nog eens de deur uit."""
+    sid = await _service({"type": "ping", "webhook": "https://hooks.example/abc"})
+    trage = await _service({"type": "ping", "webhook": "https://hooks.example/twee"})
+    got: list[dict] = []
+    assert await _hooks(lambda r: httpx.Response(204)) == 0
+    agen, db = await _db()
+    for i in range(5):
+        notify(db, f"melding {i}", None, level="err", source="monitor", service_id=sid)
+        notify(db, f"twee {i}", None, level="err", source="monitor", service_id=trage)
+    await db.commit()
+    real, open_tx = db.commit, []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        got.append(json.loads(request.content))
+        open_tx.append(db.in_transaction())
+        return httpx.Response(204)
+
+    async def commit():
+        if len(got) == 5:
+            raise OSError("verbinding met de database weg")
+        await real()
+    monkeypatch.setattr(db, "commit", commit)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(OSError, match="database weg"):
+            await checkhooks.run_hooks(db, client)
+    await db.rollback()
+    await agen.aclose()
+    assert len(got) < 8 and not all(open_tx)  # niet blijven sturen wat niet te onthouden is
+    await _hooks(lambda r: (got.append(json.loads(r.content)), httpx.Response(204))[1])
+    ids = [b["id"] for b in got]
+    # Alles kwam aan; dubbel is hoogstens wat net verstuurd was toen de database wegviel, met hetzelfde nummer.
+    assert len(set(ids)) == 10 and len(ids) - 10 <= 2
+    for s in (sid, trage):
+        titles = [b["title"] for b in got if b["service"]["id"] == s]
+        assert list(dict.fromkeys(titles)) == sorted(set(titles))
+    agen, db = await _db()
+    st = await db.get(AppState, checkhooks.STATE_KEY)
+    assert st.value["cursor"] == max(ids) and st.value["klaar"] == {}
+    await agen.aclose()
+
+
 async def test_webhook_proef(authed, monkeypatch):
     sent = []
 

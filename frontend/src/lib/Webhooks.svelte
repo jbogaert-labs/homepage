@@ -104,16 +104,18 @@
         <button class="link" onclick={() => (open = open === w.id ? null : w.id)}><b>{w.name}</b></button>
         <small>{KINDS[w.kind]} · {t('hooks.ontvangen', { n: w.count })} · {t('hooks.laatst', { tijd: ago(w.last_at) })}</small>
         <span class="sp"></span>
-        <button class="mini" onclick={() => test(w)}>test</button>
+        {#if w.token}<button class="mini" onclick={() => test(w)}>test</button>{/if}
         <button class="mini" onclick={() => (form = { ...w, service_id: w.service_id || '' })} aria-label={t('fix.edit')}>✎</button>
         <button class="mini x" onclick={() => remove(w)} aria-label={t('alg.verwijderen')}>✕</button>
       </div>
       {#if open === w.id}
-        <div class="url"><code>{url(w)}</code>
-          <button class="mini" onclick={() => copy(url(w), w.id)}>{copied === w.id ? `✓ ${t('logsetup.gekopieerd')}` : t('hooks.kopieren')}</button>
+        {#if !w.token}<p class="err" role="alert">{t('geheim.adres_onleesbaar')}</p>{/if}
+        <div class="url">
+          {#if w.token}<code>{url(w)}</code>
+            <button class="mini" onclick={() => copy(url(w), w.id)}>{copied === w.id ? `✓ ${t('logsetup.gekopieerd')}` : t('hooks.kopieren')}</button>{/if}
           <button class="mini" onclick={() => rotate(w)}>{t('push.nieuw_adres')}</button>
         </div>
-        {#each HELP[w.kind] as h, i}
+        {#each w.token ? HELP[w.kind] : [] as h, i}
           {#if h.includes('{') || h.includes('\n')}
             <div class="code"><pre>{h.replace('URL', url(w))}</pre><button class="mini" onclick={() => copy(h.replace('URL', url(w)), `${w.id}-${i}`)}>{copied === `${w.id}-${i}` ? '✓' : t('hooks.kopieren')}</button></div>
           {:else}<p class="small">{h}</p>{/if}

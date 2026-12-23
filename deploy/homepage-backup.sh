@@ -8,12 +8,14 @@ set -eu
 BK=${BACKUP_DIR:-/var/backups/homepage}
 KEEP=5
 export PGDATABASE="${PGDATABASE:-homepage}"
-F="$BK/homepage-$(date +%F).dump"
+# BACKUP_NAAM: een andere naam dan die van de nachtelijke dump (Docker: de dump voor een update, app/dockerstart.py).
+F="$BK/${BACKUP_NAAM:-homepage-$(date +%F).dump}"
 
 # Een testdatabase van de maandelijkse test die bleef staan (de container viel uit tijdens de test): weg, anders
-# neemt hij tot de volgende test plaats in. Alleen als systemd zegt dat de test nu niet loopt.
+# neemt hij tot de volgende test plaats in. Alleen als systemd zegt dat de test nu niet loopt (in Docker zegt de worker
+# het zelf: BACKUPTEST_STATUS).
 T=${BACKUPTEST_DB:-${PGDATABASE}_backuptest}
-case "$(systemctl is-active homepage-backuptest 2>/dev/null)" in
+case "${BACKUPTEST_STATUS:-$(systemctl is-active homepage-backuptest 2>/dev/null)}" in
   inactive|failed) dropdb --if-exists --force "$T" 2>/dev/null || true ;;
 esac
 
@@ -79,7 +81,15 @@ until fout=$(dump 2>&1); do
   sleep "${BACKUP_WACHT:-10}"
 done
 [ -z "$fout" ] || printf '%s\n' "$fout" >&2
+# De controlesom ernaast: daarmee kijkt het dashboard de kopie buiten de container na. De oude eerst weg, zodat er nooit
+# een som bij een andere dump staat.
+SOM=$(sha256sum "$F.tmp" | cut -d' ' -f1)
+rm -f "$F.sha256"
 mv "$F.tmp" "$F"
+printf '%s  %s\n' "$SOM" "$(basename "$F")" > "$F.sha256"
 
 # De 5 nieuwste houden, op de datum in de naam (niet op wijzigingstijd: een gekopieerde dump is niet nieuwer).
 find "$BK" -maxdepth 1 -name 'homepage-????-??-??.dump' | sort -r | tail -n +$((KEEP + 1)) | xargs -r rm -f
+for s in "$BK"/homepage-*.dump.sha256; do
+  [ -e "${s%.sha256}" ] || rm -f "$s"
+done

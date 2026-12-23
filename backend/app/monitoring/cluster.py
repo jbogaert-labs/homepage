@@ -144,7 +144,10 @@ async def run_cluster(db: AsyncSession, http: HttpClients) -> dict:
     prev = dict(st.value) if st else {}
     alerts: dict = dict(prev.get("alerts") or {})
     items, seen, tiles = [], set(), set()
-    for svc in (await db.execute(select(Service).where(Service.type == "proxmox").order_by(Service.id))).scalars():
+    svcs = (await db.execute(select(Service).where(Service.type == "proxmox").order_by(Service.id))).scalars().all()
+    # Geen transactie open terwijl de API antwoordt (databaseonderzoek DB-14).
+    await db.commit()
+    for svc in svcs:
         tiles.add(svc.id)
         try:
             c = await fetch(svc, http)

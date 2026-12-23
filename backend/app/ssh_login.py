@@ -13,7 +13,7 @@ import asyncssh
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import AppState, SshHost, SshKey
-from .security import decrypt
+from .security import Unreadable, decrypt
 
 DEFAULTS_KEY = "ssh_defaults"
 
@@ -37,10 +37,15 @@ async def login_for(db: AsyncSession, h: SshHost, d: dict | None = None) -> Logi
     key_id = h.key_id if own else d.get("key_id")
     enc_pw = h.password if own else d.get("password")
     key = None
-    if key_id:
-        k = await db.get(SshKey, key_id)
-        key = asyncssh.import_private_key(decrypt(k.private_key)) if k else None
-    return Login(h.username or d.get("username") or "root", key, decrypt(enc_pw) if enc_pw else None, own)
+    try:
+        if key_id:
+            k = await db.get(SshKey, key_id)
+            key = asyncssh.import_private_key(decrypt(k.private_key)) if k else None
+        return Login(h.username or d.get("username") or "root", key, decrypt(enc_pw) if enc_pw else None, own)
+    except Unreadable:
+        where = f"bij ✎ naast {h.name}" if own else "onder ⚙ standaard"
+        raise Unreadable(f"het wachtwoord of de sleutel voor {h.name} is onleesbaar op deze node: versleuteld met een "
+                         f"andere secret.key ({where} in de terminal)") from None
 
 
 def methode(login: Login) -> str:

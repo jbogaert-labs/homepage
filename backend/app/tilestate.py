@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import AppState, Service
 
-TILE_PREFIXES = ("net_gw:", "net_tunnel:", "pbs_problems:")
+TILE_PREFIXES = ("net_gw:", "net_tunnel:", "pbs_problems:", "npm_seen:", "docker_seen:", "pbs_last:")
 
 
 def tile_id(key: str) -> int | None:

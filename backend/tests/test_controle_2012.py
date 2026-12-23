@@ -26,7 +26,7 @@ def _crash(msg: str) -> None:
         log.exception("Fout bij %s", "de test")
 
 
-async def test_crashlog_bewaart_gemaskeerd_en_alleen_voor_de_beheerder(authed, monkeypatch):
+async def test_crashlog_bewaart_gemaskeerd_en_alleen_voor_de_beheerder(authed, ring, monkeypatch):
     logring.install("api")
     monkeypatch.setattr(logring, "_crash_saved", logring._ring.crash_total)
     _crash("token=supergeheim1234567890 bij https://user:wachtwoord@example.com/x")
@@ -48,7 +48,7 @@ async def test_crashlog_bewaart_gemaskeerd_en_alleen_voor_de_beheerder(authed, m
     assert r.json()["export"] == "homepage-crashlog" and len(r.json()["entries"]) == 1
 
 
-async def test_crashlog_uit_en_bewaren(authed, monkeypatch):
+async def test_crashlog_uit_en_bewaren(authed, ring, monkeypatch):
     logring.install("api")
     monkeypatch.setattr(logring, "_crash_saved", logring._ring.crash_total)
     r = await authed.put("/api/crashlog/instellingen", json={"aan": False, "bewaren": 20})

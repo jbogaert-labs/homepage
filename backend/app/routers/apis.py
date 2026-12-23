@@ -23,7 +23,7 @@ from ..models import ApiCall, ApiConnection, AppState, Service, Session, User, u
 from ..monitoring import tokens
 from ..schemas import check_header_name
 from ..masking import mask_response
-from ..security import decrypt_json, encrypt_json, readable
+from ..security import decrypt_json, encrypt_json, merge_secrets, readable
 from . import integrations as integrations_router
 
 router = APIRouter(prefix="/api/apis", tags=["apis"])
@@ -196,16 +196,9 @@ async def _conn(db: AsyncSession, api_id: int) -> ApiConnection:
 def _apply_secrets(a: ApiConnection, secrets: dict[str, str | None] | None) -> None:
     if secrets is None:
         return
-    cur = decrypt_json(a.secrets)
-    for k, v in secrets.items():
-        k = str(k).strip()[:40]
-        if not k or inlinesecrets.reserved(k):  # adressen met een sleutel gaan via config (HP-08)
-            continue
-        if v in (None, ""):
-            cur.pop(k, None)
-        else:
-            cur[k] = str(v)
-    a.secrets = encrypt_json(cur) if cur else None
+    named = {str(k).strip()[:40]: str(v) if v else None for k, v in secrets.items()}
+    named.pop("", None)
+    a.secrets = merge_secrets(a.secrets, inlinesecrets.without_reserved(named))  # adressen met een sleutel: config (HP-08)
 
 
 def _masked_config(config: dict | None, stored: dict) -> None:
@@ -309,6 +302,8 @@ async def suggest(user: User = Depends(current_user), db: AsyncSession = Depends
     tiles = (await db.execute(select(Service).where(Service.api_id.is_(None)).order_by(Service.name))).scalars().all()
     matches, adopt = [], []
     for s in tiles:
+        if not readable(s.secrets):
+            continue  # adopt weigert ze: de sleutels zijn hier niet mee te nemen
         own = bool(s.secrets and inlinesecrets.public_keys(decrypt_json(s.secrets)))
         if s.type in REGISTRY and (own or s.type not in ("rest", "json", "customapi")):
             adopt.append({"service_id": s.id, "name": s.name, "type": s.type, "url": (s.config or {}).get("url") or s.url})
@@ -353,7 +348,8 @@ async def update_api(api_id: int, data: ConnIn, request: Request, sess: Session 
     old_secrets = decrypt_json(a.secrets) if a.secrets else {}
     _masked_config(data.config, old_secrets)
     stored = set(inlinesecrets.public_keys(old_secrets)) if old != new else set()
-    if stored and not stored <= set(data.secrets or {}):
+    # Onleesbaar op deze node is niet hetzelfde als leeg: een node met de juiste sleutel gebruikt ze nog.
+    if (stored and not stored <= set(data.secrets or {})) or (old != new and not readable(a.secrets)):
         await recent_auth(sess, user)
         await audit(db, request, user, "api_target_changed", name=a.name, url=data.url, old_url=a.url, kind=data.kind)
     kind_changed = data.kind != a.kind
@@ -528,6 +524,12 @@ async def adopt(data: AdoptIn, request: Request, user: User = Depends(current_us
     (bv. vier node-tegels op één Proxmox-cluster) delen daarna één API."""
     tiles = (await db.execute(select(Service).where(Service.id.in_(data.service_ids), Service.api_id.is_(None))
                               .order_by(Service.id))).scalars().all()
+    # Een onleesbaar geheim (andere secret.key) kan niet mee: de sleutels zouden bij de tegel verdwijnen zonder in de
+    # nieuwe API te staan. Dan verhuist er niets.
+    if locked := [s.name for s in tiles if not readable(s.secrets)]:
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            f"De sleutels van {', '.join(locked[:10])} zijn op deze node niet te lezen (andere "
+                            "secret.key): zet de juiste secret.key terug of vul ze opnieuw in, en verhuis daarna")
     by_key: dict[tuple, ApiConnection] = {}
     moved = 0
     for s in tiles:

@@ -474,7 +474,10 @@ async def refresh(db: AsyncSession, clients, now: datetime | None = None, force_
         """De routes van deze NPM uit de vorige ronde (ook namen die in meer dan één NPM staan)."""
         return {n: e_ for n, e_ in old_hosts.items() if sid in (e_.get("npms") or [e_.get("npm")])}
 
-    for svc in (await db.execute(select(Service).where(Service.type == "npm").order_by(Service.id))).scalars().all():
+    svcs = (await db.execute(select(Service).where(Service.type == "npm").order_by(Service.id))).scalars().all()
+    # Geen transactie open terwijl NPM antwoordt en de doelen geprobeerd worden (databaseonderzoek DB-14).
+    await db.commit()
+    for svc in svcs:
         try:
             integ = build(svc, clients)
             via = await _npm_ip(integ.base)
