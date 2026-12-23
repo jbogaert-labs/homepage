@@ -2999,6 +2999,8 @@
  "Die versie is niet nieuwer dan wat er draait.": "That version is not newer than what is running.",
  "Aanvraag niet weggeschreven: {0}": "Request not written: {0}",
  "te traag, volgende keer": "too slow, next time",
+ "De syslog-ontvanger op {0} draait niet": "The syslog receiver on {0} is not running",
+ "{0} logregel{1} niet bewaard op {2}": "{0} log line{1|s} not stored on {2}",
  "te traag, vorige stand": "too slow, previous state",
  "Onbekend deel: {0} (kan: {1})": "Unknown part: {0} (possible: {1})",
  "Onbekende delen: {0} (kan: {1})": "Unknown parts: {0} (possible: {1})",
@@ -3560,7 +3562,5 @@
  "Alle nodes van cluster {name} draaien weer dezelfde Proxmox-release; alleen het patchniveau verschilt nog": "All nodes of cluster {name} run the same Proxmox release again; only the patch level still differs",
  "niet na te gaan of CT {0} verhuisde: {1}": "cannot tell whether CT {0} moved: {1}",
  "niet na te gaan of CT {0} verhuisde": "cannot tell whether CT {0} moved",
- "CT {0} staat nu op {1}: ruim de snapshot daar op": "CT {0} is now on {1}: clean up the snapshot there",
- "De syslog-ontvanger op {0} draait niet": "The syslog receiver on {0} is not running",
- "{0} logregel{1} niet bewaard op {2}": "{0} log line{1|s} not stored on {2}"
+ "CT {0} staat nu op {1}: ruim de snapshot daar op": "CT {0} is now on {1}: clean up the snapshot there"
 }
