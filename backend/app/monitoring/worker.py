@@ -30,8 +30,8 @@ from .report import weekly_notification
 from .updates import UPDATES_EVERY, run_updates
 from ..routers.oidc import SECRET_CHECK_EVERY, daily_secret_check
 from .upgrade import auto_updates, cleanup_snapshots, mark_interrupted
-from . import (buitencheck, cluster, clusterforge, configs, containerlogs, coverage, devices, exposure, healing, noodplan, planned,
-               restoretest, rollup, routes, tokens, zabbix)
+from . import (buitencheck, cluster, clusterforge, configs, containerlogs, coverage, devices, eenworker, exposure, healing,
+               noodplan, planned, restoretest, rollup, routes, tokens, zabbix)
 from . import autotegels
 from .watchers import watch_docker, watch_npm, watch_pbs
 from .. import clusterforge_sync
@@ -93,6 +93,8 @@ class Worker:
         self.started = datetime.now(timezone.utc).replace(microsecond=0)
         # Periodieke taken per naam: een trage ronde (SSH die hangt) mag niet stapelen met de volgende.
         self.jobs: dict[str, asyncio.Task] = {}
+        # Hebben we het slot (eenworker.py)? Zonder slot geen nieuwe taken.
+        self.may_run = lambda: True
 
     async def detect_timescale(self) -> None:
         async with self.maker() as db:
@@ -443,6 +445,9 @@ class Worker:
         # Docker: de nachtelijke back-up van de database (op Debian doet systemd dat), 10 minuten na de start en elk uur.
         last_dbbackup = start - dockerbackup.EVERY + 600
         while True:
+            if not self.may_run():
+                await asyncio.sleep(1)
+                continue
             try:
                 for sid, check, url in await self.due_services():
                     self.spawn(self.run_one(sid, check, url))
@@ -548,8 +553,13 @@ def main() -> None:
     logring.install("worker")
     from ..config import apply_timezone
     apply_timezone()
-    maker = async_sessionmaker(get_engine("worker"), expire_on_commit=False)
-    asyncio.run(Worker(maker).run())
+    engine = get_engine("worker")
+    maker = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        asyncio.run(eenworker.run(engine, Worker(maker)))
+    except eenworker.Taken:
+        log.warning("een andere worker nam het over: deze stopt")
+        raise SystemExit(1) from None
 
 
 if __name__ == "__main__":

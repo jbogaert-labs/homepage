@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from .. import clusterruns, proef
 from ..config import get_settings
+from ..db import job_lock
 from ..deps import event, notify
 from ..integrations import IntegrationError, build
 from ..models import AppState, Service, SshHost, UpdateRun, this_node
@@ -1003,7 +1004,10 @@ def auto_hour(hour: int, now: datetime) -> bool:
 async def auto_updates(maker: async_sessionmaker, http: HttpClients, now: datetime | None = None) -> list[int]:
     """Elke nacht op het ingestelde uur: beveiligingsupdates waar een snapshot kan."""
     now = now or datetime.now().astimezone()
-    async with maker() as db:
+    # Het slot tot na de commit van de datum: twee workers tegelijk beginnen zo niet allebei.
+    async with maker() as lk, job_lock(lk, "nachtelijke-updates") as ok, maker() as db:
+        if not ok:
+            return []
         cfg = await settings(db)
         if not cfg["auto"] or not auto_hour(int(cfg["hour"]), now):
             return []

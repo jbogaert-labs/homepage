@@ -186,6 +186,9 @@ for an existing installation see *Installation → Requirements*.
   which a minimal Debian container does not have).
 - Cron scan: output that is not valid text, a number, a date or JSON no longer stops the scan. That one job is skipped
   and the rest is read as usual. A host whose output cannot be read at all now says so.
+- Cluster: two workers on the same database (after a failover of the database) no longer run the same self-healing action
+  or the nightly updates twice. The worker now holds its own lock: a second one waits, and a worker that loses the lock
+  to another one stops.
 - Running commands over SSH no longer fails on output with characters that are not UTF-8.
 - A command over SSH whose connection drops before it finishes now counts as failed everywhere (updates, PBS sync,
   runbooks, self-healing, cron, log rollout). Before, some of these showed it as succeeded.
