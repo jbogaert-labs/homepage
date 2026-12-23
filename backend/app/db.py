@@ -1,10 +1,11 @@
 import logging
+import socket
 import zlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, event, func, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
@@ -33,6 +34,45 @@ def pool_max(role: str) -> int:
     return max(1, {"worker": s.db_pool_worker, "syslog": s.db_pool_syslog}.get(role, s.db_pool_api))
 
 
+# Hoe lang een nieuwe verbinding mag duren (s). Standaard wacht asyncpg 60 s.
+CONNECT_TIMEOUT = 10
+# Zoveel seconden na de limiet op de server geeft ook de app zelf op: antwoordt de server nog, dan komt zijn eigen
+# foutmelding (57014) eerst.
+CLIENT_MARGIN = 15
+# TCP: na 30 s stilte elke 10 s kijken of de andere kant er nog is, na 3 keer niets is de verbinding weg. Gegevens die
+# 30 s lang niet bevestigd worden (de vraag vertrok, maar de server is weg) sluiten haar ook. Een query die gewoon
+# lang duurt heeft hier geen last van: het besturingssysteem van de server bevestigt dan nog.
+TCP_OPTIONS = (("TCP_KEEPIDLE", 30), ("TCP_KEEPINTVL", 10), ("TCP_KEEPCNT", 3), ("TCP_USER_TIMEOUT", 30_000))
+
+
+def _keepalive(dbapi_connection, _record) -> None:
+    """Valt de databaseserver weg (stroom, netwerk), dan komt er geen RST: zonder dit wacht de verbinding eindeloos."""
+    transport = getattr(dbapi_connection.driver_connection, "_transport", None)
+    sock = transport.get_extra_info("socket") if transport else None
+    if sock is None or sock.family not in (socket.AF_INET, socket.AF_INET6):
+        return
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        for name, value in TCP_OPTIONS:
+            if hasattr(socket, name):  # niet op elk besturingssysteem
+                sock.setsockopt(socket.IPPROTO_TCP, getattr(socket, name), value)
+    except OSError as e:
+        log.debug("TCP-instellingen van de databaseverbinding niet gezet: %s", e)
+
+
+def _lost(ctx) -> None:
+    """Fouten waarna de verbinding weg moet, terwijl SQLAlchemy ze voor een gewone fout houdt:
+    - de tijd van de app zelf is om: de server antwoordt niet meer;
+    - 25006 (alleen lezen): na een overname wijst een open verbinding soms nog naar de oude server, die nu een kopie
+      is. Lezen lukt daar, dus pool_pre_ping merkt niets. De app opent zelf nooit een transactie die alleen leest.
+    De hele pool gaat weg: de andere verbindingen wijzen naar dezelfde server."""
+    if isinstance(ctx.original_exception, TimeoutError) or sqlstate(ctx.sqlalchemy_exception) == "25006":
+        if not ctx.is_disconnect:
+            log.warning("databaseverbinding vernieuwd: %s", "geen antwoord"
+                        if isinstance(ctx.original_exception, TimeoutError) else "de server laat alleen lezen toe")
+        ctx.is_disconnect = True
+
+
 def make_engine(url: str | None = None, role: str = "api"):
     url = url or get_settings().database_url
     extra = {}
@@ -46,13 +86,22 @@ def make_engine(url: str | None = None, role: str = "api"):
         # die blijft openstaan (een sessie die vergeten werd of hangt) wordt gesloten. Alleen voor de app zelf:
         # alembic, pg_dump en psql maken hun eigen verbindingen.
         if "asyncpg" in url:
-            extra["connect_args"] = {"server_settings": {
-                "statement_timeout": str(max(0, s.db_statement_timeout) * 1000),
-                "idle_in_transaction_session_timeout": str(max(0, s.db_idle_in_transaction_timeout) * 1000),
-            }}
+            limit = max(0, s.db_statement_timeout)
+            extra["connect_args"] = {
+                "timeout": CONNECT_TIMEOUT,
+                # Aan de kant van de app, voor als de server weg is en zijn eigen limiet dus niet meer telt.
+                "command_timeout": limit + CLIENT_MARGIN if limit else None,
+                "server_settings": {
+                    "statement_timeout": str(limit * 1000),
+                    "idle_in_transaction_session_timeout": str(max(0, s.db_idle_in_transaction_timeout) * 1000),
+                }}
     # hide_parameters: een databasefout in de logs zonder de waarden (een cronregel, een header of syslogtekst kan
     # een wachtwoord bevatten, en de logs gaan mee in de diagnose).
-    return create_async_engine(url, pool_pre_ping=True, hide_parameters=True, **extra)
+    engine = create_async_engine(url, pool_pre_ping=True, hide_parameters=True, **extra)
+    if "asyncpg" in url:
+        event.listen(engine.sync_engine, "connect", _keepalive)
+        event.listen(engine.sync_engine, "handle_error", _lost)
+    return engine
 
 
 def init_engine(url: str | None = None, role: str = "api") -> None:
