@@ -86,15 +86,31 @@ async def test_logs_gecomprimeerd_na_een_dag(authed):
     await agen.aclose()
 
 
+@pytest.fixture
+def met_timescale(monkeypatch):
+    """De regels voor een installatie met TimescaleDB, ook op een testdatabase zonder: dan per dag in plaats van per
+    chunk."""
+    hyper, oldest, drop = dg._hypertable, dg._oldest, dg._drop
+    echt = []
+
+    async def _hyper(db):
+        echt[:] = [await hyper(db)]
+        return True
+    monkeypatch.setattr(dg, "_hypertable", _hyper)
+    monkeypatch.setattr(dg, "_oldest", lambda db, _: oldest(db, echt[0]))
+    monkeypatch.setattr(dg, "_drop", lambda db, _, cut: drop(db, echt[0], cut))
+    return hyper
+
+
 # --- schijfbewaker ----------------------------------------------------------------------------------------------
 
-async def test_schijfbewaker_ruimt_dag_per_dag_op(authed, monkeypatch, tmp_path):
+async def test_schijfbewaker_ruimt_dag_per_dag_op(authed, monkeypatch, tmp_path, met_timescale):
     monkeypatch.setattr(get_settings(), "backup_dir", tmp_path)
     monkeypatch.setattr(dg, "BATCH", 2)  # zonder TimescaleDB: in stukken verwijderen
     agen, db = await _db()
     _rows(db, datetime.now(timezone.utc))
     await db.commit()
-    hyper = await dg._hypertable(db)
+    hyper = await met_timescale(db)
     assert hyper == (MIGRATED and await _timescale(db))
     if hyper:  # oude chunks gecomprimeerd, zoals het beleid na 1 dag doet
         await db.execute(text(
@@ -142,7 +158,8 @@ async def test_schijfbewaker_ruimt_dag_per_dag_op(authed, monkeypatch, tmp_path)
     await agen.aclose()
 
 
-async def test_schijfbewaker_laat_drie_dagen_staan_en_zegt_wat_de_schijf_vult(authed, monkeypatch, tmp_path):
+async def test_schijfbewaker_laat_drie_dagen_staan_en_zegt_wat_de_schijf_vult(authed, monkeypatch, tmp_path,
+                                                                              met_timescale):
     (tmp_path / "homepage-2026-10-10.dump").write_bytes(b"x" * 3 * 2**20)
     monkeypatch.setattr(get_settings(), "backup_dir", tmp_path)
     agen, db = await _db()
@@ -179,7 +196,7 @@ async def test_schijfbewaker_laat_drie_dagen_staan_en_zegt_wat_de_schijf_vult(au
     await agen.aclose()
 
 
-async def test_schijfbewaker_wacht_op_de_eerste_back_up_na_de_update(authed, monkeypatch, tmp_path):
+async def test_schijfbewaker_wacht_op_de_eerste_back_up_na_de_update(authed, monkeypatch, tmp_path, met_timescale):
     # Net na de update: nog 14 volledige dumps van de oude back-up (met alle logregels); de nieuwe houdt er 5.
     for day in range(1, 15):
         (tmp_path / f"homepage-2026-09-{day:02d}.dump").write_bytes(b"x")
@@ -216,6 +233,51 @@ async def test_schijfbewaker_wacht_op_de_eerste_back_up_na_de_update(authed, mon
     for day in range(1, 10):
         (tmp_path / f"homepage-2026-09-{day:02d}.dump").unlink()
     assert dg._extra_dumps(_usage(80, tmp_path)) == 0
+    await agen.aclose()
+
+
+async def test_schijfbewaker_zonder_timescale_wist_hoogstens_een_dag_per_etmaal(authed, monkeypatch, tmp_path):
+    """Zonder TimescaleDB komt de plaats niet terug op de schijf: de meting daalt niet, hoeveel er ook weggaat."""
+    monkeypatch.setattr(get_settings(), "backup_dir", tmp_path)
+
+    async def gewoon(db):
+        return False
+    monkeypatch.setattr(dg, "_hypertable", gewoon)
+    agen, db = await _db()
+    _rows(db, datetime.now(timezone.utc))
+    await db.commit()
+
+    async def ronde(pct):
+        _disk(monkeypatch, pct)
+        v = await dg.run_diskguard(db)
+        await db.commit()
+        return v
+
+    # Onder 90%: alleen melden, niets wissen.
+    for _ in range(3):
+        v = await ronde(89)
+    assert await _days_left(db) == set(range(10)) and v["warned"] and not v.get("removed")
+    notes = await _notes(db)
+    assert len(notes) == 1 and "helpt niet genoeg" not in notes[0].body and "Logregels van voor" not in notes[0].body
+    if db.bind.dialect.name == "postgresql":
+        assert "hoogstens één dag per etmaal" in notes[0].body
+
+    # Vanaf 90%: de oudste dag, en in de rondes erna niets meer.
+    for _ in range(5):
+        v = await ronde(93)
+    assert await _days_left(db) == set(range(9)) and v["removed"] and len(await _notes(db)) == 2
+    # Ook niet als de schijf intussen even onder de grens zat.
+    await ronde(60)
+    await ronde(93)
+    assert await _days_left(db) == set(range(9))
+
+    # Een etmaal later de volgende dag, en nooit iets van de laatste 3 dagen.
+    for left in (8, 7, 6, 5, 4, 4):
+        st = await db.get(AppState, dg.STATE_KEY)
+        st.value = {**st.value, "plain_drop": (datetime.now(timezone.utc) - timedelta(hours=25)).isoformat()}
+        await db.commit()
+        await ronde(93)
+        assert await _days_left(db) == set(range(left))
     await agen.aclose()
 
 
