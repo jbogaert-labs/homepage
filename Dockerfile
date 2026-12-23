@@ -44,7 +44,9 @@ COPY deploy/homepage-backup.sh /app/deploy/homepage-backup.sh
 RUN printf 'versie=%s\ncommit=%s\nkanaal=docker\ndatum=%s\n' "$VERSION" "$COMMIT" "$BUILD_DATE" > /app/versie
 USER homepage
 EXPOSE 8000 5514/udp 5514/tcp
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
+# De API antwoordt pas na de migratie van de database; op een trage schijf kan die lang duren. Tot dan is de container
+# "starting" en wachten de andere; zodra hij antwoordt is hij gezond.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=900s \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/ping', timeout=4)" || exit 1
 ENTRYPOINT ["homepage-entrypoint"]
 CMD ["api"]
