@@ -463,6 +463,10 @@ async def homepage(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     if conns.get("level"):
         out.append(item("db-verbindingen", conns["level"], "homepage", "PostgreSQL laat te weinig verbindingen toe",
                         str(conns.get("why") or ""), fix, sig=f"{conns.get('max')}|{conns.get('need')}"))
+    if s.get("ts_jobs"):
+        what = sc.tsjobs.describe(s["ts_jobs"])
+        out.append(item("ts-taken", "warn", "homepage", "TimescaleDB ruimt niet meer op", f"{what}. {sc.TS_JOBS}", fix,
+                        sig=what))
     disk = sc.disk_alert(s)
     if disk:
         pct = max((d.get("pct") or 0 for d in s.get("disks") or []), default=0)

@@ -164,6 +164,9 @@ for an existing installation see *Installation → Requirements*.
 - ClusterForge: a short failure to fetch the security overview no longer repeats the critical notification;
   cluster messages no longer say "same Proxmox version" when only the patch level differs, or "back in order" when
   a Proxmox tile was removed.
+- Cleaning up old data: each table is a step of its own and is deleted in parts, so one step that fails no longer keeps
+  all others from running. Health and *Attention* report TimescaleDB jobs that fail or stopped running. The remains of
+  deleted NPM, Docker and PBS tiles are removed.
 - English interface: the remaining fixed Dutch texts are translated (capacity, API manager, tile form, maintenance
   question, confirmation buttons, slow and loss notes); a test keeps new ones out.
 - ntfy messages started with "Homepage:" instead of the new name; they now start with "LabBeacon:".

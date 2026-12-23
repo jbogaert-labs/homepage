@@ -416,10 +416,11 @@
         {#each sc.cluster_backups || [] as b (b.node)}<p class="dim small">{b.node}: {b.name} · {ago(b.at)}</p>{/each}
         {#if sc.checked_at && !(sc.backups || []).length && !(sc.cluster_backups || []).length}<p class="small e">{t('hl.geen_dumps')}</p>{/if}
       </div>
-      <div class="host lv-{sc.rollup?.late ? 'warn' : 'ok'}">
+      <div class="host lv-{sc.rollup?.late || sc.ts_jobs?.length ? 'warn' : 'ok'}">
         <div class="hh"><b>database</b><span class="right">{bytes(sc.db?.total)}</span></div>
         {#each sc.db?.tables || [] as tb}<p class="dim small row2"><span>{tb.name}</span><span>{bytes(tb.size)}</span></p>{/each}
         {#each sc.disks || [] as d}<p class="small row2" class:w={d.pct >= 75 && d.pct < 90} class:e={d.pct >= 90}><span>{t('cap.schijf')} {d.path}</span><span>{d.pct}% · {t('hl.vrij', { x: bytes(d.free) })}</span></p>{/each}
+        {#if sc.ts_jobs?.length}<p class="small w">{t('hl.ts_jobs', { x: sc.ts_jobs.map((j) => j.table).join(', ') })}</p>{/if}
         {#if sc.rollup}
           <!-- De worker telt de checks per uur op; de grafiek en de uptime over 7 dagen tot een jaar lezen die uren. -->
           <p class="small row2" class:w={sc.rollup.late}><span>{t('hl.rollup')}</span><span>{sc.rollup.late ? t('hl.achter', { x: behind(sc.rollup.behind_h) }) : sc.rollup.until ? t('hl.opgeteld', { tijd: ago(sc.rollup.until) }) : t('hl.niets_optellen')}</span></p>

@@ -34,6 +34,7 @@ from ..models import AppState
 from ..monitoring import rollup
 from ..monitoring.checks import kill
 from ..syslog import server as rxs
+from . import tsjobs
 
 log = logging.getLogger("homepage.health")
 
@@ -47,6 +48,9 @@ BACKUP_STALE = timedelta(hours=36)
 # Schijf: oranje vanaf 75% (dan ruimt de schijfbewaker oude logregels op), rood vanaf 90%.
 DISK_WARN = 75
 DISK_ERR = 90
+TS_JOBS = ("Deze taken van TimescaleDB mislukken of liepen al meer dan 2 dagen niet. Oude checks, metingen en logregels "
+           "blijven dan staan en de database groeit door. De reden staat in het log van PostgreSQL en in "
+           "timescaledb_information.job_errors.")
 GUARD_KEY = "diskguard"
 # Het percentage is gebruikt/totaal. Op ext4 is 5% voor root gereserveerd: PostgreSQL vindt dan al rond 95% geen
 # plaats meer, niet pas bij 100%.
@@ -584,6 +588,7 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     prev = state.value if state else {}
     ks = await db.get(AppState, KEY_STATE) if offsite_on else None
     key = dict(ks.value or {}) if ks else {}
+    ts_jobs = await tsjobs.problems(db)
     guard = await db.get(AppState, GUARD_KEY)
     hourly = await rollup.lag(db, now)
     conns = await db_connections(db)
@@ -631,6 +636,10 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     if conn_why and not alerts.get("connections"):
         notify(db, "PostgreSQL laat te weinig verbindingen toe", conn_why, level="warn", source="homepage")
     alerts["connections"] = bool(conn_why)
+
+    if ts_jobs and not alerts.get("ts_jobs"):
+        notify(db, "TimescaleDB ruimt niet meer op", f"{tsjobs.describe(ts_jobs)}\n{TS_JOBS}", level="warn", source="homepage")
+    alerts["ts_jobs"] = bool(ts_jobs)
 
     # De maandelijkse test van de back-up: één melding per mislukte test.
     restore = restore_state(read_restore(s.backup_dir), prev.get("restore") or {}, now,
@@ -690,6 +699,7 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
         alerts["offsite_key"] = offsite["key_stale"]
 
     value = {"checked_at": now.isoformat(), "backups": dumps[:14], "backup_dir": str(s.backup_dir),
+             "ts_jobs": ts_jobs,
              "verified": verified, "stale": stale, "restore": restore, "db": await db_size(db), "disks": disks,
              "offsite": offsite, "rollup": hourly, "connections": conns, "alerts": alerts,
              "first_seen": first.isoformat(), "last_backup": newest, "cluster": cluster, "cluster_backups": elsewhere}
