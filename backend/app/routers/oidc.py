@@ -482,6 +482,7 @@ async def daily_secret_check(db: AsyncSession) -> dict | None:
     known = (cfg.get("redirect_base") or get_settings().public_url or "").strip().rstrip("/")
     redirect = known + "/api/auth/oidc/callback" if known else ((await db.get(AppState, REDIRECT_OK_KEY)) or
                                                                 AppState(value={})).value.get("uri")
+    await db.commit()
     try:
         disc = await discovery(http, cfg["issuer"])
         uri = redirect or "https://homepage.invalid/api/auth/oidc/callback"
