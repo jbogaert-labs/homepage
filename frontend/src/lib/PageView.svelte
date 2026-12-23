@@ -326,7 +326,8 @@
         class:drop={drag?.kind === 'group' && over?.groupId === g.id}
         ondragover={(e) => overGroup(e, g)}
         ondrop={drop}
-        role="list"
+        role="group"
+        aria-label={g.name}
       >
         <Card prompt="~#" title={`ls ${g.name.toLowerCase()}/`}>
           {#snippet right()}
@@ -337,9 +338,10 @@
               <button class="mini" onclick={() => groupMaintenance(g)} title={t('pv.onderhoud_t')} aria-label={t('pv.onderhoud_lbl', { naam: g.name })}>⏸</button>
             {/if}
             {#if folded(g) && (c.err || c.warn || c.buiten)}
-              <button class="chipb" onclick={() => toggleGroup(g)} title="{label(c)}: openklappen">{@render chip(c)}</button>
+              <button class="chipb" onclick={() => toggleGroup(g)} title="{label(c)}: {t('pv.openklappen').toLowerCase()}">{@render chip(c)}</button>
             {/if}
-            <button class="mini fold" onclick={() => toggleGroup(g)} aria-label={folded(g) ? 'Openklappen' : 'Dichtklappen'}>
+            <button class="mini fold" onclick={() => toggleGroup(g)} aria-expanded={!folded(g)}
+                    aria-label={`${t(folded(g) ? 'pv.openklappen' : 'pv.dichtklappen')}: ${g.name} (${g.services.length})`}>
               {folded(g) ? '▸' : '▾'} {g.services.length}
             </button>
           {/snippet}

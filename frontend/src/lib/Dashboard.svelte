@@ -123,7 +123,7 @@
     boom()
     // Ook als de server niet antwoordt: lokaal uitloggen.
     let r = null
-    try { r = await api('/auth/logout', { method: 'POST' }) } catch { /* sessie is dan toch weg of onbereikbaar */ }
+    try { r = await api('/auth/logout', { method: 'POST', timeout: 8000 }) } catch { /* sessie is dan toch weg of onbereikbaar */ }
     // Het loginscherm stuurt je van buitenaf meteen naar Authentik; na afmelden niet (dan logde je zo weer in).
     try { sessionStorage.setItem('hp-afgemeld', '1') } catch { /* privévenster */ }
     // Aangemeld via Authentik (OIDC of forward-auth): ook daar afmelden, anders ben je er zo weer in.

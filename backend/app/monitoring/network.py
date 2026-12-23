@@ -57,6 +57,8 @@ def debounce(prev: dict, items: dict[str, str]) -> tuple[dict, list[tuple[str, s
 async def watch_gateways(db: AsyncSession, clients: HttpClients) -> None:
     for svc in (await db.execute(select(Service).where(Service.type == "opnsense"))).scalars().all():
         st = await _state(db, f"net_gw:{svc.id}")
+        # Geen transactie open terwijl de API antwoordt (databaseonderzoek DB-14).
+        await db.commit()
         try:
             gws = await build(svc, clients).gateways()
         except IntegrationError as e:
@@ -81,6 +83,7 @@ async def watch_gateways(db: AsyncSession, clients: HttpClients) -> None:
 async def watch_tunnels(db: AsyncSession, clients: HttpClients) -> None:
     for svc in (await db.execute(select(Service).where(Service.type == "cloudflared"))).scalars().all():
         st = await _state(db, f"net_tunnel:{svc.id}")
+        await db.commit()
         try:
             tunnels = await build(svc, clients).tunnels()
         except IntegrationError as e:
@@ -150,6 +153,7 @@ async def sample_power(db: AsyncSession, clients: HttpClients, now: datetime | N
     now = now or datetime.now(timezone.utc)
     n = 0
     for svc in (await db.execute(select(Service).where(Service.type == "homeassistant"))).scalars().all():
+        await db.commit()
         try:
             # build() hoort in de try: één Home Assistant met een kapotte configuratie mag de rest niet tegenhouden.
             integ = build(svc, clients)

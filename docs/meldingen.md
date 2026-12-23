@@ -28,7 +28,8 @@ For every check (**✎ edit → Monitoring**) you choose how it reports, like pe
 
 - **Alert**: here and on your phone, only here (🔔), or no (only the timeline).
 - **Webhook**: your own address that receives every alert about the tile as JSON (Discord, Slack, Home Assistant,
-  n8n), with a **test** button. More in [Checks](checks.md#when-is-it-down-and-what-does-it-report).
+  n8n), with a **test** button. `id` is the number of the alert: after an outage of the database one alert can arrive
+  twice, with the same `id`. More in [Checks](checks.md#when-is-it-down-and-what-does-it-report).
 
 ---
 

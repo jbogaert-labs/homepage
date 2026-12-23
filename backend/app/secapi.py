@@ -142,7 +142,9 @@ async def fetch(db: AsyncSession, dienst: str, url: str, *, headers: dict | None
                 timeout: float = TIMEOUT, as_text: bool = False, ok_status: tuple[int, ...] = (),
                 count: bool = True, method: str = "GET"):
     """GET (of HEAD: dan komen alleen de limietkoppen terug) naar een bron, met verbruik en veilige fouten. ok_status: statuscodes die geen fout zijn (bv. 404 =
-    "niets bekend"); dan komt (status, None) terug."""
+    "niets bekend"); dan komt (status, None) terug. Wat er in db klaarstaat, wordt eerst bewaard: geen transactie open
+    terwijl de bron antwoordt (databaseonderzoek DB-14)."""
+    await db.commit()
     try:
         async with make_client() as client:
             if method not in ("GET", "HEAD"):  # alleen lezen

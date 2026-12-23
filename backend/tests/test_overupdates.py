@@ -161,7 +161,7 @@ async def test_docker_geen_knop(authed, env, monkeypatch):
     assert d["versie"]["beheerd_door"] == "docker"
     assert d["zelfupdate"]["kan"] is False and d["zelfupdate"]["reden"] == "docker"
     r = await authed.post("/api/over/update", json={"tag": "v1.1.0"})
-    assert r.status_code == 409 and "docker compose pull" in r.json()["detail"]
+    assert r.status_code == 409 and "installatiescript" in r.json()["detail"]
     assert not (env / "zelfupdate" / "aanvraag.d" / "aanvraag").exists()
 
 

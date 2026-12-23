@@ -23,13 +23,27 @@ terug naar de vorige versie, met de database van vlak voor die update.
 
 ## Docker
 
+Voer het installatiescript opnieuw uit op de Docker-host. Het ververst `compose.yaml` en de images, en laat je `.env`
+staan (het vorige bestand blijft ernaast staan als `compose.yaml.previous`):
+
 ```bash
-cd /opt/homepage    # Windows: cd $env:USERPROFILE\homepage (of je HOMEPAGE_DIR)
-docker compose pull && docker compose up -d
+curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
 ```
+
+Op Windows, in PowerShell: `irm https://docs.jbogaert.be/homepage/install.ps1 | iex`. Installeerde je in een andere map, zet dan eerst `HOMEPAGE_DIR`.
+
+Alleen `docker compose pull && docker compose up -d` in de map met `compose.yaml` kan ook, maar houdt je oude
+`compose.yaml`. Nieuwe instellingen in dat bestand ontbreken dan. Eén daarvan is de vaste nodenaam: zonder die meldt
+*Aandacht* na elke update dat niet elke node dezelfde versie draait. Beheer je `compose.yaml` zelf, vergelijk het dan
+met dat van de nieuwe versie.
 
 De database migreert bij het starten. Op een vaste versie blijven: zet `HOMEPAGE_VERSION=v0.10.1` in `.env` (met of zonder `v`). Het
 dashboard toont dit commando in plaats van de knop.
+
+Verandert een update de database, dan maakt de container `api` eerst een dump: `voor-update-*.dump` in het volume
+`backups`. Mislukt dat, bijvoorbeeld omdat de schijf vol is, dan stopt de container met de reden in
+`docker compose logs api` en blijft de database zoals ze was; de vorige versie start dus nog. Toch bijwerken zonder die
+dump: `HOMEPAGE_SKIP_UPDATE_BACKUP=1` in `.env`. Terugzetten: zie [Back-up](backup.nl.md).
 
 ## Beheerd door ClusterForge
 

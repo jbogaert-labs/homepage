@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from . import nieuweservice as ns
+from . import appstate, nieuweservice as ns
 from .health import domains as dom, scan as hw, security, selfcheck as sc, snapshots as snap
 from .config import get_settings
 from .i18n import tr
@@ -69,8 +69,7 @@ def item(key: str, level: str, area: str, title: str, text: str = "", fix: dict 
 
 
 async def _state(db: AsyncSession, key: str) -> dict:
-    st = await db.get(AppState, key)
-    return dict(st.value or {}) if st else {}
+    return await appstate.value(db, key)
 
 
 def _cap(items: list[dict], area: str, title: str, fix: dict | None, key: str | None = None) -> list[dict]:
@@ -371,14 +370,15 @@ LOSS_WHY = {
 }
 
 
-def syslog_items(rx: dict | None, fix: dict) -> list[dict]:
+def syslog_items(rx: dict | None, fix: dict, node: str = "") -> list[dict]:
     """De syslog-ontvanger: draait hij, en raakten er logregels niet in de database? Oranje en zonder push: de
-    logregels zelf zijn geen storing, en een herstart van PostgreSQL 's nachts is geen reden om iemand te wekken."""
+    logregels zelf zijn geen storing, en een herstart van PostgreSQL 's nachts is geen reden om iemand te wekken. node: alleen als er meer dan één ontvanger is."""
     if rx is None:
         return []
     out = []
     if not rx["ok"]:
-        out.append(item("syslog", "warn", "homepage", "De syslog-ontvanger draait niet",
+        out.append(item(f"syslog:niet:{node}" if node else "syslog", "warn", "homepage",
+                        f"De syslog-ontvanger op {node} draait niet" if node else "De syslog-ontvanger draait niet",
                         f"{rx['why'][:1].upper()}{rx['why'][1:]}. Zonder ontvanger komen er geen logregels binnen en "
                         "werken de meldingsregels niet. Draait hij wel, dan kan hij misschien niet in de database "
                         "schrijven (schijf vol?). In de container: systemctl status homepage-syslog.", fix))
@@ -387,7 +387,9 @@ def syslog_items(rx: dict | None, fix: dict) -> list[dict]:
         n = loss["n"]
         # Bij een volle wachtrij of een te trage stop was de database de oorzaak.
         err = (rx.get("last_error") or {}).get("error") if loss.get("why") in (rxs.FULL, rxs.STOPPED) else None
-        out.append(item("syslog:verlies", "warn", "homepage", f"{_n(n)} logregel{'s' if n != 1 else ''} niet bewaard",
+        out.append(item(f"syslog:verlies:{node}" if node else "syslog:verlies", "warn", "homepage",
+                        f"{_n(n)} logregel{'s' if n != 1 else ''} niet bewaard op {node}" if node
+                        else f"{_n(n)} logregel{'s' if n != 1 else ''} niet bewaard",
                         LOSS_WHY.get(loss.get("why"), "") + (f" Laatste fout van de database: {err}" if err else ""),
                         fix, sig=loss["since"], since=loss["since"]))
     return out
@@ -430,7 +432,9 @@ async def homepage(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
                         "database. In de container: journalctl -u homepage-worker | grep uurtotalen.", fix,
                         # Negeren geldt een week; daarna (of als het weer even lukte) komt het terug.
                         sig=f"{hourly['until']}|{behind.days // 7}"))
-    out.extend(syslog_items(sc.syslog_status(await _state(db, rxs.STATE_KEY), now), fix))
+    receivers = await sc.syslog_nodes(db, now)
+    for rx in receivers:
+        out.extend(syslog_items(rx, fix, rx["node"] if len(receivers) > 1 else ""))
     mass = await _state(db, MASS_KEY)
     if mass.get("since"):
         since = _aware(datetime.fromisoformat(mass["since"]))
@@ -466,6 +470,10 @@ async def homepage(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     if conns.get("level"):
         out.append(item("db-verbindingen", conns["level"], "homepage", "PostgreSQL laat te weinig verbindingen toe",
                         str(conns.get("why") or ""), fix, sig=f"{conns.get('max')}|{conns.get('need')}"))
+    if s.get("ts_jobs"):
+        what = sc.tsjobs.describe(s["ts_jobs"])
+        out.append(item("ts-taken", "warn", "homepage", "TimescaleDB ruimt niet meer op", f"{what}. {sc.TS_JOBS}", fix,
+                        sig=what))
     disk = sc.disk_alert(s)
     if disk:
         pct = max((d.get("pct") or 0 for d in s.get("disks") or []), default=0)
@@ -483,10 +491,8 @@ def _restore(r: dict, now: datetime, fix: dict) -> list[dict]:
         return [item("selfrestore", "err", "homepage", "De back-up van het dashboard lukt niet terug te zetten",
                      f"{r.get('dump') or 'De nieuwste dump'}: {r.get('why') or 'onbekende fout'}. " +
                      (f"Wat pg_restore schreef, staat in {sc.RESTORE_LOG} bij de back-ups. " if r.get("log") else "") +
-                     f"Opnieuw proberen: {sc.RESTORE_RUN}.", fix,
+                     f"Opnieuw proberen: {sc.restore_run(r)}.", fix,
                      sig=r.get("at"), since=r.get("at"))]
-    if r.get("docker") and not r.get("status"):
-        return []  # bugaudit M4: geen maandelijkse test in Docker
     since = r.get("last_ok") or r.get("missing_since")
     days = (now - _aware(datetime.fromisoformat(since))).days if since else 0
     if days > sc.RESTORE_STALE.days:
@@ -494,7 +500,9 @@ def _restore(r: dict, now: datetime, fix: dict) -> list[dict]:
         return [item("selfrestore", "warn", "homepage",
                      f"De back-up van het dashboard is al {_days(days)} niet op een testdatabase teruggezet",
                      f"{skipped}Dat gebeurt elke 1e van de maand om 04:15 (homepage-backuptest.timer). Op de "
-                     f"container: {sc.RESTORE_RUN}", fix, sig=since)]
+                     f"container: {sc.RESTORE_RUN}" if not r.get("docker") else
+                     f"{skipped}De worker doet dat elke 1e van de maand vanaf 04:15. Nu testen: {sc.RESTORE_RUN_DOCKER}",
+                     fix, sig=since)]
     if r.get("status") == "overgeslagen":
         return [item("selfrestore", "warn", "homepage", "Test van de back-up van het dashboard overgeslagen",
                      str(r.get("why") or ""), fix, sig=r.get("at"))]
@@ -1260,6 +1268,16 @@ SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, netw
            clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_insecure, oidc_redirect_http, worker_slot, proxy_untrusted, proxy_no_xff, proxy_direct, node_klok, node_schijf, cloud_quota)
 
 
+# Wat de bronnen uit app_state lezen (appstate.py). Eentje vergeten kan geen kwaad: dat is dan een eigen vraag. Niet
+# ACK_KEY en andere sleutels die hetzelfde verzoek schrijft.
+PRELOAD = frozenset({
+    restoretest.STATE_KEY, noodplan.STATE_KEY, coverage.STATE_KEY, upd.KEY, hw.STATE_KEY, hw.SETTINGS_KEY, snap.STATE_KEY,
+    dom.STATE_KEY, sc.HEARTBEAT_KEY, rxs.STATE_KEY, MASS_KEY, sc.STATE_KEY, cluster.STATE_KEY, devices.STATE_KEY,
+    bc.CONFIG_KEY, "public_ip", zbx.STATE_KEY, "nodes", "node_bronnen", "oidc", "oidc_secret_check",
+    "oidc_redirect", "clusterforge_beheer", "forward_auth", "exposure_summary", "nieuwe_service", "token_expiry",
+    "check_webhooks", "plugins", "check_hourly", "secret_key_saved", "outside",
+})
+
 log = logging.getLogger("homepage.aandacht")
 # Hoe lang elke bron de laatste keer duurde, in ms (ronde 3 nr. 9). De diagnose toont het; trager dan SLOW_MS komt in
 # de log. Aandacht wordt elke 2 minuten per tabblad gevraagd: meten wat traag is, geen cache die oude punten laat staan.
@@ -1269,6 +1287,15 @@ SLOW_MS = 1000
 
 async def collect(db: AsyncSession, errors: dict[int, str] | None = None) -> dict:
     """{items, ignored, counts, stale}: stale zijn genegeerde punten die er niet meer zijn (de router ruimt ze op)."""
+    # Eén vraag voor wat de bronnen lezen, en meteen vers: het overzicht wachtte misschien net seconden op de tegels.
+    await appstate.preload(db, PRELOAD, ("pbs_problems:",))
+    try:
+        return await _collect(db, errors)
+    finally:
+        appstate.release(db)
+
+
+async def _collect(db: AsyncSession, errors: dict[int, str] | None) -> dict:
     now = datetime.now(timezone.utc)
     ctx: dict = {}
     items: list[dict] = []

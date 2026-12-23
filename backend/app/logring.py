@@ -5,8 +5,8 @@ zijn laatste regels bij: de API, de worker en de syslog-ontvanger. Elke regel wo
 patronen uit masking.py (tokens, wachtwoorden in urls, headers, ...). De geheimen die het dashboard zelf bewaart,
 maskeert de diagnose pas bij het downloaden: hier is geen database.
 
-De worker (bij zijn hartslag) en de syslog-ontvanger zetten hun regels elke minuut in AppState "logs:<rol>", alleen
-als er iets bijkwam. De API leest zijn eigen ring rechtstreeks.
+De worker (bij zijn hartslag) en de syslog-ontvanger zetten hun regels elke minuut in AppState "logs:<rol>:<node>",
+alleen als er iets bijkwam. De API leest zijn eigen ring rechtstreeks.
 """
 
 import asyncio
@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from .masking import cut_after, cut_before, mask
 from .models import AppState
+from .nodestaat import drop_old, key as node_key
 
 log = logging.getLogger("homepage.logring")
 
@@ -40,8 +41,13 @@ FORMAT = "%(levelname)s %(name)s: %(message)s"
 QUIET = ("httpx", "asyncssh")
 
 
-def state_key(role: str) -> str:
+def state_base(role: str) -> str:
+    """Per node een rij: nodestaat.per_node(db, state_base("worker")) geeft ze allemaal."""
     return f"logs:{role}"
+
+
+def state_key(role: str) -> str:
+    return node_key(state_base(role))
 
 
 # Een stuk tekst zonder spatie dat zo lang is, is een blob (base64, compacte JSON, ...). Het patroon voor key=value in
@@ -189,7 +195,7 @@ def crashes_saved(upto: int) -> None:
 
 
 async def flush(db: AsyncSession, role: str) -> bool:
-    """De laatste regels in AppState "logs:<rol>", alleen als er sinds de vorige keer iets bijkwam.
+    """De laatste regels in AppState "logs:<rol>:<node>", alleen als er sinds de vorige keer iets bijkwam.
     Geeft terug of er iets te bewaren was; de oproeper commit. Nieuwe crashes gaan meteen mee naar de crashlog."""
     from . import crashlog
 
@@ -203,6 +209,7 @@ async def flush(db: AsyncSession, role: str) -> bool:
         st.value = value
     else:
         db.add(AppState(key=state_key(role), value=value))
+        await drop_old(db, state_base(role))
     _flushed[role] = _ring.total
     return True
 

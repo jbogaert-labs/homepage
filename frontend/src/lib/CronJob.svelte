@@ -18,6 +18,7 @@
   let live = $state(null) // { out, running, code, s }
   let liveEl = $state()
   let ws
+  let weg = false
 
   async function load() {
     try {
@@ -26,7 +27,7 @@
       error = ''
     } catch (e) { error = e.message }
   }
-  onMount(() => { load(); return () => ws?.close() })
+  onMount(() => { load(); return () => { weg = true; ws?.close() } })
 
   // Dempen (geen meldingen meer als hij faalt) vraagt je 2FA; een naam geven of weer melden niet.
   async function patch(body) {
@@ -69,7 +70,7 @@
       else if (m.t === 'error') {
         live.running = false
         if (m.m === 'reauth_required' && !retried) {
-          try { await requestReauth(); start(true) } catch { live.out += `${t('alg.geannuleerd')}.\n` }
+          try { await requestReauth(); if (!weg) start(true) } catch { live.out += `${t('alg.geannuleerd')}.\n` }
         } else if (m.m.startsWith('buiten:')) {
           live.out += `\n${outsideMessage(m.m)}\n`
           signalOutside(m.m)

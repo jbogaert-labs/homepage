@@ -122,7 +122,7 @@ def test_web_zoekt_de_api_telkens_opnieuw_op(tmp_path):
     out = subprocess.run(["awk", "-v", "r=127.0.0.11", "-v", "u=api:18001", prog, str(site)], capture_output=True,
                          text=True, check=True).stdout
     assert "proxy_pass http://api:18001" not in out and "resolver 127.0.0.11 valid=10s ipv6=off;" in out
-    assert out.count("proxy_pass http://$homepage_api") == 5 and "set $homepage_api api:18001;" in out
+    assert out.count("proxy_pass http://$homepage_api") == 6 and "set $homepage_api api:18001;" in out
     if NGINX and shutil.which(NGINX):
         site.write_text(out)
         r = subprocess.run([NGINX, "-t", "-p", str(tmp_path), "-c", str(conf)], capture_output=True, text=True)

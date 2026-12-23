@@ -13,6 +13,10 @@ from urllib.parse import unquote_to_bytes
 from .i18n import tr
 
 MESSAGE = "Ongeldig teken in de invoer (NUL)"
+# A text body is read into memory before the route (and its login check) runs, so it has a limit of its own: the one of
+# nginx for everything but a backup upload.
+MAX_TEXT = 6 * 1024 * 1024
+TOO_LARGE = "Te groot (meer dan 6 MB)"
 # Only bodies that become text: JSON, a form, plain text. File uploads (chunks without a type, octet-stream,
 # multipart, images) are binary and never go into a text column.
 TEXT = ("application/json", "application/x-www-form-urlencoded", "text/")
@@ -23,7 +27,7 @@ OWN_CLEANUP = ("/api/push/", "/api/hooks/")
 ESCAPED_NUL = re.compile(rb"(?<!\\)(?:\\\\)*\\u0000", re.I)
 
 
-def has_nul(data: bytes) -> bool:
+def has_nul(data: bytes | bytearray) -> bool:
     return b"\x00" in data or ESCAPED_NUL.search(data) is not None
 
 
@@ -44,17 +48,19 @@ class NulMiddleware:
             return await self.app(scope, receive, send)
         # Read the body, check it and hand the same messages on. Text bodies here are small (JSON, a form, a webhook).
         messages = []
-        body = b""
+        body = bytearray()
         while True:
             msg = await receive()
             messages.append(msg)
             if msg["type"] != "http.request":
                 break
             body += msg.get("body", b"")
+            if len(body) > MAX_TEXT:
+                return await self._answer(send, 413, TOO_LARGE)
             if not msg.get("more_body"):
                 break
         if has_nul(body):
-            return await self._send_422(send)
+            return await self._answer(send, 422, MESSAGE)
         replay = iter(messages)
 
         async def again():
@@ -70,11 +76,11 @@ class NulMiddleware:
             await receive()  # websocket.connect
             await send({"type": "websocket.close", "code": 4400})
             return
-        await self._send_422(send)
+        await self._answer(send, 422, MESSAGE)
 
     @staticmethod
-    async def _send_422(send):
-        body = json.dumps({"detail": tr(MESSAGE)}).encode()
-        await send({"type": "http.response.start", "status": 422,
+    async def _answer(send, code: int, message: str):
+        body = json.dumps({"detail": tr(message)}).encode()
+        await send({"type": "http.response.start", "status": code,
                     "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
         await send({"type": "http.response.body", "body": body})

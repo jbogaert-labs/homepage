@@ -36,7 +36,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_db, get_maker, timed_out
-from .. import apitokens, viewer
+from .. import apitokens, appstate, viewer
 from ..deps import current_user
 from ..models import User
 from . import attention, cron, health, integrations, monitoring, network, notifications, outside, timeline, zabbix
@@ -84,6 +84,10 @@ _OP_SESSIE = {
 }
 if set(_OP_SESSIE) | {"widgets"} != set(DELEN):  # ook met python -O: elk deel moet een bron hebben
     raise RuntimeError("overzicht: DELEN en _OP_SESSIE lopen uiteen")
+
+# Wat de delen hierboven uit app_state lezen, in één vraag (appstate.py). Aandacht leest zijn eigen lijst, vlak ervoor.
+_VOORAF = ("zabbix", "updates", "cron", "health", "health_settings", "snapshots", "domains", "cluster", "coverage", "worker",
+           "selfcheck", "nodes", "forward_auth", "clusterforge_beheer", "oidc", "plugins")
 
 # Hoe lang elk deel duurde, in ms, de laatste METINGEN keer (ronde 4 nr. 9, zoals Aandacht in ronde 3 nr. 9). De
 # diagnose toont het, traagste eerst; trager dan TRAAG_MS komt in de log. Voor de tegels: de hele berekening (ook als
@@ -255,6 +259,12 @@ async def overzicht(request: Request, delen: str | None = None, vers: bool = Fal
     tot = asyncio.get_running_loop().time() + WIDGETS_BUDGET
     # Eerst de tegels starten: die lopen in hun eigen sessie naast de rest.
     taak = _tegels(request, user, vers) if "widgets" in gevraagd else None
+    if len(gevraagd - {"widgets", "aandacht"}) > 1:
+        try:
+            await appstate.preload(db, _VOORAF)
+        except Exception:
+            log.exception("overzicht: toestand vooraf lezen mislukt")  # dan leest elk deel zelf
+            await db.rollback()
     for naam in _OP_SESSIE:
         if naam in gevraagd and naam != "aandacht":
             await _deel(naam, request, user, db, uit, fouten)

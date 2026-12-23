@@ -359,10 +359,28 @@ async def pin_change(data: PinIn, request: Request, user: User = Depends(recent_
 
 # --- WebSocket ----------------------------------------------------------------
 
-async def _ws_user(ws: WebSocket, db: AsyncSession, reauth: bool = True) -> tuple[User | None, str]:
+WRONG_ORIGIN = ("Verkeerde origin: het adres in de browser is niet dat van het dashboard. Staat er een proxy op een "
+                "andere poort voor, zet dan HOMEPAGE_PUBLIC_URL op het adres in de browser")
+
+
+def own_origin(ws: WebSocket) -> bool:
+    """Komt de WebSocket van onze eigen pagina? De Origin (met poort) moet het adres van het verzoek zijn, of
+    HOMEPAGE_PUBLIC_URL: een proxy op een andere poort dan 80 of 443 geeft die poort meestal niet door."""
     origin = ws.headers.get("origin")
-    if not origin or urlsplit(origin).netloc != ws.headers.get("host"):
-        return None, "Verkeerde origin"
+    if not origin:
+        return False
+    o = urlsplit(origin)
+    if o.scheme not in ("http", "https") or not o.netloc:
+        return False
+    if o.netloc.lower() == (ws.headers.get("host") or "").lower():
+        return True
+    public = urlsplit(get_settings().public_url.strip())
+    return bool(public.netloc) and (o.scheme, o.netloc.lower()) == (public.scheme, public.netloc.lower())
+
+
+async def _ws_user(ws: WebSocket, db: AsyncSession, reauth: bool = True) -> tuple[User | None, str]:
+    if not own_origin(ws):
+        return None, WRONG_ORIGIN
     token = ws.cookies.get(COOKIE)
     sess = await db.get(Session, token_id(token)) if token else None
     now = datetime.now(timezone.utc)

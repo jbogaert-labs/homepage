@@ -1,3 +1,4 @@
+import logging
 import os
 import subprocess
 import sys
@@ -163,6 +164,12 @@ async def client(migrated):
         def _fk(conn, _):
             conn.execute("PRAGMA foreign_keys=ON")
     async with engine.begin() as conn:
+        if engine.dialect.name == "postgresql":
+            # Een vorige test die zelf een sessie opende (get_db zonder ze te sluiten), laat soms een transactie met sloten
+            # achter: de DROP TABLE hieronder zou daar eindeloos op wachten.
+            await conn.execute(text("SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                                    "WHERE datname = current_database() AND pid <> pg_backend_pid() "
+                                    "AND backend_type = 'client backend'"))
         if migrated:
             tables = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
             await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
@@ -217,3 +224,21 @@ def pytest_collection_modifyitems(config, items):
     from . import tijdreis
 
     tijdreis.skip_echte_klok(items)
+
+
+@pytest.fixture
+def ring(monkeypatch):
+    """logring.install() in een test: daarna de handlers en niveaus terug zoals ze waren."""
+    from app import logring
+    root = logging.getLogger()
+    levels = {n: logging.getLogger(n).level for n in ("", *logring.QUIET)}
+    monkeypatch.setattr(logring, "_ring", None)
+    monkeypatch.setattr(logring, "_started", None)
+    monkeypatch.setattr(logring, "_flushed", {})
+    yield
+    for lg in (root, logging.getLogger("uvicorn.error")):
+        for h in list(lg.handlers):
+            if isinstance(h, (logring.RingHandler, logring._Stderr)):
+                lg.removeHandler(h)
+    for n, lv in levels.items():
+        logging.getLogger(n).setLevel(lv)

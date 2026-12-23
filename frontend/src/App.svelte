@@ -40,7 +40,7 @@
 
   async function refresh() {
     try {
-      state = await api('/auth/state')
+      state = await api('/auth/state', { timeout: 20000 })
       error = ''
       document.title = state.site_name || 'LabBeacon'
       if (state.user?.kleurmodus) kiesModus(state.user.kleurmodus)

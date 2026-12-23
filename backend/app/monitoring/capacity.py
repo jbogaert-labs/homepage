@@ -64,6 +64,8 @@ async def sample(db: AsyncSession, clients: HttpClients, now: datetime | None = 
     now = now or datetime.now(timezone.utc)
     n = 0
     for svc in (await db.execute(select(Service).where(Service.type == "proxmox"))).scalars().all():
+        # Geen transactie open terwijl de API antwoordt (databaseonderzoek DB-14).
+        await db.commit()
         try:
             res = await build(svc, clients).resources()
         except IntegrationError as e:

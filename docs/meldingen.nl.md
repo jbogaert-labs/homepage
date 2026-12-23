@@ -28,7 +28,8 @@ Bij elke check (**✎ bewerken → Monitoring**) kies je hoe hij meldt, zoals bi
 
 - **Melden**: hier en op je gsm, ook meteen via ntfy, alleen hier (🔔), of niet (alleen de tijdlijn).
 - **Webhook**: een eigen adres dat elke melding over de tegel als JSON krijgt (Discord, Slack, Home Assistant, n8n),
-  met een knop **test**. Meer in [Checks](checks.md#wanneer-down-en-wat-meldt-het).
+  met een knop **test**. `id` is het nummer van de melding: na een storing van de database kan er één dubbel aankomen,
+  met hetzelfde `id`. Meer in [Checks](checks.md#wanneer-down-en-wat-meldt-het).
 
 ---
 

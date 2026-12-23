@@ -20,6 +20,8 @@
   let term, fit, search, ws
   let lastSel = ''
   let toastTimer
+  // Het tabblad is dicht: na de vraag om de 2FA-code niet alsnog verbinden (een shell die niemand meer ziet).
+  let weg = false
 
   const enc = new TextEncoder()
   const dim = (s) => `\x1b[90m${s}\x1b[0m\r\n`
@@ -51,7 +53,9 @@
       else if (m.t === 'ready') { setState('verbonden'); if (active) term.focus() }
       else if (m.t === 'error' && m.m === 'reauth_required') {
         // Na 15 minuten vraagt opnieuw verbinden weer de 2FA-code.
-        try { await requestReauth(); connect() } catch { term.write(red(t('ts.bevestiging'))); setState('fout') }
+        try { await requestReauth(); if (sock === ws && !weg) connect() } catch {
+          if (weg) return
+          term.write(red(t('ts.bevestiging'))); setState('fout') }
       }
       else if (m.t === 'error' && m.m.startsWith('buiten:')) { term.write(red(outsideMessage(m.m))); setState('fout'); signalOutside(m.m) }
       else if (m.t === 'error') { hostkey = null; term.write(red(m.m)); setState('fout') }
@@ -115,7 +119,7 @@
 
   export async function copy() {
     const sel = term.getSelection()
-    if (sel && (await copyText(sel))) say('gekopieerd')
+    if (sel && (await copyText(sel))) say(t('logsetup.gekopieerd'))
   }
 
   // --- Voor het venster eromheen ------------------------------------------------
@@ -178,7 +182,7 @@
     })
     const up = () => setTimeout(async () => {
       const sel = term.getSelection()
-      if (sel && (await copyText(sel))) say('gekopieerd')
+      if (sel && (await copyText(sel))) say(t('logsetup.gekopieerd'))
     }, 0)
     el.addEventListener('mouseup', (e) => { if (e.button === 0) up() })
     // Rechtsklik = plakken, middenklik = laatste selectie plakken.
@@ -203,7 +207,7 @@
     const ro = new ResizeObserver(() => { if (el.offsetParent) fit.fit() })
     ro.observe(el)
     connect()
-    return () => { ro.disconnect(); clearTimeout(toastTimer); try { ws?.close() } catch { /* */ } term.dispose() }
+    return () => { weg = true; ro.disconnect(); clearTimeout(toastTimer); try { ws?.close() } catch { /* */ } term.dispose() }
   })
 
   $effect(() => {

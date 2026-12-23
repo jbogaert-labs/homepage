@@ -138,6 +138,10 @@ Draait het dashboard als cluster (template `homepage`), dan:
   node die weg is uit het cluster haal je eruit met *vergeet*. Het auditlog onthoudt per regel welke node het verzoek
   afhandelde, en een mislukte login via Authentik noemt de node. Een node toevoegen: zie de
   [draaiboeken](handleiding.md#draaiboeken).
+- **Verbindingen met de database**: elke node opent er tot 25 (API 20, syslog 5), en de ene worker tot 40. Met drie
+  nodes is dat 115, meer dan de 100 die PostgreSQL standaard toelaat. Zet `max_connections = 200` in de instellingen
+  van PostgreSQL (op elke databaseserver, daarna herstarten), of verklein `HOMEPAGE_DB_POOL_API` op elke node. De
+  zelfcontrole telt de nodes mee en waarschuwt als het te krap is.
 - **Klok, schijf en VIP per node**: de tabel *nodes* toont ook hoeveel de klok van elke node afwijkt van die van de
   database, de vrije schijf en de load (van de worker, elke minuut), en welke node nu de VIP heeft (uit de sync van
   ClusterForge). Wijkt een klok meer dan 30 seconden af, dan staat dat oranje in **!** Aandacht en zegt het
@@ -163,3 +167,36 @@ Draait het dashboard als cluster (template `homepage`), dan:
   het, kies *nu synchroniseren*.
 - **"ConnectError"**: het dashboard bereikt ClusterForge niet. Kijk het adres na (op IP) en de firewall (OPNsense)
   tussen het dashboard en ClusterForge.
+
+### Back-up van de database
+
+De code van het dashboard maakt op een cluster zelf geen back-up: de nachtelijke dump hoort bij de installatie op Debian
+en Docker. Kijk dus eerst na of ClusterForge (of de databaseserver) er een maakt, en waar die staat. Is dat niet zo, laat
+dan elke node elke nacht een dump maken met het script uit de code. Dan is er ook een van vannacht als een node uitvalt.
+Een kopie op een ander toestel blijft nodig: een cluster beschermt niet tegen een foute wijziging of een gewiste tabel.
+
+Op elke node, als root (pas de map van de code aan, en vul de gegevens uit `HOMEPAGE_DATABASE_URL` in; `pg_dump` moet
+minstens zo nieuw zijn als de databaseserver):
+
+```sh
+install -d -o homepage -g homepage -m 750 /var/backups/homepage
+cat > /etc/cron.d/homepage-backup <<'EOF'
+30 3 * * * homepage PGHOST=<database> PGUSER=<gebruiker> PGPASSFILE=/etc/homepage-pgpass PGDATABASE=homepage sh <map van de code>/deploy/homepage-backup.sh
+EOF
+```
+
+In `/etc/homepage-pgpass` staat één regel, `<database>:5432:homepage:<gebruiker>:<wachtwoord>`, eigendom van `homepage`
+met rechten 600. De 5 nieuwste dumps blijven.
+
+Elke node meldt elk uur zijn nieuwste dump. **Gezondheid → LabBeacon zelf** toont ze per node, en de database onthoudt
+wanneer en op welke node de laatste lukte. Is de nieuwste van alle nodes ouder dan 36 uur, dan komt er een melding.
+
+**Terugzetten** gebeurt één keer, op de hoofdserver van de database (de kopieën volgen vanzelf):
+
+1. Stop op **elke** node de API, de worker en syslog (`systemctl stop cf-homepage-api cf-homepage-worker`, en de dienst
+   van syslog). Anders schrijft een andere node verder in de oude database.
+2. Maak de database leeg aan en zet de dump terug, met de opdrachten `dropdb`, `createdb` en `pg_restore` uit
+   `LEESMIJ.txt` bij de kopie, of uit [Back-up](backup.nl.md) (deel Docker). Met TimescaleDB horen
+   `timescaledb_pre_restore()` en `timescaledb_post_restore()` erbij.
+3. Zet dezelfde `secret.key` als toen op elke node.
+4. Pas in ClusterForge de versie opnieuw toe: dat voert de databasemigraties uit. Start daarna de diensten.

@@ -53,7 +53,7 @@
   }
   // Een kopie als nieuw runbook: de stappen blijven, je past aan en bewaart.
   function duplicate() {
-    const name = `${form.name} (kopie)`.slice(0, 80)
+    const name = `${form.name} ${t('rb.kopie')}`.slice(0, 80)
     sel = 'nieuw'
     form = { name, description: form.description, steps: form.steps.map((s) => ({ ...s })) }
     proef = null
