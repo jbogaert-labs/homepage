@@ -150,6 +150,8 @@ for an existing installation see *Installation → Requirements*.
   a Proxmox tile was removed.
 - English interface: the remaining fixed Dutch texts are translated (capacity, API manager, tile form, maintenance
   question, confirmation buttons, slow and loss notes); a test keeps new ones out.
+- Webhook per check: when the database drops while alerts are being sent, the next round continues where it stopped
+  instead of sending everything again. The JSON now has the `id` of the alert.
 - ntfy messages started with "Homepage:" instead of the new name; they now start with "LabBeacon:".
 - A fresh installation no longer shows "Emergency plan outdated: something looked like a secret" (the default
   database password and the default ntfy topic counted as secrets) or "No recent backup" during its first day.
