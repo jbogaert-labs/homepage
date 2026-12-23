@@ -27,6 +27,8 @@ for an existing installation see *Installation → Requirements*.
   90 % panel with 12 px blur and the top bar is 82 % opaque.
 
 ### Changed
+- Web server: faster loading (better compression, no English texts for complete languages, reused TLS sessions), TLS
+  1.2 only with forward secrecy, and API answers are not stored by caches.
 - Logo uploads accept PNG, JPEG and WebP up to 1 MB, backgrounds up to 5 MB (was 0.5 MB and 3.9 MB); GIF and
   AVIF are converted in the browser first. nginx accepts request bodies up to 6 MB (was 4 MB).
 - `HOMEPAGE_NPM_IP` takes a comma-separated list of addresses and networks everywhere it is used (the nginx of the
@@ -118,6 +120,17 @@ for an existing installation see *Installation → Requirements*.
   merge. The documentation deploy uses a per-attempt artifact name and retries once after 30 seconds.
 
 ### Fixed
+- Terminals and live cron views open when the dashboard runs on a custom port (`http://address:8080`). Behind a proxy
+  on another port, set `HOMEPAGE_PUBLIC_URL` to the address in the browser.
+- *APIs → Restore*: an uploaded database dump may be up to 2 GB; it was cut off at 6 MB. Your 2FA code is asked before
+  the upload starts. Other requests over 6 MB get a clear message.
+- The public status page is readable again for visitors with a light system theme.
+- A server or connection that hangs is now reported (*No connection*) instead of waiting forever, gateway errors are
+  explained, and a page whose texts could not be loaded says so and offers a reload.
+- Double-clicking a button sends the change once, and automatic refreshes no longer pile up on a slow connection.
+- A terminal or live view that you close during the 2FA question no longer connects in the background.
+- The last Dutch texts and labels in the English interface; date fields in light mode; labels for screen readers on
+  tabs, groups and the notification bell.
 - One secret that a node cannot decrypt (a different `secret.key`, or a dump restored on a new installation) no
   longer breaks the dashboard with HTTP 500. The tile shows "secret unreadable" and the secrets can be entered again;
   integrations, SSH scans and self-healing report a clear error; signing in with 2FA explains how to recover.
