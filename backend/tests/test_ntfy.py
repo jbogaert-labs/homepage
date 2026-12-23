@@ -277,6 +277,31 @@ async def test_flood_is_capped(authed):
     assert not any("poort 0 dicht" in m["title"] for m in fake.sent)
 
 
+async def test_opgelost_in_een_bundel_sluit_het_probleem(authed):
+    """Meer dan 5 berichten in een ronde: de oudste gaan samen in een bundel. Zit "Opgelost" daarbij, dan is het probleem
+    gesloten, en komt het meteen weer door als het terugkeert."""
+    await _enable(authed)
+    fake = FakeNtfy()
+    t = datetime.now(timezone.utc)
+    await _run(fake, t)
+
+    async def meld(minutes, title, level, key):
+        await _notify_at(t + timedelta(minutes=minutes), title=title, level=level, source="beveiliging", key=key,
+                         recovers="err" if level == "ok" else None)
+    await meld(1, "IP op lijst", "err", "ip")
+    await _run(fake, t + timedelta(minutes=1))
+    await meld(2, "IP van lijst", "ok", "ip")
+    for i in range(6):
+        await meld(2, f"Melding {i}", "err", f"k{i}")
+    await _run(fake, t + timedelta(minutes=2))
+    bundle = next(m for m in fake.sent if m["title"].endswith("meldingen meer"))
+    assert "Opgelost: IP van lijst (ip)" in bundle["message"]
+    assert "ip" not in [p["id"] for p in (await authed.get("/api/ntfy")).json()["open"]]
+    await meld(3, "IP op lijst", "err", "ip")
+    await _run(fake, t + timedelta(minutes=3))
+    assert fake.sent[-1]["title"] == "LabBeacon: IP op lijst"
+
+
 async def test_aanmeldingen_alleen_met_vink(authed):
     await _enable(authed)
     fake = FakeNtfy()
