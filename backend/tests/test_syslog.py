@@ -451,7 +451,7 @@ async def test_start_without_database(receiver, monkeypatch, tmp_path):
         await w.drain()
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as u:
             u.sendto(b"<14>h2 app: via udp", ("127.0.0.1", port))
-        await _until(lambda: rx.received == 2)
+        await _until(lambda: rx.received == 2 and rx.down_since is not None)
         await asyncio.sleep(0.2)
         assert not task.done() and rx.down_since is not None and rx.backlog() == 2
         # Niet gegokt (vroeger: True, en dan op TimescaleDB zelf opruimen). SQLite is nooit TimescaleDB: dat weet de
