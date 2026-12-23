@@ -1399,6 +1399,9 @@
  "Was {0}. Van buitenaf is het dashboard misschien niet bereikbaar.": "Was {0}. The dashboard may not be reachable from outside.",
  "Geen antwoord van 1.1.1.1 of ipify (geen internet?)": "No answer from 1.1.1.1 or ipify (no internet?)",
  "Publiek IP gewijzigd": "Public IP changed",
+ "{0} staat op dezelfde schijf als de back-ups zelf: er is geen NAS-share, PBS-opslag of USB-schijf aan gekoppeld (of de koppeling viel weg). Niets gekopieerd": "{0} is on the same disk as the backups themselves: no NAS share, PBS storage or USB drive is mounted there (or the mount was lost). Nothing copied",
+ "{0} is veranderd sinds de back-up gemaakt werd (de controlesom klopt niet): niet gekopieerd": "{0} has changed since the backup was made (the checksum does not match): not copied",
+ "de kopie van {0} verschilt van het origineel": "the copy of {0} differs from the original",
  "{0} → {1}\nControleer DNS-records of firewallregels die het oude IP gebruiken.": "{0} → {1}\nCheck DNS records or firewall rules that use the old IP.",
  "mount point zonder backup=1": "mount point without backup=1",
  "{0}-mapping {1}": "{0} mapping {1}",
@@ -3560,8 +3563,5 @@
  "Alle nodes van cluster {name} draaien weer dezelfde Proxmox-release; alleen het patchniveau verschilt nog": "All nodes of cluster {name} run the same Proxmox release again; only the patch level still differs",
  "niet na te gaan of CT {0} verhuisde: {1}": "cannot tell whether CT {0} moved: {1}",
  "niet na te gaan of CT {0} verhuisde": "cannot tell whether CT {0} moved",
- "CT {0} staat nu op {1}: ruim de snapshot daar op": "CT {0} is now on {1}: clean up the snapshot there",
- "{0} staat op dezelfde schijf als de back-ups zelf: er is geen NAS-share, PBS-opslag of USB-schijf aan gekoppeld (of de koppeling viel weg). Niets gekopieerd": "{0} is on the same disk as the backups themselves: no NAS share, PBS storage or USB drive is mounted there (or the mount was lost). Nothing copied",
- "{0} is veranderd sinds de back-up gemaakt werd (de controlesom klopt niet): niet gekopieerd": "{0} has changed since the backup was made (the checksum does not match): not copied",
- "de kopie van {0} verschilt van het origineel": "the copy of {0} differs from the original"
+ "CT {0} staat nu op {1}: ruim de snapshot daar op": "CT {0} is now on {1}: clean up the snapshot there"
 }
