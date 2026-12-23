@@ -133,6 +133,9 @@ for an existing installation see *Installation → Requirements*.
   minutes.
 - Cluster: "the worker still runs the old version" no longer appears on nodes that built the same code at another
   moment; the heartbeat now carries the node and a content fingerprint.
+- Without TimescaleDB, a disk above 75% full no longer makes the dashboard delete all log lines but the last three days:
+  PostgreSQL does not give that space back to the disk. It now deletes at most one day of lines every 24 hours, and
+  only from 90%.
 - Docker: no more warning about a monthly restore test that does not exist there, and one fixed node name for all
   containers (`HOMEPAGE_NODE_NAME`, default `docker`) so updates no longer leave ghost nodes behind.
 - Docker: *About & updates* and the docs now say to update with the installer, which also refreshes `compose.yaml`. With
@@ -142,6 +145,10 @@ for an existing installation see *Installation → Requirements*.
 - Docker: the web container looks up the API through Docker's DNS on every request, so restarting only the API no
   longer gives 502 errors.
 - No certificate notification during maintenance; the expiry date is still kept.
+- A secret that a node cannot decrypt, continued. Webhooks, push addresses and configuration versions explain it
+  instead of giving a server error, and a manual update on such a host ends with a clear reason and the usual
+  notification. Changing the address of such a tile or API asks for the same confirmation as always, and moving the
+  tile to API management is refused, so its stored keys stay intact.
 - Nightly updates: an unexpected error while rolling back no longer stops the other runs of the night; with the hour
   set to 2 the updates also run in the night of the change to summer time.
 - A manual update that can no longer run now sends the usual notification.
@@ -151,7 +158,8 @@ for an existing installation see *Installation → Requirements*.
 - Rolling back and cleaning up update snapshots look up the current node of a VM or container after a migration.
 - The off-site copy keeps the time of each dump, so Health shows the newest dump as newest.
 - ntfy: a failure halfway through a round no longer sends the first messages again; messages bundled into "N more"
-  get no separate "resolved" message later.
+  get no separate "resolved" message later. A "resolved" inside such a bundle closes the problem, so you hear about it
+  again as soon as it returns.
 - Cluster: nodes that start at the same time no longer overwrite each other's report; only one node sends "the
   worker is not running".
 - Cluster: nodes that migrate the database at the same time wait for each other instead of one of them failing. A

@@ -362,8 +362,9 @@ async def _send_now(db: AsyncSession, client: httpx.AsyncClient, cfg: dict, st: 
         if not error:
             # Bugaudit 22/12 (L6): de bundel heeft geen eigen probleem-ID per melding; dus ook geen "Opgelost" per
             # probleem achteraf. Komt het probleem terug, dan krijgt het zijn eigen bericht.
+            # Een "Opgelost" in de bundel sluit het probleem wel: anders bleef het tot een dag stil als het terugkwam.
             for n, _ in rest:
-                _remember(n, sent, now, published=False)
+                _remember(n, sent, now, published=n.level == "ok")
     if error:
         attempts = int(value.get("meteen_pogingen") or 0) + 1
         wait = BACKOFF[min(attempts, len(BACKOFF)) - 1]

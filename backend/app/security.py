@@ -92,8 +92,8 @@ class Unreadable(ValueError):
     """Een geheim dat met een andere secret.key versleuteld is (een node met een andere sleutel, of een dump die op een
     nieuwe installatie teruggezet is). Een ValueError, zodat elk bestaand vangnet het als gewone fout ziet."""
 
-    def __init__(self) -> None:
-        super().__init__("geheim onleesbaar: versleuteld met een andere secret.key")
+    def __init__(self, tekst: str = "geheim onleesbaar: versleuteld met een andere secret.key") -> None:
+        super().__init__(tekst)
 
 
 def decrypt(value: str) -> str:
@@ -122,6 +122,14 @@ def decrypt_json(value: str | None, *, strict: bool = False) -> dict:
         return {}
 
 
+def decrypt_or_none(value: str) -> str | None:
+    """Voor wat een scherm toont: None als deze node het niet kan ontsleutelen."""
+    try:
+        return decrypt(value)
+    except Unreadable:
+        return None
+
+
 def readable(value: str | None) -> bool:
     """False als er geheimen zijn die deze node niet kan ontsleutelen."""
     if not value:
@@ -131,6 +139,21 @@ def readable(value: str | None) -> bool:
     except Unreadable:
         return False
     return True
+
+
+def merge_secrets(value: str | None, new: dict[str, str | None]) -> str | None:
+    """Een bewaarde set bijwerken met wat het formulier stuurt: een lege waarde wist die sleutel. Is de set onleesbaar
+    voor deze node, dan vervangt een nieuwe waarde haar; valt er niets in te vullen, dan blijft ze staan (met de juiste
+    secret.key is ze weer te lezen)."""
+    if not any(v not in (None, "") for v in new.values()) and not readable(value):
+        return value
+    current = decrypt_json(value)
+    for k, v in new.items():
+        if v in (None, ""):
+            current.pop(k, None)
+        else:
+            current[k] = v
+    return encrypt_json(current)
 
 
 def rotate_setup_token() -> str | None:

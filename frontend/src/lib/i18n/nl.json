@@ -3155,6 +3155,7 @@
  "welkom.demo": "<b>Eerst rondkijken?</b> Dit vult het dashboard met verzonnen diensten en een week geschiedenis. Verwijder de pagina's als je klaar bent.",
  "welkom.cf_later": "<b>Gebruik je ClusterForge?</b> Dan wordt elke dienst die ClusterForge kent een tegel, en blijft die vanzelf bijgewerkt. Eén sleutel: in ClusterForge Instellingen → Dashboard-API (homepage) → Token maken.",
  "sf.geheimen_onleesbaar": "De bewaarde geheimen zijn op deze node niet te lezen (andere secret.key). Zet de juiste secret.key terug, of vul de geheimen opnieuw in: bewaren vervangt ze.",
+ "geheim.adres_onleesbaar": "Dit adres is op deze node niet te tonen (ze heeft een andere secret.key). Waar het al in gebruik is, werkt het nog. Zet de juiste secret.key terug, of maak een nieuw adres.",
  "tile.geheim_onleesbaar": "⚠ geheim onleesbaar",
  "ace.plus_veld": "+ veld",
  "ace.plus_kolom": "+ kolom",
