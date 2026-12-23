@@ -736,7 +736,7 @@ async def test_flush_alleen_bij_nieuwe_regels(client, ring):
     logging.getLogger("homepage.worker").info("eerste regel")
     assert await logring.flush(db, "worker") is True
     await db.commit()
-    st = await db.get(AppState, "logs:worker")
+    st = await db.get(AppState, logring.state_key("worker"))
     assert st.value["lines"][-1]["msg"] == "eerste regel" and st.value["pid"] == os.getpid()
     at = st.value["at"]
     assert await logring.flush(db, "worker") is False
@@ -746,7 +746,7 @@ async def test_flush_alleen_bij_nieuwe_regels(client, ring):
     logging.getLogger("homepage.worker").warning("tweede regel")
     await Worker.beat(SimpleNamespace(maker=maker, started=datetime.now(timezone.utc)))
     await db.rollback()
-    st = await db.get(AppState, "logs:worker", populate_existing=True)
+    st = await db.get(AppState, logring.state_key("worker"), populate_existing=True)
     assert st.value["lines"][-1]["msg"] == "tweede regel" and (await db.get(AppState, "worker")) is not None
     assert st.value["at"] >= at
 
@@ -756,7 +756,7 @@ async def test_flush_alleen_bij_nieuwe_regels(client, ring):
         for _ in range(300):
             await asyncio.sleep(0.01)
             await db.rollback()
-            if await db.get(AppState, "logs:syslog", populate_existing=True):
+            if await db.get(AppState, logring.state_key("syslog"), populate_existing=True):
                 break
         else:
             raise AssertionError("logs:syslog niet bewaard")
@@ -790,6 +790,6 @@ async def test_export_toont_de_logregels(authed, ring):
     await agen.aclose()
     logs = (await _diagnose(authed))["logs"]
     assert logs["api"]["regels"][-1]["msg"] == "iets in de API" and logs["api"]["pid"] == os.getpid()
-    assert len(logs["worker"]["regels"]) == 200 and logs["worker"]["regels"][-1]["msg"] == "w299"
-    assert logs["worker"]["pid"] == 7 and logs["syslog"]["regels"] == []
+    assert len(logs["worker"]) == 1 and len(logs["worker"][0]["regels"]) == 200 and logs["worker"][0]["regels"][-1]["msg"] == "w299"
+    assert logs["worker"][0]["pid"] == 7 and logs["syslog"] == []
     assert "journalctl" in logs["tip"]

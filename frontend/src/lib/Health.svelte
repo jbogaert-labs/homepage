@@ -63,7 +63,7 @@
   // De klok van de browser kan iets achterlopen op die van de server: nooit "zo meteen" voor iets dat al gebeurde.
   const ago = (ts) => rel(ts, Math.max(now, Date.parse(ts)))
   const LEVEL = { ok: t('exp.f_ok'), warn: t('hl.opletten'), err: t('bk.probleem'), unknown: t('sd.onbekend') }
-  // Waarom de syslog-ontvanger regels niet bewaarde (AppState "syslog", loss.why).
+  // Waarom de syslog-ontvanger regels niet bewaarde (AppState "syslog:<node>", loss.why).
   const LOSS = { vol: t('hl.loss_vol'), geweigerd: t('hl.loss_geweigerd'), gestopt: t('hl.loss_gestopt') }
   const num = (n) => (n ?? 0).toLocaleString(dateLocale())
   const age = (h) => h == null ? '—' : h >= 8760 ? t('hl.jaar', { n: (h / 8760).toFixed(1) }) : h >= 720 ? t('hl.maanden', { n: Math.round(h / 720) }) : t('hist.dagen', { n: Math.round(h / 24) })
@@ -74,7 +74,8 @@
   let snaps = $derived(data?.snapshots?.items || [])
   let oldSnaps = $derived(snaps.filter((s) => (s.age_days || 0) >= (data?.settings?.snapshot_days || 14)))
   let sc = $derived(data?.selfcheck || {})
-  let rx = $derived(data?.syslog)
+  // Per node een ontvanger; null: nog nooit gemeld.
+  let receivers = $derived(data?.syslog?.length ? data.syslog : [null])
   let rt = $derived(sc.restore || {})
   let rtTables = $derived(Object.entries(rt.tables || {}))
   let s = $derived(data?.summary)
@@ -375,20 +376,22 @@
           {#each data.nodes.problemen as p (p)}<p class="small w">{p}</p>{/each}
         </div>
       {/if}
-      <div class="host lv-{!rx ? 'unknown' : !rx.ok || rx.loss || rx.down_since ? 'warn' : 'ok'}">
-        <div class="hh"><b>{t('hl.syslog')}</b>
-          {#if rx}<span class="right"><span class="pill lv-{rx.ok ? 'ok' : 'warn'}">{rx.ok ? t('hl.draait') : t('hl.draait_niet')}</span></span>{/if}</div>
-        {#if !rx}
-          <p class="dim small">{t('hl.niet_gemeld')}</p>
-        {:else}
-          <p class="small">{rx.ok ? t('hl.leven', { a: ago(rx.started), b: ago(rx.at) }) : rx.why}</p>
-          <p class="dim small">{t('hl.regels', { a: num(rx.received), b: num(rx.stored), c: num(rx.lost) })}</p>
-          {#if rx.down_since}<p class="small w">{t('hl.wacht_db', { tijd: ago(rx.down_since), n: num(rx.backlog) })}</p>{/if}
-          {#if rx.loss}<p class="small w">{t('hl.loss', { n: num(rx.loss.n), a: ago(rx.loss.since), b: ago(rx.loss.at) })}{LOSS[rx.loss.why] ? ` (${LOSS[rx.loss.why]})` : ''}</p>{/if}
-          {#if rx.last_error}<p class="dim small">{t('hl.db_fout', { tijd: ago(rx.last_error.since) })}{rx.last_error.until ? `, ${t('hl.opgelost', { tijd: ago(rx.last_error.until) })}` : ''}: {rx.last_error.error}</p>{/if}
-          {#if !rx.ok}<p class="dim small">{t('hl.op_container')}: <code>systemctl status homepage-syslog</code></p>{/if}
-        {/if}
-      </div>
+      {#each receivers as rx (rx?.node)}
+        <div class="host lv-{!rx ? 'unknown' : !rx.ok || rx.loss || rx.down_since ? 'warn' : 'ok'}">
+          <div class="hh"><b>{t('hl.syslog')}</b>{#if receivers.length > 1}<small>{rx.node}</small>{/if}
+            {#if rx}<span class="right"><span class="pill lv-{rx.ok ? 'ok' : 'warn'}">{rx.ok ? t('hl.draait') : t('hl.draait_niet')}</span></span>{/if}</div>
+          {#if !rx}
+            <p class="dim small">{t('hl.niet_gemeld')}</p>
+          {:else}
+            <p class="small">{rx.ok ? t('hl.leven', { a: ago(rx.started), b: ago(rx.at) }) : rx.why}</p>
+            <p class="dim small">{t('hl.regels', { a: num(rx.received), b: num(rx.stored), c: num(rx.lost) })}</p>
+            {#if rx.down_since}<p class="small w">{t('hl.wacht_db', { tijd: ago(rx.down_since), n: num(rx.backlog) })}</p>{/if}
+            {#if rx.loss}<p class="small w">{t('hl.loss', { n: num(rx.loss.n), a: ago(rx.loss.since), b: ago(rx.loss.at) })}{LOSS[rx.loss.why] ? ` (${LOSS[rx.loss.why]})` : ''}</p>{/if}
+            {#if rx.last_error}<p class="dim small">{t('hl.db_fout', { tijd: ago(rx.last_error.since) })}{rx.last_error.until ? `, ${t('hl.opgelost', { tijd: ago(rx.last_error.until) })}` : ''}: {rx.last_error.error}</p>{/if}
+            {#if !rx.ok}<p class="dim small">{t('hl.op_container')}: <code>systemctl status homepage-syslog</code></p>{/if}
+          {/if}
+        </div>
+      {/each}
       <div class="host lv-{!sc.checked_at ? 'unknown' : sc.stale || sc.verified?.ok === false || rt.status === 'fout' ? 'err' : rt.status === 'overgeslagen' ? 'warn' : 'ok'}">
         <div class="hh"><b>back-up</b><small>{sc.backup_dir}</small>
           {#if sc.checked_at}<span class="right"><span class="pill lv-{sc.stale ? 'err' : 'ok'}">{sc.stale ? t('hl.te_oud') : t('hl.recent')}</span></span>{/if}</div>

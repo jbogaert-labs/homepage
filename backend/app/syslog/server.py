@@ -7,7 +7,7 @@ is: de schrijver houdt zijn batch vast en probeert opnieuw, telkens iets later (
 (QUEUE_MAX regels), dan leest de ontvanger niet verder op TCP: rsyslog op de afzender (uitgerold vanuit het dashboard)
 houdt de regels dan in zijn eigen wachtrij. UDP kan niet wachten: daar valt de nieuwe regel weg (wat al in de
 wachtrij staat blijft, ook de TCP-regels die de afzender als afgeleverd beschouwt). Wat verloren gaat, wordt geteld en
-elke minuut met een teken van leven bewaard in AppState "syslog"; Aandacht en Gezondheid › homepage tonen het. Lukt
+elke minuut met een teken van leven bewaard in AppState "syslog:<node>"; Aandacht en Gezondheid › homepage tonen het. Lukt
 dat bij het stoppen niet meer (database weg), dan wacht het in een klein bestand tot de volgende start (keep_loss).
 
 Een regel houdt zijn eigen tijd (RFC 5424, zoals het dashboard rsyslog uitrolt) als die hoogstens een uur van de
@@ -37,7 +37,8 @@ from .. import logring
 from ..config import get_settings
 from ..db import delete_before, ensure_state, get_engine, sqlstate
 from ..masking import mask
-from ..models import LogEntry, LogRule, Notification
+from ..models import AppState, LogEntry, LogRule, Notification
+from ..nodestaat import drop_old, key as node_key
 from .parse import SEVERITIES, Parsed, parse
 
 log = logging.getLogger("homepage.syslog")
@@ -59,7 +60,7 @@ LAST_FIRE_MAX = 5000
 # Database weg: opnieuw na 1 s, dan telkens dubbel zo lang, hoogstens 30 s.
 RETRY_FIRST = 1.0
 RETRY_MAX = 30.0
-STATE_KEY = "syslog"
+STATE_KEY = "syslog"  # per node een rij: nodestaat.py
 STATUS_EVERY = 60
 # Bij het stoppen (systemctl stop of restart, ook bij elke update): zo lang mag het wegschrijven van de wachtrij duren.
 DRAIN_SECONDS = 10
@@ -448,7 +449,7 @@ class Receiver:
             self.current = []
 
     def status(self, prev: dict) -> tuple[dict, int]:
-        """De waarde voor AppState "syslog": teken van leven, tellers, de laatste databasefout en het verlies. Nieuw
+        """De waarde voor AppState "syslog:<node>": teken van leven, tellers, de laatste databasefout en het verlies. Nieuw
         verlies telt op bij wat er al stond (ook van voor een herstart) als dat minder dan LOSS_HOURS oud is. Geeft ook
         terug hoeveel nieuw verlies erin zit: dat staat pas na de commit in de database."""
         loss = prev.get("loss") or None
@@ -467,8 +468,13 @@ class Receiver:
     async def save_status(self) -> bool:
         try:
             async with self.maker() as db:
-                st = await ensure_state(db, STATE_KEY)
-                st.value, n = self.status(dict(st.value or {}))
+                st = await ensure_state(db, node_key(STATE_KEY))
+                prev = dict(st.value or {})
+                if not prev:  # de eerste keer sinds de rij per node: het verlies uit de gedeelde rij telt nog mee
+                    old = await db.get(AppState, STATE_KEY)
+                    prev = dict(old.value or {}) if old else {}
+                    await drop_old(db, STATE_KEY)
+                st.value, n = self.status(prev)
                 await db.commit()
         except Exception:  # de ontvanger moet blijven draaien
             # Een storing meldt de schrijver al; iets anders één keer, met traceback.

@@ -38,6 +38,7 @@ from .integrations import REGISTRY
 from .masking import MIN_KNOWN, basic, mask_tree, variants
 from .models import (ApiConnection, AppState, AuditLog, CronJob, Event, HealRule, Notification, PushMonitor,
                      PushSubscription, Service, ServiceState, SshHost, SshKey, UpdateRun, User, WebhookSource)
+from .nodestaat import per_node
 from .monitoring import noodplan, restoretest, upgrade, watchdog
 from .routers import attention as attention_router, integrations as integ, overzicht as overzicht_router, versie
 from .security import decrypt
@@ -269,13 +270,14 @@ async def _versie(db: AsyncSession, user: User, frontend_nr: int | None) -> dict
 
 async def _processen(db: AsyncSession, now: datetime) -> dict:
     hb = await _value(db, sc.HEARTBEAT_KEY)
-    syslog = await _value(db, logring.state_key("syslog"))
+    kept = await per_node(db, logring.state_base("syslog"), now)
+    receivers = await per_node(db, rxs.STATE_KEY, now)
     return {"api": {"pid": os.getpid(), "started": logring.started()},
             "worker": {**sc.worker_status(hb, now), "pid": hb.get("pid")},
             # De syslog-ontvanger: zijn teken van leven en tellers (ontvangen, bewaard, verloren, de laatste
             # databasefout), en wanneer hij zijn logregels bewaarde.
-            "syslog": {**{k: syslog.get(k) for k in ("at", "pid", "started")},
-                       "ontvanger": await _value(db, rxs.STATE_KEY)},
+            "syslog": [{"node": n, **{k: kept.get(n, {}).get(k) for k in ("at", "pid", "started")},
+                        "ontvanger": receivers.get(n, {})} for n in sorted({*kept, *receivers})],
             "worker_alert": await _value(db, "worker_alert"), "api_alert": await _value(db, watchdog.API_KEY),
             "healthz_seen": await _value(db, watchdog.SEEN_KEY)}
 
@@ -563,9 +565,9 @@ def browser(entries: list | None) -> dict | None:
 async def _logs(db: AsyncSession) -> dict:
     out = {"api": {"pid": os.getpid(), "started": logring.started(), "regels": logring.lines(logring.EXPORT)}}
     for role in ("worker", "syslog"):
-        v = await _value(db, logring.state_key(role))
-        out[role] = {"at": v.get("at"), "pid": v.get("pid"), "started": v.get("started"),
-                     "regels": (v.get("lines") or [])[-logring.EXPORT:]}
+        out[role] = [{"node": n, "at": v.get("at"), "pid": v.get("pid"), "started": v.get("started"),
+                      "regels": (v.get("lines") or [])[-logring.EXPORT:]}
+                     for n, v in (await per_node(db, logring.state_base(role))).items()]
     out["tip"] = ("De worker en de syslog-ontvanger bewaren hun regels elke minuut. Wat vlak voor een crash kwam, "
                   "staat in journald: journalctl -u homepage-worker -n 200 (of homepage-api, homepage-syslog), als "
                   "root op de container.")

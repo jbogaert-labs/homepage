@@ -317,7 +317,8 @@ Knop `logs` in de titelbalk.
   (rsyslog houdt de regels dan zelf vast), over udp vallen de nieuwe regels weg (wat al in de wachtrij staat, blijft)
   en worden ze geteld. Raken er regels verloren of draait de ontvanger niet, dan staat dat in **!** en in hw →
   LabBeacon zelf. Stopt de ontvanger terwijl de database weg is, dan bewaart hij het verlies in
-  `/var/lib/homepage-syslog` tot de volgende start
+  `/var/lib/homepage-syslog` tot de volgende start. In een cluster staat elke node er apart, met zijn eigen tellers;
+  een node die weg is, haal je in hw → LabBeacon zelf weg met *vergeten* (anders na 14 dagen vanzelf)
 - meldingsregels (regex, machine, ernst, max. één melding per x minuten) naar het meldingencentrum;
   standaard staat "alles vanaf crit" aan
 - **machines toevoegen**: kies een SSH-host en het dashboard installeert en configureert rsyslog. Op een
