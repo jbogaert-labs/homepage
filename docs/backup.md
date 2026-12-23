@@ -19,7 +19,9 @@ passwords cannot be decrypted).
   systemctl restart homepage-worker
   ```
 
-  How to restore is in `LEESMIJ.txt` in that folder.
+  Each copy is read back and checked against its checksum (`.sha256`), and again every day. If nothing is mounted (the
+  folder is on the same disk as the backups), nothing is copied and you get a notification. `instellingen.env` keeps
+  your settings from `homepage.env`, without passwords. How to restore is in `LEESMIJ.txt` in that folder.
 - **Before every update** the installer makes an extra dump (`voor-update-*.dump`); `homepage-terugzetten` puts back
   the previous version together with that dump.
 

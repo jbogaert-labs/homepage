@@ -20,7 +20,10 @@ bewaarde API-sleutels en wachtwoorden niet te ontcijferen).
   systemctl restart homepage-worker
   ```
 
-  Hoe je terugzet, staat in `LEESMIJ.txt` in die map.
+  Elke kopie wordt nagelezen en vergeleken met haar controlesom (`.sha256`), en daarna elke dag opnieuw. Is er niets
+  gekoppeld (de map staat op dezelfde schijf als de back-ups), dan wordt er niets gekopieerd en krijg je een melding.
+  `instellingen.env` bewaart je instellingen uit `homepage.env`, zonder wachtwoorden. Hoe je terugzet, staat in
+  `LEESMIJ.txt` in die map.
 - **Voor elke update** maakt de installer een extra dump (`voor-update-*.dump`); `homepage-terugzetten` zet de vorige
   versie terug samen met die dump.
 

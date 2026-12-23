@@ -145,6 +145,10 @@ for an existing installation see *Installation → Requirements*.
 - An invalid `HOMEPAGE_TIMEZONE` uses the same fallback everywhere, with a line in the log.
 - Self-update: a request made while an update runs waits for its turn instead of disappearing; a local tag with the
   same name and another commit no longer makes the update fail.
+- Backups: the nightly dump is now read from beginning to end instead of only its table of contents, so a truncated
+  dump is noticed. Each dump gets a checksum; the copy outside the container is read back after copying and once a day,
+  and made again when it differs. Nothing is copied when no share or disk is mounted (it reported success before). The
+  copy also holds your settings from `homepage.env`, without passwords.
 - ClusterForge: a short failure to fetch the security overview no longer repeats the critical notification;
   cluster messages no longer say "same Proxmox version" when only the patch level differs, or "back in order" when
   a Proxmox tile was removed.

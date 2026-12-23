@@ -528,7 +528,7 @@ def test_geen_hersteltest_in_docker():
     assert [x["key"] for x in attention._restore(r, now, {})] == ["selfrestore"]
 
 
-def test_kopie_buiten_de_container_houdt_de_volgorde(tmp_path):
+def test_kopie_buiten_de_container_houdt_de_volgorde(tmp_path, monkeypatch):
     """Bug audit (L5): the copy keeps the time of each dump, so the newest dump stays the newest."""
     import os
     import time
@@ -544,5 +544,6 @@ def test_kopie_buiten_de_container_houdt_de_volgorde(tmp_path):
         p = src / f"homepage-{day}.dump"
         p.write_bytes(b"x" * (10 + i))
         os.utime(p, (now - (2 - i) * 86400, now - (2 - i) * 86400))
+    monkeypatch.setattr(sc, "_same_disk", lambda a, b: False)
     sc.offsite_copy(src, dst, None, datetime.now(timezone.utc))
     assert sc.list_dumps(dst)[0]["name"] == "homepage-2026-12-22.dump"

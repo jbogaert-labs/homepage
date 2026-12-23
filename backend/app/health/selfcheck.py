@@ -13,6 +13,8 @@ import hashlib
 import json
 import logging
 import os
+import re
+import shlex
 import shutil
 import sys
 from datetime import datetime, timedelta, timezone
@@ -50,6 +52,10 @@ GUARD_KEY = "diskguard"
 DISK_FULL = ("Raakt de vrije ruimte op, dan stopt PostgreSQL (op ext4 al rond 95%: de rest is voor root). "
              "Ruim op of maak de schijf van de CT groter.")
 OFFSITE_KEEP_DAYS = 30
+# Zolang mag het duren om een dump helemaal te lezen.
+FULL_READ_TIMEOUT = 1800
+# De kopieën buiten de container zo vaak opnieuw lezen en vergelijken met hun controlesom.
+OFFSITE_RECHECK = timedelta(hours=24)
 MIN_PASSPHRASE = 12
 # Het resultaat van de maandelijkse test van de back-up (deploy/homepage-backuptest.sh schrijft het in de map met
 # back-ups). Is de laatste geslaagde test ouder dan RESTORE_STALE, dan loopt de timer niet (of is er nog geen).
@@ -66,6 +72,9 @@ homepage-JJJJ-MM-DD.dump  pg_dump -Fc van de database (dagelijks, {keep} dagen b
                           de tabel log_entries is na het terugzetten leeg
 secret.key.enc            de sleutel waarmee wachtwoorden en API-sleutels in de database versleuteld zijn,
                           zelf versleuteld met jouw wachtzin
+homepage-*.dump.sha256    de controlesom van die dump: sha256sum -c homepage-JJJJ-MM-DD.dump.sha256
+instellingen.env          jouw instellingen uit /etc/homepage/homepage.env, zonder wachtwoorden: neem over wat je in
+                          het nieuwe bestand wilt houden (poolgroottes, tijdzone, het adres van je proxy, ...)
 noodplan.html             het noodplan (wat draait waar, back-ups, terugzetten), elke maandag bijgewerkt: open het
 noodplan.md               in een browser en druk het af; noodplan.md is hetzelfde als platte tekst
 
@@ -181,18 +190,18 @@ def _pg_restore() -> str | Path | None:
     return shutil.which("pg_restore") or next(iter(sorted(Path("/usr/lib/postgresql").glob("*/bin/pg_restore"))), None)
 
 
-async def verify_dump(path: Path) -> tuple[bool | None, str | None]:
-    """pg_restore --list leest de inhoudstafel: een afgebroken of lege dump valt zo op, zonder database nodig."""
+async def _run_restore(*args: str, timeout: int) -> tuple[bool | None, str]:
+    """pg_restore zonder database: (gelukt, uitvoer of de fout), gelukt = None als het niet na te gaan is."""
     exe = await asyncio.to_thread(_pg_restore)
     if not exe:
         return None, "pg_restore niet gevonden"
     try:
-        proc = await asyncio.create_subprocess_exec(str(exe), "--list", str(path), stdout=asyncio.subprocess.PIPE,
+        proc = await asyncio.create_subprocess_exec(str(exe), *args, stdout=asyncio.subprocess.PIPE,
                                                     stderr=asyncio.subprocess.PIPE)
     except OSError as e:
         return None, type(e).__name__
     try:
-        out, err = await asyncio.wait_for(proc.communicate(), 120)
+        out, err = await asyncio.wait_for(proc.communicate(), timeout)
     except (asyncio.TimeoutError, asyncio.CancelledError) as e:
         await kill(proc)  # anders blijft pg_restore draaien
         if isinstance(e, asyncio.CancelledError):
@@ -200,8 +209,21 @@ async def verify_dump(path: Path) -> tuple[bool | None, str | None]:
         return None, type(e).__name__
     if proc.returncode != 0:
         return False, (err.decode(errors="replace").strip().splitlines() or ["onleesbaar"])[-1][:200]
-    tables = sum(1 for line in out.decode(errors="replace").splitlines() if " TABLE DATA " in line)
-    return (tables > 0), f"{tables} tabellen"
+    return True, out.decode(errors="replace")
+
+
+async def verify_dump(path: Path) -> tuple[bool | None, str | None]:
+    """Is de dump te lezen, van begin tot einde? pg_restore --list leest alleen de inhoudstafel, en die staat vooraan:
+    een dump die halverwege afgekapt is, viel zo niet op. Daarna dus ook alle gegevens, naar /dev/null. Een database is
+    er niet voor nodig."""
+    ok, out = await _run_restore("--list", str(path), timeout=120)
+    if not ok:
+        return ok, out
+    tables = sum(1 for line in out.splitlines() if " TABLE DATA " in line)
+    if not tables:
+        return False, "0 tabellen"
+    ok, out = await _run_restore("-f", "/dev/null", str(path), timeout=FULL_READ_TIMEOUT)
+    return (ok, f"{tables} tabellen") if ok else (ok, out)
 
 
 def read_restore(folder: Path) -> dict | None:
@@ -371,42 +393,112 @@ def _readme(versions: dict) -> str:
         ts_na=TS_NA)
 
 
-def offsite_copy(src: Path, dst: Path, key_blob: dict | None, now: datetime, versions: dict | None = None) -> dict:
-    """Nieuwste dumps en de versleutelde sleutel naar dst kopiëren. Gooit OSError als het niet lukt."""
+def _sha256(path: Path) -> str:
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def _sum_file(dump: Path) -> Path:
+    return dump.with_name(dump.name + ".sha256")
+
+
+def _read_sum(dump: Path) -> str | None:
+    """De controlesom die de back-up zelf naast de dump zette (deploy/homepage-backup.sh), of None."""
+    try:
+        got = _sum_file(dump).read_text().split()
+    except (OSError, UnicodeDecodeError):
+        return None
+    return got[0] if got and len(got[0]) == 64 else None
+
+
+def _same_disk(src: Path, dst: Path) -> bool:
+    """Staat de map voor de kopie op hetzelfde bestandssysteem als de back-ups zelf? Dan is er niets gekoppeld."""
+    return src.is_dir() and src.stat().st_dev == dst.stat().st_dev
+
+
+def settings_text() -> str:
+    """De eigen instellingen (HOMEPAGE_*) voor in de kopie. Alleen de waarden van bekende instellingen zonder geheim:
+    het adres van de database kan een wachtwoord bevatten, en van een onbekende naam weten we het niet."""
+    known = {f"HOMEPAGE_{k.upper()}" for k in type(get_settings()).model_fields} - {"HOMEPAGE_DATABASE_URL"}
+    lines = ["# /etc/homepage/homepage.env"]
+    for k, v in sorted(os.environ.items()):
+        if k.startswith("HOMEPAGE_"):
+            safe = k in known and not re.search(r"://[^/\s]*@", v)  # een adres met een wachtwoord erin
+            lines.append(f"{k}={shlex.quote(v)}" if safe else f"# {k}=***")
+    return "\n".join(lines) + "\n"
+
+
+def _write_changed(path: Path, content: str) -> bool:
+    if path.exists() and path.read_text() == content:
+        return False
+    path.write_text(content)
+    return True
+
+
+def _copy_dump(src: Path, target: Path) -> str:
+    """Eén dump kopiëren en nalezen wat er staat. Geeft de controlesom terug; OSError als er iets niet klopt."""
+    want = _sha256(src)
+    if (expected := _read_sum(src)) and expected != want:
+        raise OSError(f"{src.name} is veranderd sinds de back-up gemaakt werd (de controlesom klopt niet): niet gekopieerd")
+    tmp = target.with_name(f".{target.name}.part")
+    shutil.copyfile(src, tmp)
+    with open(tmp, "rb") as f:  # naar de share zelf, niet alleen in het geheugen
+        os.fsync(f.fileno())
+    if _sha256(tmp) != want:
+        tmp.unlink(missing_ok=True)
+        raise OSError(f"de kopie van {src.name} verschilt van het origineel")
+    # Bugaudit 22/12 (L5): de tijd van de dump meenemen. list_dumps sorteert erop; zonder dit toonde de kopie de
+    # oudste dump als nieuwste. Alleen de tijden (geen copystat): een NAS-share laat chmod vaak niet toe.
+    st = src.stat()
+    with contextlib.suppress(OSError):
+        os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
+    os.replace(tmp, target)
+    _sum_file(target).write_text(f"{want}  {target.name}\n")
+    return want
+
+
+def offsite_copy(src: Path, dst: Path, key_blob: dict | None, now: datetime, versions: dict | None = None,
+                 sums: dict | None = None, skip: str | None = None) -> dict:
+    """Nieuwste dumps en de versleutelde sleutel naar dst kopiëren. Gooit OSError als het niet lukt.
+    sums: wat de vorige ronde nakeek ({naam: {sha, at (nagekeken), dump (tijd van de dump)}}); een kopie die er al
+    staat, wordt een keer per dag opnieuw gelezen. skip: een dump die niet te lezen is, kopiëren we niet."""
     if not dst.is_dir():
         raise OSError(f"map {dst} bestaat niet (koppel er een NAS-share, PBS-opslag of USB-schijf aan)")
+    if _same_disk(src, dst):
+        raise OSError(f"{dst} staat op dezelfde schijf als de back-ups zelf: er is geen NAS-share, PBS-opslag of "
+                      "USB-schijf aan gekoppeld (of de koppeling viel weg). Niets gekopieerd")
     if not os.access(dst, os.W_OK):
         raise OSError(f"geen schrijfrechten op {dst} voor gebruiker homepage")
-    copied = []
+    copied, checked, failed = [], {}, None
     for d in list_dumps(src)[:3]:
-        target = dst / d["name"]
-        if target.exists() and target.stat().st_size == d["size"]:
+        name, target = d["name"], dst / d["name"]
+        if name == skip:
             continue
-        tmp = dst / f".{d['name']}.part"
-        shutil.copyfile(src / d["name"], tmp)
-        # Bugaudit 22/12 (L5): de tijd van de dump meenemen. list_dumps sorteert erop; zonder dit toonde de kopie de
-        # oudste dump als nieuwste. Alleen de tijden (geen copystat): een NAS-share laat chmod vaak niet toe.
-        st = (src / d["name"]).stat()
-        with contextlib.suppress(OSError):
-            os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
-        os.replace(tmp, target)
-        copied.append(d["name"])
-    if key_blob:
-        enc = json.dumps(key_blob, indent=1)
-        kp = dst / "secret.key.enc"
-        if not kp.exists() or kp.read_text() != enc:
-            kp.write_text(enc)
-            copied.append(kp.name)
-    rp = dst / "LEESMIJ.txt"
-    content = readme(versions or {})
-    if not rp.exists() or rp.read_text() != content:
-        rp.write_text(content)
+        seen = (sums or {}).get(name) or {}
+        if target.exists() and target.stat().st_size == d["size"] and seen.get("dump") == d["at"]:
+            if now - datetime.fromisoformat(seen["at"]) < OFFSITE_RECHECK:
+                checked[name] = seen
+                continue
+            if _sha256(target) == seen["sha"]:
+                checked[name] = {**seen, "at": now.isoformat()}
+                continue
+        try:
+            checked[name] = {"sha": _copy_dump(src / name, target), "at": now.isoformat(), "dump": d["at"]}
+        except OSError as e:
+            failed = failed or e  # de andere dumps en de sleutel gaan nog mee
+            continue
+        copied.append(name)
+    if key_blob and _write_changed(dst / "secret.key.enc", json.dumps(key_blob, indent=1)):
+        copied.append("secret.key.enc")
+    _write_changed(dst / "LEESMIJ.txt", readme(versions or {}))
+    _write_changed(dst / "instellingen.env", settings_text())
     for d in list_dumps(dst)[1:]:
         if now - datetime.fromisoformat(d["at"]) > timedelta(days=OFFSITE_KEEP_DAYS):
             (dst / d["name"]).unlink(missing_ok=True)
+            _sum_file(dst / d["name"]).unlink(missing_ok=True)
     there = list_dumps(dst)
-    return {"copied": copied, "latest": there[0] if there else None, "count": len(there),
-            "key": (dst / "secret.key.enc").exists()}
+    return {"copied": copied, "latest": there[0] if there else None, "count": len(there), "sums": checked,
+            "key": (dst / "secret.key.enc").exists(), "failed": str(failed)[:300] if failed else None}
 
 
 async def _key_stale(db: AsyncSession, key: dict, path: Path) -> bool:
@@ -480,9 +572,10 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     dumps = list_dumps(s.backup_dir)
     latest = dumps[0] if dumps else None
     verified = prev.get("verified") or {}
-    if latest and (verified.get("name") != latest["name"] or verified.get("size") != latest["size"]):
+    # full: ook de gegevens gelezen (tot 23/12 alleen de inhoudstafel).
+    if latest and (any(verified.get(k) != latest[k] for k in ("name", "size", "at")) or not verified.get("full")):
         ok, why = await verify_dump(s.backup_dir / latest["name"])
-        verified = {"name": latest["name"], "size": latest["size"], "ok": ok, "why": why}
+        verified = {**latest, "ok": ok, "why": why, "full": True}
         if ok is False:
             notify(db, "Back-up van LabBeacon is onleesbaar", f"{latest['name']}: {why}", level="err",
                    source="homepage")
@@ -538,14 +631,20 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     if offsite_on:
         blob = key.get("blob")
         try:
-            offsite.update(await asyncio.to_thread(offsite_copy, s.backup_dir, s.offsite_dir, blob, now, versions))
-            offsite["at"] = now.isoformat()
+            offsite.update(await asyncio.to_thread(
+                offsite_copy, s.backup_dir, s.offsite_dir, blob, now, versions,
+                sums=(prev.get("offsite") or {}).get("sums"),
+                skip=verified.get("name") if verified.get("ok") is False else None))
+            offsite["at"] = now.isoformat() if not offsite["failed"] else (prev.get("offsite") or {}).get("at")
             if not blob:
                 offsite["error"] = "sleutel nog niet meegekopieerd: stel een wachtzin in"
         except OSError as e:
             offsite["error"] = str(e)[:300]
             offsite["at"] = (prev.get("offsite") or {}).get("at")
-        err = offsite["error"] if offsite.get("count") is None else None
+            offsite["sums"] = (prev.get("offsite") or {}).get("sums")
+        if offsite.get("failed"):
+            offsite["error"] = offsite["failed"]
+        err = offsite["error"] if offsite.get("count") is None or offsite.get("failed") else None
         if err and alerts.get("offsite") != err:
             notify(db, "Kopie van de back-up buiten de container mislukt", err, level="warn", source="homepage")
         elif not err and alerts.get("offsite"):
