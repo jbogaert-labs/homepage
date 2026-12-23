@@ -196,6 +196,7 @@ for an existing installation see *Installation → Requirements*.
   of its description.
 - iPhone no longer zooms in on number, time, date and email fields (16 px on small screens), and those fields are
   dark like the others instead of white boxes.
+- *Attention* no longer misses its "homepage" part during the first 30 seconds after the machine starts.
 - Background tasks no longer keep a database transaction open while they wait for Proxmox, PBS, NPM, Portainer,
   OPNsense, Cloudflare, Home Assistant, ClusterForge or a feed. A slow API no longer holds up the cleanup in PostgreSQL.
 - Touch screens: small buttons are at least 36 px.
