@@ -152,6 +152,9 @@ for an existing installation see *Installation → Requirements*.
   migration that needs a table that is in use lets go after a few seconds and tries again, so signing in keeps working
   meanwhile.
 - An invalid `HOMEPAGE_TIMEZONE` uses the same fallback everywhere, with a line in the log.
+- Cluster: the self-check looks at the newest backup of all nodes instead of only the node that runs the worker, and
+  remembers when and where the last one succeeded. The check on database connections counts every node. The cluster
+  guide explains who makes the backup, how to restore it and which `max_connections` to use.
 - Self-update: a request made while an update runs waits for its turn instead of disappearing; a local tag with the
   same name and another commit no longer makes the update fail.
 - Backups: the nightly dump is now read from beginning to end instead of only its table of contents, so a truncated

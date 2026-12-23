@@ -26,6 +26,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .. import nodesleutel
 from ..config import get_settings
 from ..db import ensure_state
 from ..deps import event, notify
@@ -544,7 +545,10 @@ async def db_connections(db: AsyncSession) -> dict | None:
                    .scalar() or 0)
     except Exception:  # noqa: BLE001 - zonder rechten op pg_settings: niets zeggen
         return None
-    need = sum(pool_max(r) for r in ("api", "worker", "syslog")) + CONN_MARGIN
+    # Op een cluster draaien API en syslog op elke node, en de worker op één (databaseonderzoek DB-13).
+    st = await db.get(AppState, nodesleutel.KEY)
+    nodes = max(1, len(nodesleutel.levende(st.value if st else None, datetime.now(timezone.utc))))
+    need = nodes * (pool_max("api") + pool_max("syslog")) + pool_max("worker") + CONN_MARGIN
     room = mx - reserved
     level, why = None, None
     if room < need:
@@ -553,11 +557,24 @@ async def db_connections(db: AsyncSession) -> dict | None:
                f"het dashboard kan er tot {need - CONN_MARGIN} openen, plus {CONN_MARGIN} marge voor psql en back-ups. "
                f"Zet max_connections op minstens {need + reserved} in postgresql.conf en herstart PostgreSQL, of "
                "verklein HOMEPAGE_DB_POOL_WORKER en HOMEPAGE_DB_POOL_API.")
+        if nodes > 1:
+            why += f"\nGeteld voor {nodes} nodes: elk een API en syslog, en samen één worker."
     elif used >= room * CONN_BUSY:
         level = "warn"
         why = (f"Er zijn nu {used} van de {room} verbindingen in gebruik. Draait er nog iets anders op deze database, "
                "of meer dan één dashboard (ClusterForge-nodes), zet max_connections dan hoger.")
-    return {"max": mx, "reserved": reserved, "need": need, "used": used, "level": level, "why": why}
+    return {"max": mx, "reserved": reserved, "need": need, "used": used, "nodes": nodes, "level": level,
+            "why": why}
+
+
+def cluster_dumps(nodes: dict, now: datetime) -> list[dict]:
+    """Op een cluster: de nieuwste dump van elke levende node, de nieuwste eerst. Leeg bij één node."""
+    live = nodesleutel.levende(nodes, now)
+    if len(live) < 2:
+        return []
+    found = [{"node": h, "name": v["backup"]["name"], "at": v["backup"]["at"]} for h, v in live.items()
+             if isinstance(v.get("backup"), dict)]
+    return sorted(found, key=lambda d: d["at"], reverse=True)
 
 
 async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
@@ -570,6 +587,10 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     guard = await db.get(AppState, GUARD_KEY)
     hourly = await rollup.lag(db, now)
     conns = await db_connections(db)
+    st_nodes = await db.get(AppState, nodesleutel.KEY)
+    nodes = dict(st_nodes.value) if st_nodes else {}
+    cluster = len(nodesleutel.levende(nodes, now)) > 1
+    elsewhere = cluster_dumps(nodes, now)
     versions = await db_versions(db) if offsite_on else {}
     # Alles gelezen: geen transactie open tijdens het nakijken en kopiëren van de dumps (kan minuten duren). Tot de
     # kopie hieronder dus niets meer lezen: dat opent een nieuwe transactie die tijdens de kopie blijft openstaan.
@@ -589,12 +610,19 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     # Een bestaande installatie (al een eerdere zelfcontrole, maar van voor dit veld) telt als oud genoeg.
     first = (datetime.fromisoformat(prev["first_seen"]) if prev.get("first_seen")
              else now - BACKUP_STALE - timedelta(seconds=1) if prev else now)
-    stale = (now - first > BACKUP_STALE) if latest is None else now - datetime.fromisoformat(latest["at"]) > BACKUP_STALE
+    # Databaseonderzoek DB-09: op een cluster telt de nieuwste dump van alle nodes, niet alleen die van de node waar de
+    # worker nu draait. last_backup blijft in de database staan, ook als die node weg is.
+    newest = max((d for d in (latest and {"node": nodesleutel.node_name(), "name": latest["name"], "at": latest["at"]},
+                              *elsewhere, prev.get("last_backup") if cluster else None) if d), key=lambda d: d["at"], default=None)
+    stale = (now - first > BACKUP_STALE) if newest is None else now - datetime.fromisoformat(newest["at"]) > BACKUP_STALE
     alerts = dict(prev.get("alerts") or {})
     if stale and not alerts.get("stale"):
         notify(db, "Geen recente back-up van LabBeacon",
-               (f"Laatste: {latest['name']}" if latest else f"Geen enkele dump in {s.backup_dir}") +
-               "\nKijk na: systemctl status homepage-backup.timer homepage-backup.service", level="err",
+               (f"Laatste: {newest['name']} op {newest['node']}" if newest and cluster else
+                f"Laatste: {newest['name']}" if newest else f"Geen enkele dump in {s.backup_dir}") +
+               ("\nHet dashboard maakt op een cluster zelf geen back-up: zie docs/clusterforge.md, Back-up van de database."
+                if cluster else
+                "\nKijk na: systemctl status homepage-backup.timer homepage-backup.service"), level="err",
                source="homepage")
     alerts["stale"] = stale
     # Melden alleen als de instelling te krap is (blijft zo tot je ze aanpast); druk op een moment staat in Aandacht.
@@ -664,7 +692,7 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     value = {"checked_at": now.isoformat(), "backups": dumps[:14], "backup_dir": str(s.backup_dir),
              "verified": verified, "stale": stale, "restore": restore, "db": await db_size(db), "disks": disks,
              "offsite": offsite, "rollup": hourly, "connections": conns, "alerts": alerts,
-             "first_seen": first.isoformat()}
+             "first_seen": first.isoformat(), "last_backup": newest, "cluster": cluster, "cluster_backups": elsewhere}
     if state:
         state.value = value
     else:
