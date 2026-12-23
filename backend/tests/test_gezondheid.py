@@ -374,6 +374,29 @@ async def test_selfcheck_uurtotalen(authed, tmp_path, monkeypatch):
 
 
 
+async def test_stilgevallen_taken_van_timescaledb_gemeld(authed, tmp_path, monkeypatch):
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "backup_dir", tmp_path)
+    monkeypatch.setattr(sc, "disk", lambda p: None)
+    found = [{"table": "log_entries", "job": "opruimen", "last_ok": None, "failed": True, "off": False}]
+
+    async def problems(db):
+        return list(found)
+    monkeypatch.setattr(sc.tsjobs, "problems", problems)
+    agen, db = await _db()
+    for _ in range(2):
+        await sc.run_selfcheck(db, offsite_on=False)
+        await db.commit()
+    assert (await _titles(db)).count("TimescaleDB ruimt niet meer op") == 1
+    items = (await authed.get("/api/attention")).json()["items"]
+    assert any(i["key"] == "ts-taken" and "log_entries (opruimen)" in i["text"] for i in items)
+    found.clear()
+    await sc.run_selfcheck(db, offsite_on=False)
+    await db.commit()
+    assert not any(i["key"] == "ts-taken" for i in (await authed.get("/api/attention")).json()["items"])
+    await agen.aclose()
+
+
 async def test_uurtotalen_ingehaald_voor_de_volgende_zelfcontrole(authed, tmp_path, monkeypatch):
     """De zelfcontrole loopt maar elk uur. Haalt de worker de uurtotalen intussen in, dan telt Gezondheid ze meteen
     niet meer als achter (de stand komt van nu, niet van de laatste zelfcontrole)."""
@@ -560,26 +583,3 @@ async def test_pve_node_zonder_hostsleutel_staat_erbij(authed):
     assert row["todo"].startswith("hostsleutel nog niet bevestigd") and not row["error"]
     hw.evaluate(row, __import__("datetime").datetime.now(__import__("datetime").timezone.utc))
     assert row["level"] == "unknown"
-
-
-async def test_stilgevallen_taken_van_timescaledb_gemeld(authed, tmp_path, monkeypatch):
-    from app.config import get_settings
-    monkeypatch.setattr(get_settings(), "backup_dir", tmp_path)
-    monkeypatch.setattr(sc, "disk", lambda p: None)
-    found = [{"table": "log_entries", "job": "opruimen", "last_ok": None, "failed": True, "off": False}]
-
-    async def problems(db):
-        return list(found)
-    monkeypatch.setattr(sc.tsjobs, "problems", problems)
-    agen, db = await _db()
-    for _ in range(2):
-        await sc.run_selfcheck(db, offsite_on=False)
-        await db.commit()
-    assert (await _titles(db)).count("TimescaleDB ruimt niet meer op") == 1
-    items = (await authed.get("/api/attention")).json()["items"]
-    assert any(i["key"] == "ts-taken" and "log_entries (opruimen)" in i["text"] for i in items)
-    found.clear()
-    await sc.run_selfcheck(db, offsite_on=False)
-    await db.commit()
-    assert not any(i["key"] == "ts-taken" for i in (await authed.get("/api/attention")).json()["items"])
-    await agen.aclose()
