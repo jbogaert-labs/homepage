@@ -128,6 +128,9 @@ for an existing installation see *Installation → Requirements*.
   minutes.
 - Cluster: "the worker still runs the old version" no longer appears on nodes that built the same code at another
   moment; the heartbeat now carries the node and a content fingerprint.
+- Without TimescaleDB, a disk above 75% full no longer makes the dashboard delete all log lines but the last three days:
+  PostgreSQL does not give that space back to the disk. It now deletes at most one day of lines every 24 hours, and
+  only from 90%.
 - Docker: no more warning about a monthly restore test that does not exist there, and one fixed node name for all
   containers (`HOMEPAGE_NODE_NAME`, default `docker`) so updates no longer leave ghost nodes behind.
 - Docker: the web container looks up the API through Docker's DNS on every request, so restarting only the API no
