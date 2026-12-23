@@ -611,6 +611,13 @@ async def herstel(data: HerstelIn, request: Request, user: User = Depends(curren
     return await _herstel(db, request, user, get_settings().backup_dir / data.name, data.name)
 
 
+@router.post("/herstel/mag", dependencies=[FETCHES_NEW])
+async def herstel_mag(user: User = Depends(current_user)):
+    """De frontend vraagt dit vóór een upload: zo komt de vraag om de 2FA-code vóór een dump van honderden MB, en niet
+    halverwege (de browser ziet dan een verbroken verbinding in plaats van het antwoord)."""
+    return {"ok": True}
+
+
 @router.post("/herstel/upload", dependencies=[FETCHES_NEW])
 async def herstel_upload(request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Een back-up die je downloadde (homepage-…dump), als ruwe body."""

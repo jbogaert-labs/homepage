@@ -224,6 +224,9 @@ async def renew_session_cookie(request: Request, call_next):
 async def api_noindex(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    # Wat een route zelf niet toelaat, bewaart niemand: geen browser op een gedeeld toestel en geen proxy ertussen.
+    if "cache-control" not in response.headers:
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
