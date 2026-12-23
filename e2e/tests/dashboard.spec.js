@@ -854,6 +854,24 @@ test('gsm: knoppen achter het menu', async () => {
   await page.setViewportSize({ width: 1400, height: 900 })
 })
 
+// Webonderzoek 23/12, L10: Safari laat een brede tabel alleen met de pijltjes schuiven als ze zelf focus kan krijgen.
+test('gsm: een brede tabel schuift met het toetsenbord', async () => {
+  await menu('Instellingen', 'Beveiliging')
+  await page.getByRole('dialog').getByRole('tab', { name: 'auditlog' }).click()
+  const tabel = page.getByRole('dialog').locator('table').first()
+  await expect(tabel.locator('tr').nth(1)).toBeVisible()
+  await expect(tabel).not.toHaveAttribute('tabindex')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(tabel).toHaveAttribute('tabindex', '0')
+  await tabel.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => tabel.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await expect(tabel).not.toHaveAttribute('tabindex')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
 // Check van buitenaf, ingesteld (nagebootst): één tegel die thuis werkt en van buitenaf niet.
 const VB_NOW = new Date().toISOString()
 const VB_FIXTURE = {

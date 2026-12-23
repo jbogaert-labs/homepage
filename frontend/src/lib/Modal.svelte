@@ -9,6 +9,7 @@
   import Card from './Card.svelte'
   import { ask } from './dialog.svelte.js'
   import { layer } from './nav.js'
+  import { schuifbaar } from './schuifbaar.js'
 
   // small: een korte vraag (bevestigen, één veld); op de gsm dan niet schermvullend.
   // guard=false: niet vragen bij sluiten (korte vragen zoals bevestigen of de 2FA-code).
@@ -89,7 +90,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="ov" class:small bind:this={ov} onpointerdown={(e) => (downOnOv = e.target === e.currentTarget)}
      onclick={(e) => e.target === e.currentTarget && downOnOv && close()}>
-  <div class="box" class:wide class:small role="dialog" aria-modal="true" aria-label={title} bind:this={box}
+  <div class="box" class:wide class:small role="dialog" aria-modal="true" aria-label={title} bind:this={box} use:schuifbaar
        oninput={edited} onchange={edited}>
     <Card {title} glow>
       {#snippet right()}<button class="mini x" onclick={close} aria-label={t('alg.sluiten')}>✕</button>{/snippet}
