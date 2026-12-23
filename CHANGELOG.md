@@ -133,6 +133,10 @@ for an existing installation see *Installation → Requirements*.
 - Docker: the web container looks up the API through Docker's DNS on every request, so restarting only the API no
   longer gives 502 errors.
 - No certificate notification during maintenance; the expiry date is still kept.
+- A secret that a node cannot decrypt, continued. Webhooks, push addresses and configuration versions explain it
+  instead of giving a server error, and a manual update on such a host ends with a clear reason and the usual
+  notification. Changing the address of such a tile or API asks for the same confirmation as always, and moving the
+  tile to API management is refused, so its stored keys stay intact.
 - Nightly updates: an unexpected error while rolling back no longer stops the other runs of the night; with the hour
   set to 2 the updates also run in the night of the change to summer time.
 - A manual update that can no longer run now sends the usual notification.

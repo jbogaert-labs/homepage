@@ -36,6 +36,7 @@ from ..deps import event, notify
 from ..integrations import IntegrationError, build
 from ..models import AppState, Service, SshHost, UpdateRun, this_node
 from ..ssh_exec import DROPPED, SshFail, command, connect, run
+from ..security import Unreadable
 from ..ssh_login import Login, defaults, login_for
 from .checks import HttpClients, check_service
 
@@ -626,8 +627,13 @@ async def execute(maker: async_sessionmaker, run_id: int, http: HttpClients, pac
         return "fout"
     if plan.me:
         rn.say(f"let op: {self_warning(plan)}")
-    async with maker() as db:
-        login = await login_for(db, plan.host, await defaults(db))
+    try:
+        async with maker() as db:
+            login = await login_for(db, plan.host, await defaults(db))
+    except Unreadable as e:  # hercontrole 23/12 (H1): uitleg en de gewone melding, geen "onverwachte fout"
+        await rn.save(force=True, status="fout", error=str(e), finished_at=datetime.now(timezone.utc))
+        await _finish(maker, run_id, plan, "fout", str(e))
+        return "fout"
     snap = None
     status, error, rc, reboot, noupdate, dropped = "fout", None, None, False, None, False
     try:
@@ -744,7 +750,7 @@ async def rollback(maker: async_sessionmaker, run_id: int, http: HttpClients) ->
             except IntegrationError as e:
                 raise IntegrationError(_rights(e, "VM.Snapshot.Rollback")) from e
             await _confirm(lambda: _px_state(px, snap))
-    except (SshFail, IntegrationError, OSError, asyncssh.Error) as e:
+    except (Unreadable, SshFail, IntegrationError, OSError, asyncssh.Error) as e:
         rn.say(f"✗ {e}")
         await rn.save(force=True, status="terugdraaien_mislukt", error=str(e))
         async with maker() as db:

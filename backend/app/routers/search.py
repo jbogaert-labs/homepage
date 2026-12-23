@@ -18,7 +18,7 @@ from ..db import get_db
 from ..deps import current_user
 from ..models import ConfigVersion, CronJob, Device, LogEntry, Service, SshHost, User
 from ..monitoring.configs import mask
-from ..security import decrypt
+from ..security import decrypt_or_none
 
 router = APIRouter(prefix="/api", tags=["search"])
 
@@ -81,7 +81,7 @@ def _content(v: ConfigVersion) -> str:
         return hit[1]
     for k in [k for k, (t, _) in _cache.items() if now - t > CACHE_SECONDS]:
         _cache.pop(k, None)
-    body = mask(decrypt(v.content))
+    body = mask(decrypt_or_none(v.content) or "")  # onleesbaar (andere secret.key): niets in te vinden
     _cache[v.id] = (now, body)
     return body
 
