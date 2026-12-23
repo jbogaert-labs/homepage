@@ -162,7 +162,8 @@ for an existing installation see *Installation → Requirements*.
 - Rolling back and cleaning up update snapshots look up the current node of a VM or container after a migration.
 - The off-site copy keeps the time of each dump, so Health shows the newest dump as newest.
 - ntfy: a failure halfway through a round no longer sends the first messages again; messages bundled into "N more"
-  get no separate "resolved" message later.
+  get no separate "resolved" message later. A "resolved" inside such a bundle closes the problem, so you hear about it
+  again as soon as it returns.
 - Cluster: nodes that start at the same time no longer overwrite each other's report; only one node sends "the
   worker is not running".
 - An invalid `HOMEPAGE_TIMEZONE` uses the same fallback everywhere, with a line in the log.
