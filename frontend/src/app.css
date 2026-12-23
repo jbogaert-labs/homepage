@@ -284,3 +284,5 @@ html.wall[data-mode=light]:not(.wall-plain) #wall::after {
   background: radial-gradient(circle, rgba(255, 255, 255, .1), rgba(255, 255, 255, .35) 70%, rgba(255, 255, 255, .6)),
               rgba(255, 255, 255, var(--wall-dim, .35));
 }
+/* De pagina kon niet laden (main.js). */
+.boot-fout { text-align: center; margin: 30vh auto 0; max-width: 520px; padding: 0 16px; line-height: 2 }

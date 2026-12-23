@@ -14,7 +14,8 @@ import { localize } from './lib/windows.js'
 watchErrors(window)
 // Het thema uit cssthema dat dit toestel nog weet: meteen, ook op de inlogpagina (geen flits van de standaardkleuren).
 bootThema()
-bootModus()
+const openbaar = location.pathname.replace(/\/$/, '') === '/status'
+bootModus(openbaar)
 startBackground(document.getElementById('bg'))
 
 // Na een update bestaan de oude stukjes code niet meer: dan de pagina één keer herladen in plaats van niets te doen.
@@ -51,7 +52,20 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 const target = document.getElementById('app')
 export default initI18n().then(() => {
   localize(t)
-  return location.pathname.replace(/\/$/, '') === '/status'
+  return openbaar
     ? import('./lib/StatusPage.svelte').then((m) => mount(m.default, { target }))
     : mount(App, { target })
+}).catch(() => {
+  // De teksten of de pagina zelf kwamen niet binnen (verbinding weg tijdens het laden): geen leeg scherm. Hier is er
+  // geen vertaling, dus in beide talen.
+  const p = document.createElement('p')
+  p.className = 'boot-fout'
+  p.setAttribute('role', 'alert')
+  p.textContent = 'Loading failed: check your connection. / Laden mislukt: kijk je verbinding na. '
+  const b = document.createElement('button')
+  b.className = 'mini'
+  b.textContent = 'Reload / Herladen'
+  b.onclick = () => location.reload()
+  p.append(b)
+  target.replaceChildren(p)
 })

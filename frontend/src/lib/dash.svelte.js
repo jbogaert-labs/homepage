@@ -19,6 +19,8 @@ const SLOW = new Set(['widgets', 'aandacht'])
 const newLanes = () => ({ snel: { busy: false, again: null }, traag: { busy: false, again: null } })
 const TICK = 30000
 const RETRY = 15000
+// De server geeft een traag deel na 8 s op. Komt er na 25 s nog niets, dan is de verbinding weg: de balk Geen verbinding.
+const OVERZICHT_MS = 25000
 
 class Dash {
   layout = $state({ pages: [] })
@@ -157,7 +159,7 @@ class Dash {
       // Tegels met de hand ververst (na een wijziging aan een tegel of API): niet aansluiten bij een berekening die
       // nog loopt, die las misschien de tegel van ervoor.
       const vers = forced && parts.includes('widgets') ? '&vers=1' : ''
-      const r = await api(`/overzicht?delen=${parts.join(',')}${vers}`)
+      const r = await api(`/overzicht?delen=${parts.join(',')}${vers}`, { timeout: OVERZICHT_MS })
       if (gen !== this.#active) return
       this.#apply(r.delen || {})
       const failed = r.fouten || {}
@@ -179,7 +181,7 @@ class Dash {
         this.#mark(parts, () => true)
         this.#failedAt = Date.now()
         this.offline ??= new Date()
-        this.offlineWhy = e instanceof ApiError ? e.message : t('dash.geen_antwoord')
+        this.offlineWhy = e instanceof ApiError && e.status ? e.message : t('dash.geen_antwoord')
         this.#schedule(RETRY)
       }
     } finally {

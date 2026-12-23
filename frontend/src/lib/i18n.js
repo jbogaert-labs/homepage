@@ -45,13 +45,26 @@ export const codes = () => Object.keys(files()).map((p) => p.replace(/^.*\/(\w+)
 
 async function load(code) {
   const f = files()[`./i18n/${code}.json`]
-  return f ? (await f()).default : null
+  if (!f) return null
+  // Een haperende lijn: nog één keer. (vite:preloadError in main.js kan de import zonder inhoud laten slagen.)
+  for (let i = 0; i < 2; i++) {
+    try { const m = await f(); if (m?.default) return m.default } catch { /* nog eens */ }
+  }
+  return null
 }
+
+// Talen met elke tekst van het Engels (vite.config.js telt ze bij het bouwen): die hebben het Engels niet nodig, en dat
+// scheelt een derde van wat een Nederlandstalige bij de start ophaalt.
+// @ts-ignore __TALEN_VOLLEDIG__ bestaat alleen in de build van Vite.
+const volledig = (code) => typeof __TALEN_VOLLEDIG__ !== 'undefined' && __TALEN_VOLLEDIG__.includes(code)
 
 /** Zet de taal (bij het opstarten, voor het dashboard getoond wordt). */
 export async function setLang(code) {
   const want = codes().includes(code) ? code : FALLBACK
-  const [dict, fallback] = await Promise.all([load(want), want === FALLBACK ? null : load(FALLBACK)])
+  let [dict, fallback] = await Promise.all([load(want), want === FALLBACK || volledig(want) ? null : load(FALLBACK)])
+  if (!dict && !fallback && want !== FALLBACK) fallback = await load(FALLBACK)
+  // Zonder teksten is er niets te tonen: main.js zegt dat dan zelf.
+  if (!dict && !fallback) throw new Error('i18n')
   state.lang = want
   state.dict = dict || {}
   state.fallback = fallback || dict || {}
@@ -63,6 +76,10 @@ export async function setLang(code) {
 export async function initI18n() {
   let saved = null
   try { saved = localStorage.getItem(STORE) } catch { /* */ }
+  let gekozen = null
+  try { gekozen = localStorage.getItem(GEKOZEN) } catch { /* */ }
+  // Alvast ophalen terwijl de server de taal zegt: bijna altijd dezelfde als de vorige keer.
+  if (gekozen || saved) load(gekozen || saved)
   let server = null
   try {
     const ctl = new AbortController()
@@ -71,8 +88,6 @@ export async function initI18n() {
     clearTimeout(timer)
     if (r.ok) server = (await r.json()).taal
   } catch { /* offline of oude backend: wat het toestel nog weet */ }
-  let gekozen = null
-  try { gekozen = localStorage.getItem(GEKOZEN) } catch { /* */ }
   await setLang(gekozen || server || saved || navigator.language?.slice(0, 2) || FALLBACK)
 }
 

@@ -673,7 +673,7 @@
             <input id="sf-hook" bind:value={webhook} placeholder={t('sf.webhook_ph')} autocomplete="off" />
             <button type="button" class="mini" onclick={testWebhook} disabled={!webhook.trim() || hookTest?.busy}>{hookTest?.busy ? t('alg.bezig') : 'test'}</button>
           </div>
-          {#if hookTest && !hookTest.busy}<span class:ok={hookTest.ok} class:bad={!hookTest.ok} role="status">{hookTest.ok ? '✓ aangekomen' : `✕ ${hookTest.error || 'mislukt'}`}</span>{/if}
+          {#if hookTest && !hookTest.busy}<span class:ok={hookTest.ok} class:bad={!hookTest.ok} role="status">{hookTest.ok ? `✓ ${t('sf.webhook_ok')}` : `✕ ${hookTest.error || t('sf.webhook_nok')}`}</span>{/if}
           <p class="help">{t('sf.webhook_help')}</p>
         </div>
         {#if LOCAL.includes(checkType)}

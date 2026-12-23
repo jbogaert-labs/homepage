@@ -48,6 +48,8 @@
   async function herstelDo(body) {
     busy = true; error = ''; herstelRes = null
     try {
+      // Eerst vragen of het mag (2FA), dan pas de hele dump versturen.
+      if (body instanceof File) await withReauth(() => api('/apis/herstel/mag', { method: 'POST' }))
       herstelRes = await withReauth(() => body instanceof File
         ? api('/apis/herstel/upload', { method: 'POST', body })
         : api('/apis/herstel', { method: 'POST', body: { name: body } }))

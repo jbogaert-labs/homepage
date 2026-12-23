@@ -692,7 +692,7 @@
     <div class="loc">
       {#if editingPath}
         <form onsubmit={goTyped}>
-          <input bind:this={pathInput} bind:value={typed} spellcheck="false" aria-label="Pad"
+          <input bind:this={pathInput} bind:value={typed} spellcheck="false" aria-label={t('fs.pad')}
                  onkeydown={(e) => e.key === 'Escape' && ((editingPath = false), focus())} onblur={() => (editingPath = false)} />
         </form>
       {:else}

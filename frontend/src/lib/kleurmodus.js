@@ -24,11 +24,16 @@ function zet() {
 
 /** Een keuze toepassen (en op dit toestel onthouden). Een onbekende waarde = donker. */
 export function kiesModus(m) {
-  keuze = MODI.includes(m) ? m : 'donker'
+  const k = MODI.includes(m) ? m : 'donker'
   try {
-    if (keuze === 'donker') localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, keuze)
+    if (k === 'donker') localStorage.removeItem(KEY)
+    else localStorage.setItem(KEY, k)
   } catch { /* geen opslag */ }
+  volg(k)
+}
+
+function volg(k) {
+  keuze = k
   if (typeof window === 'undefined') return
   if (!media && window.matchMedia) {
     media = window.matchMedia('(prefers-color-scheme: light)')
@@ -37,8 +42,10 @@ export function kiesModus(m) {
   zet()
 }
 
-/** Bij het opstarten: wat dit toestel nog weet. */
-export function bootModus() {
+/** Bij het opstarten: wat dit toestel nog weet. De openbare statuspagina volgt altijd het systeem van de bezoeker
+ *  (en onthoudt niets), met dezelfde kleuren als het dashboard in die modus. */
+export function bootModus(openbaar = false) {
+  if (openbaar) return volg('systeem')
   let m = 'donker'
   try { m = localStorage.getItem(KEY) || 'donker' } catch { /* geen opslag */ }
   kiesModus(m)
