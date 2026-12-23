@@ -62,12 +62,18 @@ async def test_toestand_van_een_verwijderde_tegel_gaat_mee(authed):
                                                     "reported": ["thuis"]}))
     db.add(AppState(key=f"net_gw:{other}", value={}))
     db.add(AppState(key="net_tunnel:99999", value={}))
+    # Databaseonderzoek DB-19: deze drie bleven staan.
+    for k in ("npm_seen", "docker_seen", "pbs_last"):
+        db.add(AppState(key=f"{k}:{sid}", value={}))
+        db.add(AppState(key=f"{k}:{other}", value={}))
     await db.commit()
     await agen.aclose()
     assert (await authed.delete(f"/api/services/{sid}")).status_code == 200
     agen, db = await _db()
     keys = set((await db.execute(select(AppState.key).where(AppState.key.like("net_%")))).scalars())
     assert keys == {f"net_gw:{other}", "net_tunnel:99999"}
+    assert await db.get(AppState, f"npm_seen:{sid}") is None and await db.get(AppState, f"pbs_last:{sid}") is None
+    assert await db.get(AppState, f"docker_seen:{other}") is not None
     assert await tilestate.purge(db) == 1
     await db.commit()
     keys = set((await db.execute(select(AppState.key).where(AppState.key.like("net_%")))).scalars())

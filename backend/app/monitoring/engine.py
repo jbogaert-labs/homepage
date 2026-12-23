@@ -439,33 +439,61 @@ async def record(db: AsyncSession, service: Service, outcome: Outcome, now: date
     return state
 
 
-async def cleanup(db: AsyncSession) -> None:
-    """Zonder TimescaleDB: oude checks, uurtotalen en metingen opruimen."""
-    now = datetime.now(timezone.utc)
-    # In stukjes met een commit ertussen: na een lange stilstand blijft elke DELETE onder de statement_timeout.
+# Opruimen: per tabel een eigen stap, in stukken met een commit ertussen (delete_before). Zo blijft elke DELETE onder de
+# statement_timeout, ook na een lange stilstand, en houdt één tabel die toch niet lukt de andere niet tegen
+# (databaseonderzoek DB-16: alles stond in één transactie, en het volgende uur ging het weer mis).
+
+async def _checks(db: AsyncSession) -> None:
     # Een losse check pas weg als zijn uur in de uurtotalen zit en niet meer opnieuw opgeteld wordt: anders krijgt
     # de jaargrafiek een gat (de worker stond lang stil, of de uurtotalen lukken niet). Nog nooit opgeteld: niets weg.
     until = await rollup.watermark(db)
     if until is not None:
-        cutoff = min(now - timedelta(days=KEEP_CHECKS_DAYS), until - rollup.REDO)
+        cutoff = min(datetime.now(timezone.utc) - timedelta(days=KEEP_CHECKS_DAYS), until - rollup.REDO)
         await delete_before(db, CheckResult.ts, cutoff, timedelta(hours=6))
-    await delete_before(db, CheckHourly.hour, now - timedelta(days=KEEP_HOURLY_DAYS), timedelta(days=30))
-    await delete_before(db, Metric.ts, now - timedelta(days=KEEP_METRICS_DAYS), timedelta(days=1))
+
+
+def _older(column, days: int, step: timedelta, *where):
+    async def run(db: AsyncSession) -> None:
+        await delete_before(db, column, datetime.now(timezone.utc) - timedelta(days=days), step, *where)
+    return run
+
+
+async def _audit(db: AsyncSession) -> None:
+    from ..routers.auth import audit_keep_days
+    await delete_before(db, AuditLog.ts, datetime.now(timezone.utc) - timedelta(days=await audit_keep_days(db)), DAY)
+
+
+async def _read_stale(db: AsyncSession) -> None:
+    from . import meldingen
+    await meldingen.tidy(db, datetime.now(timezone.utc))
+
+
+DAY = timedelta(days=1)
+# Alleen zonder TimescaleDB: dat heeft een eigen bewaarbeleid.
+CLEANUP = (
+    ("oude checks", _checks),
+    ("oude uurtotalen", _older(CheckHourly.hour, KEEP_HOURLY_DAYS, timedelta(days=30))),
+    ("oude metingen", _older(Metric.ts, KEEP_METRICS_DAYS, DAY)),
+)
+HOUSEKEEPING = (
+    ("verlopen sessies", _older(Session.expires_at, 0, DAY)),
+    ("oude auditlog", _audit),
+    ("oude tijdlijn", _older(Event.ts, 365, DAY)),
+    ("oude gelezen meldingen", _older(Notification.ts, 30, DAY, Notification.read_at.is_not(None))),
+    ("oude ongelezen meldingen", _older(Notification.ts, KEEP_UNREAD_DAYS, DAY, Notification.read_at.is_(None))),
+    ("achterhaalde meldingen", _read_stale),
+    # Alleen afgeronde runs: een run die (nog) loopt blijft staan, hoe oud ook.
+    ("oude update-runs", _older(UpdateRun.created_at, KEEP_UPDATE_RUNS_DAYS, DAY, UpdateRun.status.in_(DONE))),
+)
+
+
+async def cleanup(db: AsyncSession) -> None:
+    """Zonder TimescaleDB: oude checks, uurtotalen en metingen opruimen."""
+    for _, step in CLEANUP:
+        await step(db)
 
 
 async def housekeeping(db: AsyncSession) -> None:
     """Verlopen sessies, oude auditlog, oude tijdlijn, oude meldingen en oude update-runs opruimen."""
-    now = datetime.now(timezone.utc)
-    await db.execute(delete(Session).where(Session.expires_at < now))
-    from ..routers.auth import audit_keep_days
-    await db.execute(delete(AuditLog).where(AuditLog.ts < now - timedelta(days=await audit_keep_days(db))))
-    await db.execute(delete(Event).where(Event.ts < now - timedelta(days=365)))
-    await db.execute(delete(Notification).where(Notification.read_at.is_not(None),
-                                                Notification.ts < now - timedelta(days=30)))
-    await db.execute(delete(Notification).where(Notification.read_at.is_(None),
-                                                Notification.ts < now - timedelta(days=KEEP_UNREAD_DAYS)))
-    from . import meldingen
-    await meldingen.tidy(db, now)
-    # Alleen afgeronde runs: een run die (nog) loopt blijft staan, hoe oud ook.
-    await db.execute(delete(UpdateRun).where(UpdateRun.status.in_(DONE),
-                                             UpdateRun.created_at < now - timedelta(days=KEEP_UPDATE_RUNS_DAYS)))
+    for _, step in HOUSEKEEPING:
+        await step(db)

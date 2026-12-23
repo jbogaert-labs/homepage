@@ -182,3 +182,38 @@ async def test_migratie_telt_bestaande_checks_op(authed):
             "WHERE proc_name = 'policy_retention' AND hypertable_name = 'check_results'"))).scalar()
         assert drop == "90 days"
     await agen.aclose()
+
+
+async def test_mislukte_taken_van_timescaledb(authed):
+    """Databaseonderzoek DB-11: vallen het opruimen en comprimeren stil, dan zegt de zelfcontrole het."""
+    from app.health import tsjobs
+
+    agen, db = await _db()
+    if not await _timescale(db):
+        pytest.skip("TimescaleDB niet beschikbaar")
+    ids = {(r[0], r[1]): r[2] for r in (await db.execute(text(
+        "SELECT hypertable_name, proc_name, job_id FROM timescaledb_information.jobs WHERE hypertable_schema = 'public'")))}
+    clear, comp = ids["log_entries", "policy_retention"], ids["metrics", "policy_compression"]
+    off = ids["check_results", "policy_retention"]
+    try:
+        base = await tsjobs.problems(db)
+        assert base == []
+        stat = "UPDATE _timescaledb_internal.bgw_job_stat SET {} WHERE job_id = {}"
+        for j in (clear, comp):  # een taak die nog nooit liep, heeft nog geen rij
+            await db.execute(text(f"SELECT alter_job({j}, next_start => now() + interval '1 hour')"))
+        n = (await db.execute(text(f"SELECT count(*) FROM _timescaledb_internal.bgw_job_stat WHERE job_id IN ({clear}, {comp})"))).scalar()
+        assert n == 2
+        # Eén keer mislukt na een geslaagde keer van vandaag: TimescaleDB probeert zelf opnieuw.
+        await db.execute(text(stat.format("last_run_success = false, last_successful_finish = now() - interval '3 hours'", clear)))
+        assert await tsjobs.problems(db) == []
+        await db.execute(text(stat.format("last_run_success = false, last_successful_finish = now() - interval '30 hours'", clear)))
+        # Al drie dagen niet aan de beurt geweest.
+        await db.execute(text(stat.format("next_start = now() - interval '3 days'", comp)))
+        await db.execute(text(f"SELECT alter_job({off}, scheduled => false)"))
+        got = {p["table"]: p for p in await tsjobs.problems(db)}
+        assert set(got) == {"log_entries", "metrics", "check_results"}
+        assert got["log_entries"]["job"] == "opruimen" and got["log_entries"]["last_ok"]
+        assert got["metrics"]["job"] == "comprimeren" and got["check_results"]["off"]
+    finally:
+        await db.rollback()
+        await agen.aclose()

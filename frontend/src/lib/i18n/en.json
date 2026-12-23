@@ -2435,6 +2435,7 @@
  "hl.geen_dumps": "No dumps found. Every night at 03:30 homepage-backup.timer makes one.",
  "hl.vrij": "{x} free",
  "hl.rollup": "hourly totals of the checks",
+ "hl.ts_jobs": "TimescaleDB no longer cleans up: {x}",
  "hl.achter": "{x} behind",
  "hl.opgeteld": "summed up to {tijd}",
  "hl.niets_optellen": "nothing to sum yet",

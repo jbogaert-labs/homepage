@@ -23,7 +23,7 @@ from ..models import AppState, Service
 from ..ssh_discovery import SYNC_EVERY, auto_sync
 from . import watchdog
 from .checks import HttpClients, Outcome, check_service
-from .engine import active, cleanup, housekeeping, identity, mass_check, record
+from .engine import CLEANUP, HOUSEKEEPING, active, identity, mass_check, record
 from .capacity import SAMPLE_EVERY, check_forecasts, sample
 from .network import NETWORK_EVERY, PUBLIC_IP_EVERY, sample_power, watch_gateways, watch_public_ip, watch_tunnels
 from .report import weekly_notification
@@ -354,17 +354,15 @@ class Worker:
             log.exception("eigen logregels bewaren mislukt")
 
     async def tidy(self) -> None:
+        """Elk uur opruimen, elke tabel in een eigen stap: mislukt er een, dan lopen de andere gewoon."""
+        from .. import tilestate
         from . import webpush
-        async with self.maker() as db:
-            if self.self_cleanup:
-                await cleanup(db)
-            await housekeeping(db)
-            from .. import tilestate
-            await tilestate.purge(db)
-            now = datetime.now(timezone.utc)
-            await webpush.switch_off_failing(db, now)
-            await webpush.forget_gone(db, now)
-            await db.commit()
+        now = datetime.now(timezone.utc)
+        for name, fn in (*(CLEANUP if self.self_cleanup else ()), *HOUSEKEEPING):
+            await self.step(name, fn)
+        await self.step("toestand van verwijderde tegels", tilestate.purge)
+        await self.step("push naar dode toestellen uitzetten", lambda db: webpush.switch_off_failing(db, now))
+        await self.step("vergeten toestellen", lambda db: webpush.forget_gone(db, now))
 
     def spawn(self, coro) -> asyncio.Task:
         task = asyncio.create_task(coro)

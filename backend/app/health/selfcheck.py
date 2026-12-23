@@ -31,6 +31,7 @@ from ..models import AppState
 from ..monitoring import rollup
 from ..monitoring.checks import kill
 from ..syslog import server as rxs
+from . import tsjobs
 
 log = logging.getLogger("homepage.health")
 
@@ -49,6 +50,9 @@ GUARD_KEY = "diskguard"
 # plaats meer, niet pas bij 100%.
 DISK_FULL = ("Raakt de vrije ruimte op, dan stopt PostgreSQL (op ext4 al rond 95%: de rest is voor root). "
              "Ruim op of maak de schijf van de CT groter.")
+TS_JOBS = ("Deze taken van TimescaleDB mislukken of liepen al meer dan 2 dagen niet. Oude checks, metingen en logregels "
+           "blijven dan staan en de database groeit door. De reden staat in het log van PostgreSQL en in "
+           "timescaledb_information.job_errors.")
 OFFSITE_KEEP_DAYS = 30
 MIN_PASSPHRASE = 12
 # Het resultaat van de maandelijkse test van de back-up (deploy/homepage-backuptest.sh schrijft het in de map met
@@ -473,6 +477,7 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     guard = await db.get(AppState, GUARD_KEY)
     hourly = await rollup.lag(db, now)
     conns = await db_connections(db)
+    ts_jobs = await tsjobs.problems(db)
     versions = await db_versions(db) if offsite_on else {}
     # Alles gelezen: geen transactie open tijdens het nakijken en kopiëren van de dumps (kan minuten duren). Tot de
     # kopie hieronder dus niets meer lezen: dat opent een nieuwe transactie die tijdens de kopie blijft openstaan.
@@ -505,6 +510,10 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     if conn_why and not alerts.get("connections"):
         notify(db, "PostgreSQL laat te weinig verbindingen toe", conn_why, level="warn", source="homepage")
     alerts["connections"] = bool(conn_why)
+
+    if ts_jobs and not alerts.get("ts_jobs"):
+        notify(db, "TimescaleDB ruimt niet meer op", f"{tsjobs.describe(ts_jobs)}\n{TS_JOBS}", level="warn", source="homepage")
+    alerts["ts_jobs"] = bool(ts_jobs)
 
     # De maandelijkse test van de back-up: één melding per mislukte test.
     restore = restore_state(read_restore(s.backup_dir), prev.get("restore") or {}, now,
@@ -559,7 +568,7 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
 
     value = {"checked_at": now.isoformat(), "backups": dumps[:14], "backup_dir": str(s.backup_dir),
              "verified": verified, "stale": stale, "restore": restore, "db": await db_size(db), "disks": disks,
-             "offsite": offsite, "rollup": hourly, "connections": conns, "alerts": alerts,
+             "offsite": offsite, "rollup": hourly, "connections": conns, "ts_jobs": ts_jobs, "alerts": alerts,
              "first_seen": first.isoformat()}
     if state:
         state.value = value

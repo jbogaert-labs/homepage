@@ -115,18 +115,18 @@ async def job_lock(db: AsyncSession, name: str) -> AsyncIterator[bool]:
                     raise
 
 
-async def delete_before(db: AsyncSession, column, cutoff: datetime, step: timedelta) -> int:
-    """DELETE ... WHERE column < cutoff, in stukken van `step` met een commit na elk stuk. Na een lange stilstand of
+async def delete_before(db: AsyncSession, column, cutoff: datetime, step: timedelta, *where) -> int:
+    """DELETE ... WHERE column < cutoff (en where), in stukken van `step` met een commit na elk stuk. Na een lange stilstand of
     een kortere bewaartermijn staan er soms miljoenen oude rijen: zo blijft elke query ruim onder de
     statement_timeout, en wat al weg is blijft weg. Geeft het aantal gewiste rijen terug."""
     n = 0
     while True:
-        first = (await db.execute(select(func.min(column)).where(column < cutoff))).scalar()
+        first = (await db.execute(select(func.min(column)).where(column < cutoff, *where))).scalar()
         if first is None:
             break
         # SQLite geeft tijden zonder tijdzone terug.
         upto = min(first.replace(tzinfo=first.tzinfo or timezone.utc) + step, cutoff)
-        n += (await db.execute(delete(column.class_).where(column < upto))).rowcount or 0
+        n += (await db.execute(delete(column.class_).where(column < upto, *where))).rowcount or 0
         await db.commit()
     return n
 

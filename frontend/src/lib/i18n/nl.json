@@ -2435,6 +2435,7 @@
  "hl.geen_dumps": "Geen dumps gevonden. Elke nacht om 03:30 maakt homepage-backup.timer er één.",
  "hl.vrij": "{x} vrij",
  "hl.rollup": "uurtotalen van de checks",
+ "hl.ts_jobs": "TimescaleDB ruimt niet meer op: {x}",
  "hl.achter": "{x} achter",
  "hl.opgeteld": "opgeteld tot {tijd}",
  "hl.niets_optellen": "nog niets op te tellen",

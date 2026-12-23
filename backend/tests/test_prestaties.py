@@ -178,6 +178,29 @@ async def test_retention_and_pruning(authed):
     await agen.aclose()
 
 
+async def test_een_mislukte_opkuis_houdt_de_andere_niet_tegen(authed, monkeypatch):
+    """Databaseonderzoek DB-16: elke tabel een eigen stap, met een eigen commit."""
+    from app.monitoring import worker as worker_mod
+    agen, db = await _db()
+    db.add(Notification(title="ongelezen, oud", ts=datetime.now(timezone.utc) - timedelta(days=200)))
+    db.add(AppState(key="npm_seen:99999", value={}))
+    await db.commit()
+    ran = []
+
+    async def kapot(db):
+        ran.append("kapot")
+        db.add(AppState(key="half", value={}))
+        await db.flush()
+        raise RuntimeError("canceling statement due to statement timeout")
+    monkeypatch.setattr(worker_mod, "HOUSEKEEPING", (("kapot", kapot), *worker_mod.HOUSEKEEPING))
+    await Worker(_maker()).tidy()
+    assert ran == ["kapot"]
+    db.expire_all()
+    assert (await db.execute(select(Notification.title).where(Notification.title == "ongelezen, oud"))).first() is None
+    assert set((await db.execute(select(AppState.key).where(AppState.key.in_(["half", "npm_seen:99999"])))).scalars()) == set()
+    await agen.aclose()
+
+
 # --- onderbroken update-runs ---------------------------------------------------------------------------------
 
 async def test_interrupted_update_runs_marked_on_startup(authed, monkeypatch):
