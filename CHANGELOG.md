@@ -59,6 +59,9 @@ for an existing installation see *Installation → Requirements*.
   LookForge) it says to add the dashboard's IP to that app's `TRUSTED_PROXIES` or to use the address via the proxy.
 - First-account page: a language choice, and the path of the setup code for this kind of installation. The 2FA step
   explains how to get back in without your phone (`homepage-beheer 2fa-reset` as root).
+- Leftovers of the old names: the ClusterForge field is called *LabBeacon version* (*Versie van LabBeacon*), the CrowdSec
+  setting names LabSentry, installer messages say LabBeacon, and a window title on a bare IP address reads
+  `root@labbeacon`. README screenshots and the demo animation are new.
 - Pull requests run the shared repository checks (language and links) from `jbogaert-labs/.github`.
 - **New name: LabBeacon** ("LabBeacon: a dashboard for your homelab"). Only the display name changes: the interface,
   the browser tab and installed web app, the authenticator app entry for new 2FA pairings, installer output, README
@@ -120,6 +123,16 @@ for an existing installation see *Installation → Requirements*.
   merge. The documentation deploy uses a per-attempt artifact name and retries once after 30 seconds.
 
 ### Fixed
+- Docker: after an update from 0.12 *Attention* no longer reports for hours that not every node runs the new version; the
+  old container ids are forgotten.
+- Docker: opening the dashboard on the Docker host itself, or with Docker Desktop, no longer counts as a visit from
+  outside without a lock in *Settings checklist*. The *from outside* window and badge name the real reason, and the
+  installation page explains it.
+- Docker: the first-account page, *Settings checklist*, the page for a refused address and the *worker is not running*
+  notice give Docker instructions instead of the Debian ones.
+- English: messages about cluster nodes, and errors with the name of a tile in front, were still in Dutch. The notes in
+  *New service* follow the language of the user.
+- A tile name over two lines no longer pushes the description into the latency chart.
 - Terminals and live cron views open when the dashboard runs on a custom port (`http://address:8080`). Behind a proxy
   on another port, set `HOMEPAGE_PUBLIC_URL` to the address in the browser.
 - *APIs → Restore*: an uploaded database dump may be up to 2 GB; it was cut off at 6 MB. Your 2FA code is asked before
@@ -217,7 +230,7 @@ for an existing installation see *Installation → Requirements*.
   of its description.
 - iPhone no longer zooms in on number, time, date and email fields (16 px on small screens), and those fields are
   dark like the others instead of white boxes.
-- *Attention* no longer misses its "homepage" part during the first 30 seconds after the machine starts.
+- *Attention* no longer misses its "dashboard" part during the first 30 seconds after the machine starts.
 - Background tasks no longer keep a database transaction open while they wait for Proxmox, PBS, NPM, Portainer,
   OPNsense, Cloudflare, Home Assistant, ClusterForge or a feed. A slow API no longer holds up the cleanup in PostgreSQL.
 - Touch screens: small buttons are at least 36 px.

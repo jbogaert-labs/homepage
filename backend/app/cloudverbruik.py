@@ -10,7 +10,7 @@ zodat je ziet welke dienst door welke app gebruikt wordt, met wat de homepage er
   4. Docker Hub: de anonieme pull-limiet van ons publieke IP (HEAD op het manifest van ratelimitpreview/test, telt
      niet als pull);
   5. Let's Encrypt: geen API; de vervaldata van de certificaten die de checks van de tegels al zien (NPM);
-  6. CrowdSec CTI: met dezelfde sleutel als AI-verslag delen ze het quotum (instelling crowdsec_gedeeld): dan geldt
+  6. CrowdSec CTI: met dezelfde sleutel als LabSentry delen ze het quotum (instelling crowdsec_gedeeld): dan geldt
      wat CrowdSec zelf als resterend meegeeft;
   7. TMDB: alleen of de sleutel geldig is (GET /3/configuration), geen quotum;
   8. Anthropic: de kosten van deze maand uit cost_report (alleen met een admin-sleutel), tegenover het budget.

@@ -60,7 +60,8 @@ async def _aanmelden(request: Request, db: AsyncSession) -> dict:
 async def state(request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     cfg = await outside.settings(db)
     w = await outside.where(request, db, cfg)
-    if w["outside"]:
+    # Het gateway-adres van Docker zegt niets over een slot voor het dashboard: meestal is het de gebruiker zelf.
+    if w["outside"] and w["why"] != outside.GATEWAY_WHY:
         await _record_visit(db, request, w)
         await db.commit()
     seen = await db.get(AppState, outside.SEEN_KEY)

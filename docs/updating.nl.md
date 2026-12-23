@@ -48,6 +48,6 @@ dump: `HOMEPAGE_SKIP_UPDATE_BACKUP=1` in `.env`. Terugzetten: zie [Back-up](back
 ## Beheerd door ClusterForge
 
 Draait het dashboard als cluster in ClusterForge, werk dan **niet** bij vanuit het dashboard of met de installer. In
-ClusterForge: het LabBeacon-cluster → **Specificatie** → **Wijzigen…** → **Versie van de homepage** (een tag zoals
+ClusterForge: het LabBeacon-cluster → **Specificatie** → **Wijzigen…** → **Versie van LabBeacon** (een tag zoals
 `v0.9.0`) → **Toepassen**. Herstart daarna op elke node `cf-homepage-api cf-homepage-worker`. *Over & updates* toont
 deze stappen met de nieuwste tag ingevuld.

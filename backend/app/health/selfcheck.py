@@ -73,7 +73,7 @@ RESTORE_RUN_DOCKER = "docker compose exec worker python -m app.health.dockerback
 RESTORE_STATUS = {"1": "ok", "0": "fout", "overgeslagen": "overgeslagen"}
 KEY_STALE = ("secret.key veranderde nadat je de wachtzin instelde: met de sleutel in de kopie buiten de container zijn "
              "de nieuwe back-ups onleesbaar. Stel de wachtzin opnieuw in (hw → LabBeacon zelf).")
-README = """Kopie van de homepage-database, gemaakt door de homepage zelf.
+README = """Kopie van de database van LabBeacon, gemaakt door LabBeacon zelf.
 
 homepage-JJJJ-MM-DD.dump  pg_dump -Fc van de database (dagelijks, {keep} dagen bewaard), zonder de logregels:
                           de tabel log_entries is na het terugzetten leeg

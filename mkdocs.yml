@@ -51,7 +51,7 @@ plugins:
         - locale: nl
           name: Nederlands
           build: true
-          site_description: Self-hosted homelab-dashboard
+          site_description: "LabBeacon: een self-hosted dashboard voor je homelab"
           nav_translations:
             Home: Start
             Installation: Installatie

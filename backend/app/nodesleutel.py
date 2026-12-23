@@ -10,6 +10,7 @@ dat over de nodes heen."""
 import asyncio
 import hashlib
 import os
+import re
 import shutil
 from datetime import datetime, timedelta, timezone
 
@@ -28,6 +29,17 @@ VERGETEN = timedelta(days=14)
 
 def node_name() -> str:
     return this_node()
+
+
+# De naam die een container zonder HOMEPAGE_NODE_NAME kreeg: zijn id (bugaudit M5).
+CONTAINER_ID = re.compile(r"[0-9a-f]{12}")
+
+
+def _oude_container(naam: str) -> bool:
+    """Een container van voor de vaste naam in compose.yaml (0.12 en ouder). Met die vaste naam is hij na de update weg,
+    maar hij zou nog uren als een tweede node met oude code tellen."""
+    return (get_settings().beheerd_door.strip().lower() == "docker" and naam != node_name()
+            and not CONTAINER_ID.fullmatch(node_name()) and bool(CONTAINER_ID.fullmatch(naam)))
 
 
 def key_fingerprint() -> str | None:
@@ -77,7 +89,7 @@ async def report(db: AsyncSession, now: datetime | None = None) -> dict:
     st = (await db.execute(select(AppState).where(AppState.key == KEY).with_for_update()
                            .execution_options(populate_existing=True))).scalar_one_or_none()
     nodes = {h: v for h, v in (dict(st.value) if st else {}).items()
-             if isinstance(v, dict) and _recent(v.get("at"), now)}
+             if isinstance(v, dict) and _recent(v.get("at"), now) and not _oude_container(h)}
     nodes[node_name()] = me
     if st:
         st.value = nodes
@@ -123,8 +135,8 @@ def klok_problemen(nodes: dict, now: datetime) -> list[str]:
                  and _recent(v.get("at"), now, LEVEND))
     if not bad:
         return []
-    return ["De klok van " + ", ".join(f"{h} ({'+' if d > 0 else ''}{d:.0f} s)" for h, d in bad)
-            + " wijkt af van de database: 2FA-codes kunnen daar mislukken. Zet NTP (chrony of systemd-timesyncd) aan "
+    wie = ", ".join(f"{h} ({'+' if d > 0 else ''}{d:.0f} s)" for h, d in bad)
+    return [f"De klok van {wie} wijkt af van de database: 2FA-codes kunnen daar mislukken. Zet NTP (chrony of systemd-timesyncd) aan "
             "op die node."]
 
 
@@ -145,8 +157,8 @@ def problems(nodes: dict, now: datetime, cfg: dict) -> list[str]:
         groups: dict[str, list[str]] = {}
         for h, v in sorted(live.items()):
             groups.setdefault(v.get("key") or "?", []).append(h)
-        out.append("De nodes hebben niet dezelfde secret.key (" + " / ".join(", ".join(g) for g in groups.values())
-                   + "): wat de ene node versleuteld opslaat, zoals het client secret van Authentik en de API-sleutels, "
+        wie = " / ".join(", ".join(g) for g in groups.values())
+        out.append(f"De nodes hebben niet dezelfde secret.key ({wie}): wat de ene node versleuteld opslaat, zoals het client secret van Authentik en de API-sleutels, "
                    "kan de andere niet lezen. Zet op elke node dezelfde secret.key en herstart de API.")
     blob = _blob_id(cfg)
     bad = sorted(h for h, v in live.items() if v.get("oidc") == "fout" and blob and v.get("blob") == blob)
@@ -180,8 +192,8 @@ def versie_problemen(nodes: dict, now: datetime) -> list[str]:
         if v["code"] != "?":
             codes.setdefault(v["code"], []).append(h)
     if len(codes) > 1:
-        out.append("Niet elke node draait dezelfde code (" + " / ".join(", ".join(g) for g in codes.values())
-                   + "): bouw dezelfde versie op elke node (ClusterForge → Toepassen) en herstart de API daar.")
+        wie = " / ".join(", ".join(g) for g in codes.values())
+        out.append(f"Niet elke node draait dezelfde code ({wie}): bouw dezelfde versie op elke node (ClusterForge → Toepassen) en herstart de API daar.")
     return out
 
 
@@ -218,7 +230,8 @@ async def worker_beat(db: AsyncSession, now: datetime | None = None) -> None:
     overschrijven de API en de worker elkaars melding niet. De caller commit."""
     now = now or datetime.now(timezone.utc)
     st = await db.get(AppState, WORKER_KEY)
-    beats = {h: at for h, at in (dict(st.value) if st else {}).items() if _recent(at, now)}
+    beats = {h: at for h, at in (dict(st.value) if st else {}).items()
+             if _recent(at, now) and not _oude_container(h)}
     beats[node_name()] = now.replace(microsecond=0).isoformat()
     if st:
         st.value = beats
@@ -226,7 +239,8 @@ async def worker_beat(db: AsyncSession, now: datetime | None = None) -> None:
         db.add(AppState(key=WORKER_KEY, value=beats))
     # Ronde 33 nr. 2: vrije schijf en load van deze node, naast de heartbeat (eigen sleutel, zelfde reden).
     rs = await db.get(AppState, RES_KEY)
-    res = {h: v for h, v in (dict(rs.value) if rs else {}).items() if isinstance(v, dict) and _recent(v.get("at"), now)}
+    res = {h: v for h, v in (dict(rs.value) if rs else {}).items()
+           if isinstance(v, dict) and _recent(v.get("at"), now) and not _oude_container(h)}
     res[node_name()] = {**resources(), "at": now.replace(microsecond=0).isoformat()}
     if rs:
         rs.value = res
@@ -275,7 +289,8 @@ def schijf_problemen(res: dict, now: datetime) -> list[str]:
             bad.append(f"{h} ({r['disk_free_gb']} GB, {r['disk_free_pct']} %)")
     if not bad:
         return []
-    return ["Bijna geen schijfruimte meer op " + ", ".join(bad) + ": de database, logs en back-ups lopen daar vast. "
+    wie = ", ".join(bad)
+    return [f"Bijna geen schijfruimte meer op {wie}: de database, logs en back-ups lopen daar vast. "
             "Ruim op (journalctl --vacuum-time=14d, oude back-ups) of maak de schijf groter."]
 
 

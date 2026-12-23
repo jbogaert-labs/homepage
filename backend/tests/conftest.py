@@ -164,6 +164,12 @@ async def client(migrated):
         def _fk(conn, _):
             conn.execute("PRAGMA foreign_keys=ON")
     async with engine.begin() as conn:
+        if engine.dialect.name == "postgresql":
+            # Een vorige test die zelf een sessie opende (get_db zonder ze te sluiten), laat soms een transactie met sloten
+            # achter: de DROP TABLE hieronder zou daar eindeloos op wachten.
+            await conn.execute(text("SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                                    "WHERE datname = current_database() AND pid <> pg_backend_pid() "
+                                    "AND backend_type = 'client backend'"))
         if migrated:
             tables = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
             await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))

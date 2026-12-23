@@ -241,6 +241,8 @@ async def check_outside(db: AsyncSession) -> dict:
 async def check_access(db: AsyncSession) -> dict:
     seen = await _state(db, outside.SEEN_KEY)
     last = seen.get("last")
+    if last and last.get("ip") and last["ip"] == outside.docker_gateway():
+        last = None  # bewaard door een versie die dit nog als een bezoek van buitenaf telde
     fix = {"window": "net", "tab": "firewall"}
     if not last:
         return item("access", "Slot voor het dashboard", "info", "Nog geen bezoek van buitenaf gezien. Bij het eerste bezoek "

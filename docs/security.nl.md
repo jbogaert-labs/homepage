@@ -53,7 +53,7 @@ een verzoek met vervalste Cloudflare-headers, of een publiek IP-adres. Al de res
   instelling.
 - **Een onbekende afzender telt als van buitenaf.** Is het adres van de bezoeker niet bekend, dan behandelt het
   dashboard het verzoek als van buitenaf: het gateway-adres van Docker (een IPv6-verbinding naar een container zonder
-  IPv6, of elke verbinding onder Docker Desktop), of een vertrouwde proxy die geen `X-Forwarded-For` meegaf.
+  IPv6, elke verbinding onder Docker Desktop, of een browser op de Docker-host zelf), of een vertrouwde proxy die geen `X-Forwarded-For` meegaf.
 - **Thuis zonder login** (⚿ → *Aanmelden*) betekent: elk toestel op je LAN of VPN gebruikt het dashboard als de eerste
   beheerder, terminal en bestanden inbegrepen. Kies het alleen op een netwerk waar je elk toestel vertrouwt.
 

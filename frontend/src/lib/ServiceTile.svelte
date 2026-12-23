@@ -251,6 +251,8 @@
   .zb.bad i { background: var(--err); box-shadow: 0 0 6px var(--err) }
   .upd.sec { color: var(--mid) }
   .downtxt { color: var(--err); margin-right: 4px; text-transform: uppercase; font-size: 11px; letter-spacing: .06em }
+  /* Boven de grafiekjes: bij een naam over twee regels liep de lijn door de omschrijving. */
+  .tile:has(.spark) .txt { padding-bottom: 5px }
   .spark { position: absolute; left: 56px; right: 12px; bottom: 3px; width: calc(100% - 68px); height: 12px; pointer-events: none }
   .spark path { fill: none; stroke: rgba(var(--ink), .22); stroke-width: 1.2; vector-effect: non-scaling-stroke }
   /* Details: een echte knop van 30 px (36 px op een touchscreen) in de hoek, zodat je de link ernaast niet raakt. */

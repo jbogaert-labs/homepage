@@ -119,7 +119,7 @@ ClusterForge bij, dan komen de nodetegels er vanzelf bij.
 Draait het dashboard als cluster (template `homepage`), dan:
 
 - **Nooit** `bootstrap.sh`, `install.sh` of `homepage-terugzetten` op een node. Die stoppen meteen en veranderen niets.
-- **Bijwerken**: ClusterForge → het LabBeacon-cluster → **Specificatie** → **Wijzigen…** → **Versie van de homepage**
+- **Bijwerken**: ClusterForge → het LabBeacon-cluster → **Specificatie** → **Wijzigen…** → **Versie van LabBeacon**
   (een branch, tag of commit) → **Toepassen**. ClusterForge bouwt elke node en zet de database één keer bij.
 - Daarna op elke node, de node met de VIP als laatste: `systemctl restart cf-homepage-api cf-homepage-worker`.
 - Nakijken: geen rode melding *Nieuwe versie gebouwd, maar de API draait nog de oude* onder **!**, en `Ctrl+K` →

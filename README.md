@@ -42,7 +42,7 @@
 </details>
 
 > [!NOTE]
-> **Not [gethomepage/homepage](https://github.com/gethomepage/homepage).** This is a separate project written from scratch, not a fork of homepage.dev. It shares the name and the idea of a start page, adds monitoring, alerts and server tools, and can import your homepage.dev `services.yaml` and `bookmarks.yaml`.
+> **Not [gethomepage/homepage](https://github.com/gethomepage/homepage).** This is a separate project written from scratch, not a fork of homepage.dev. Only this repository is still called homepage. It shares the idea of a start page, adds monitoring, alerts and server tools, and can import your homepage.dev `services.yaml` and `bookmarks.yaml`.
 
 > [!WARNING]
 > **Early stage.** LabBeacon is my own start page every day, but it is young software. Some integrations and plugins are **experimental**. Expect breaking changes before v1.0.

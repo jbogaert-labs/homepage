@@ -253,7 +253,7 @@ choose_port() {
     if ! valid_port "$port"; then
       warn "'$port' is not a port number (1-65535)."
     elif [[ $taken == *" $port "* ]]; then
-      warn "port $port is already used for another port of homepage."
+      warn "port $port is already used for another port of LabBeacon."
     elif port_in_use "$port" "$proto"; then
       warn "port $port ($what) is already in use on this machine."
     else
@@ -485,7 +485,7 @@ main() {
   trap "rm -rf '$tmpdir'" EXIT
 
   if [ "$only_admin" = 1 ]; then
-    as_root test -e "$dir/compose.yaml" || die "homepage is not installed in $dir (set HOMEPAGE_DIR)."
+    as_root test -e "$dir/compose.yaml" || die "LabBeacon is not installed in $dir (set HOMEPAGE_DIR)."
     has_tty || die "restoring an account needs a terminal."
     reset_admin "$dir"
     return 0

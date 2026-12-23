@@ -80,7 +80,7 @@
   const TABS = [{ key: 'jobs', label: t('cron.tab_jobs') }, { key: 'agenda', label: t('cron.tab_agenda') }, { key: 'graph', label: t('cron.tab_graph') }, { key: 'live', label: 'live' }]
 </script>
 
-<Window {open} title="crontab -l --alle-machines" label="Cron" {onclose}>
+<Window {open} title="crontab -l --all-hosts" label="Cron" {onclose}>
   {#snippet actions()}
     <span class="when">{data?.running ? t('devices.scannen') : data?.scanned_at ? t('cron.gescand', { tijd: rel(data.scanned_at, now) }) : t('cron.niet_gescand')}</span>
     <button class="mini" disabled={data?.running} onclick={scan}>⟳ {t('cron.nu_scannen')}</button>

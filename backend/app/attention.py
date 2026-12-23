@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import appstate, nieuweservice as ns
 from .health import domains as dom, scan as hw, security, selfcheck as sc, snapshots as snap
+from .config import get_settings
 from .i18n import tr
 from .integrations import REGISTRY
 from .integrations.zabbix import RED_FROM
@@ -400,6 +401,8 @@ async def homepage(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     worker = sc.worker_status(await _state(db, sc.HEARTBEAT_KEY), now)
     if not worker["ok"]:
         out.append(item("worker", "err", "homepage", "De worker van het dashboard draait niet",
+                        f"Zonder worker geen checks, meldingen of back-ups: {worker['why']}. Op de Docker-host: docker "
+                        "compose logs worker." if get_settings().beheerd_door.strip().lower() == "docker" else
                         f"Zonder worker geen checks, meldingen of back-ups: {worker['why']}. "
                         "In de container: systemctl status homepage-worker.", fix))
     hourly = await rollup.lag(db, now)

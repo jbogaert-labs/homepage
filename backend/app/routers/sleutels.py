@@ -115,8 +115,8 @@ async def security_rows(db: AsyncSession, now: datetime | None = None) -> list[d
             over = remaining if over is None else min(over, remaining)
         gedeeld = None
         if dienst == "crowdsec-cti" and eigen.get("crowdsec_gedeeld"):
-            # Zelfde sleutel als AI-verslag: één quotum. Wat CrowdSec als resterend meegeeft, telt dan ook de
-            # oproepen van AI-verslag; de eigen teller alleen die van de homepage.
+            # Zelfde sleutel als LabSentry: één quotum. Wat CrowdSec als resterend meegeeft, telt dan ook de
+            # oproepen van LabSentry; de eigen teller alleen die van de homepage.
             gedeeld = "LabSentry"
             if quotum and remaining is not None:
                 gebruikt = max(gebruikt, quotum - remaining)

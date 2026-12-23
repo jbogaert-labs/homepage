@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api, outsideName, withReauth } from './api.js'
+  import { dash } from './dash.svelte.js'
   import Modal from './Modal.svelte'
   import { dateLocale, t, tHtml } from './i18n.js'
 
@@ -30,10 +31,10 @@
 {#if feature}
   <Modal title={t('outside.titel')} onclose={() => (feature = null)}>
     {#if zonder}
-      <p>{@html tHtml('outside.zonder', { functie: outsideName(feature) })}</p>
+      <p>{@html tHtml('outside.zonder', { functie: outsideName(feature), why: dash.where?.why || t('outside.waarom') })}</p>
       <p class="hint">{@html t('outside.zonder_tip')}</p>
     {:else}
-      <p>{@html tHtml('outside.met', { functie: outsideName(feature) })}</p>
+      <p>{@html tHtml('outside.met', { functie: outsideName(feature), why: dash.where?.why || t('outside.waarom') })}</p>
     {/if}
     {#if done}
       <p class="ok">✓ {done}</p>
