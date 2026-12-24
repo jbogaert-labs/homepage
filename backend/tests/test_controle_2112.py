@@ -1,11 +1,16 @@
 """Security review 20/12: HP-13 (token rule with a meaningless cookie), HP-16 (/api/healthz tells nothing and changes
 nothing) and HP-17d (checks cannot send proxy headers)."""
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
+from sqlalchemy import update
 
 from app import werkerslot
+from app.models import Session
 from app.schemas import CheckIn, without_frontend_headers
 
+from .test_buitenaf import _db
 from .test_ronde27 import _bare
 
 
@@ -18,6 +23,26 @@ async def test_token_met_een_nepcookie_blijft_alleen_lezen(authed):
             r = await bare.request(method, path, headers=h, json={})
             assert r.status_code == 403 and "API-token" in r.json()["detail"], (method, path, r.text)
         assert (await bare.get("/api/layout", headers=h)).status_code == 200
+
+
+async def test_token_met_een_verlopen_sessiecookie_blijft_alleen_lezen(authed):
+    """A session that has expired but is still in the table (housekeeping removes it later) is no session either: the
+    token rule applies, on every request."""
+    tok = (await authed.post("/api/tokens", json={"name": "wand"})).json()["token"]
+    cookie = authed.cookies.get("hp_session")
+    agen, db = await _db()
+    await db.execute(update(Session).values(expires_at=datetime.now(timezone.utc) - timedelta(minutes=5)))
+    await db.commit()
+    await agen.aclose()
+    async with _bare() as bare:
+        h = {"Authorization": f"Bearer {tok}", "X-Requested-With": "homepage", "Cookie": f"hp_session={cookie}"}
+        for method, path in (("GET", "/api/auth/sessions"), ("GET", "/api/auth/state"), ("POST", "/api/auth/logout"),
+                             ("GET", "/api/auth/totp/enroll"), ("GET", "/api/webhooks")):
+            r = await bare.request(method, path, headers=h, json={})
+            assert r.status_code == 403 and "API-token" in r.json()["detail"], (method, path, r.text)
+        assert (await bare.get("/api/layout", headers=h)).status_code == 200
+        # Without a token the expired cookie is simply not signed in.
+        assert (await bare.get("/api/auth/sessions", headers={"Cookie": f"hp_session={cookie}"})).status_code == 401
 
 
 async def test_healthz_zonder_namen_en_zonder_vrijgeven(authed, monkeypatch):
