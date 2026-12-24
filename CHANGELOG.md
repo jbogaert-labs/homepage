@@ -14,6 +14,13 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+### Changed
+- The repository is now `jbogaert-labs/labbeacon` and the documentation is at https://docs.jbogaert.be/labbeacon/. The
+  README, the documentation, both installers, `bootstrap.sh` and the emergency plan use the new addresses. The old ones
+  forward, so an existing installation keeps updating without changes. Image names, paths on the server, service names
+  and environment variables stay the same.
+- `install.ps1` takes both the owner and the repository name from `HOMEPAGE_REPO`, like `install.sh`.
+
 ## [0.13.0] - 2026-12-24
 
 Upgrade notes: migration 0044 keeps the experimental plugins switched on for an installation that already has an
@@ -516,7 +523,7 @@ Release notes: [docs/releases/v0.10.1.md](docs/releases/v0.10.1.md).
 Release notes: [docs/releases/v0.10.0.md](docs/releases/v0.10.0.md).
 
 ### Added
-- Installer v2 (`curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash`): requirements table, port checks for
+- Installer v2 (`curl -fsSL https://docs.jbogaert.be/labbeacon/install.sh | bash`): requirements table, port checks for
   the web interface and syslog, a choice of default language, optional HTTPS with a self-signed certificate
   (`--https`, `--renew-cert`), and restoring an account that cannot sign in (`--reset-admin`).
 - The `web` image serves https on port 443 when a certificate is mounted in `/etc/homepage-tls`.
@@ -548,8 +555,8 @@ lists below are what changed while preparing the public release.
   default), with `.publicignore`, `.release-allow` and the public `release.yml` (images to GHCR, docs to Pages).
 - New README landing page (English and Dutch) with screenshots from demo data in `docs/assets/screenshots/`.
 - Docker Compose installation with images on GHCR (`homepage` and `homepage-web`, amd64 and arm64), a one-line
-  installers for Linux and Windows (`curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash`,
-  `irm https://docs.jbogaert.be/homepage/install.ps1 | iex`) that check the requirements, create `.env` with random
+  installers for Linux and Windows (`curl -fsSL https://docs.jbogaert.be/labbeacon/install.sh | bash`,
+  `irm https://docs.jbogaert.be/labbeacon/install.ps1 | iex`) that check the requirements, create `.env` with random
   secrets and update when run again, and a workflow that publishes images for `main` and every `v*` tag. About &
   updates shows the `docker compose pull` command on Docker installations.
 - Demo data (`python -m app.demo`) and `e2e/demo/run.sh`, which makes the README screenshots and the demo GIF from it.
@@ -603,11 +610,11 @@ lists below are what changed while preparing the public release.
 - Unsafe API requests that a browser marks as `Sec-Fetch-Site: cross-site` are refused, on top of the existing
   custom-header check.
 
-[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.13.0...HEAD
-[0.13.0]: https://github.com/jbogaert-labs/homepage/compare/v0.12.0...v0.13.0
-[0.12.0]: https://github.com/jbogaert-labs/homepage/compare/v0.11.0...v0.12.0
-[0.11.0]: https://github.com/jbogaert-labs/homepage/compare/v0.10.2...v0.11.0
-[0.10.2]: https://github.com/jbogaert-labs/homepage/compare/v0.10.1...v0.10.2
-[0.10.1]: https://github.com/jbogaert-labs/homepage/compare/v0.10.0...v0.10.1
-[0.10.0]: https://github.com/jbogaert-labs/homepage/compare/v0.9.0...v0.10.0
-[0.9.0]: https://github.com/jbogaert-labs/homepage/releases/tag/v0.9.0
+[Unreleased]: https://github.com/jbogaert-labs/labbeacon/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/jbogaert-labs/labbeacon/compare/v0.12.0...v0.13.0
+[0.12.0]: https://github.com/jbogaert-labs/labbeacon/compare/v0.11.0...v0.12.0
+[0.11.0]: https://github.com/jbogaert-labs/labbeacon/compare/v0.10.2...v0.11.0
+[0.10.2]: https://github.com/jbogaert-labs/labbeacon/compare/v0.10.1...v0.10.2
+[0.10.1]: https://github.com/jbogaert-labs/labbeacon/compare/v0.10.0...v0.10.1
+[0.10.0]: https://github.com/jbogaert-labs/labbeacon/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/jbogaert-labs/labbeacon/releases/tag/v0.9.0

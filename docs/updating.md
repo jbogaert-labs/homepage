@@ -1,7 +1,7 @@
 # Updating
 
 Versions follow [semantic versioning](https://semver.org). What changed is in the
-[changelog](https://github.com/jbogaert-labs/homepage/blob/main/CHANGELOG.md) and in the release notes, which the
+[changelog](https://github.com/jbogaert-labs/labbeacon/blob/main/CHANGELOG.md) and in the release notes, which the
 dashboard also shows under *Manage → About & updates*.
 
 ## One click (Debian installation)
@@ -27,10 +27,10 @@ Run the installer again on the Docker host. It refreshes `compose.yaml` and the 
 previous file stays next to it as `compose.yaml.previous`):
 
 ```bash
-curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
+curl -fsSL https://docs.jbogaert.be/labbeacon/install.sh | bash
 ```
 
-On Windows, in PowerShell: `irm https://docs.jbogaert.be/homepage/install.ps1 | iex`. Did you install in another folder, set `HOMEPAGE_DIR` first.
+On Windows, in PowerShell: `irm https://docs.jbogaert.be/labbeacon/install.ps1 | iex`. Did you install in another folder, set `HOMEPAGE_DIR` first.
 
 Only `docker compose pull && docker compose up -d` in the folder with `compose.yaml` also works, but keeps your old
 `compose.yaml`. New settings in that file are then missing. One of them is the fixed node name: without it, *Attention*

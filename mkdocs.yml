@@ -3,8 +3,8 @@
 #   pip install -r docs/requirements.txt && mkdocs build --strict    (or mkdocs serve)
 site_name: LabBeacon
 site_description: "LabBeacon: a self-hosted dashboard for your homelab"
-site_url: https://docs.jbogaert.be/homepage/
-repo_url: https://github.com/jbogaert-labs/homepage
+site_url: https://docs.jbogaert.be/labbeacon/
+repo_url: https://github.com/jbogaert-labs/labbeacon
 edit_uri: edit/main/docs/
 docs_dir: docs
 site_dir: site

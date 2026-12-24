@@ -66,7 +66,7 @@ Test data uses made-up addresses: `192.168.40.x` and the other test networks lis
 - Docs come in pairs: `page.md` (English) and `page.nl.md` (Dutch).
 
 Comments in the code sometimes refer to "ronde N nr. M": those are items of the old backlog, kept in the history
-of the repository ([BACKLOG.md at f32fcbe](https://github.com/jbogaert-labs/homepage/blob/f32fcbe/BACKLOG.md)).
+of the repository ([BACKLOG.md at f32fcbe](https://github.com/jbogaert-labs/labbeacon/blob/f32fcbe/BACKLOG.md)).
 
 ## Security
 

@@ -48,4 +48,4 @@ in `backend/app/vertalingen/`; pull requests zijn welkom.
 
 ## Hoe meld ik een beveiligingsprobleem?
 
-Privé, zoals beschreven in [SECURITY.md](https://github.com/jbogaert-labs/homepage/blob/main/SECURITY.md).
+Privé, zoals beschreven in [SECURITY.md](https://github.com/jbogaert-labs/labbeacon/blob/main/SECURITY.md).

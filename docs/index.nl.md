@@ -28,6 +28,6 @@ browser; er is geen YAML om bij te houden. Niet te verwarren met homepage.dev: z
   vertaalbestand.
 
 De volledige handleiding met elke functie:
-[docs/handleiding.md](https://github.com/jbogaert-labs/homepage/blob/main/docs/handleiding.md).
+[docs/handleiding.md](https://github.com/jbogaert-labs/labbeacon/blob/main/docs/handleiding.md).
 
-Licentie: [GNU AGPL v3.0](https://github.com/jbogaert-labs/homepage/blob/main/LICENSE).
+Licentie: [GNU AGPL v3.0](https://github.com/jbogaert-labs/labbeacon/blob/main/LICENSE).

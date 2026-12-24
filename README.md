@@ -10,18 +10,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jbogaert-labs/homepage/releases"><img src="https://img.shields.io/github/v/release/jbogaert-labs/homepage?include_prereleases" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/jbogaert-labs/homepage" alt="License"></a>
+  <a href="https://github.com/jbogaert-labs/labbeacon/releases"><img src="https://img.shields.io/github/v/release/jbogaert-labs/labbeacon?include_prereleases" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/jbogaert-labs/labbeacon" alt="License"></a>
   <!-- Activated after the security test round:
-  <a href="https://scorecard.dev/viewer/?uri=github.com/jbogaert-labs/homepage"><img src="https://api.scorecard.dev/projects/github.com/jbogaert-labs/homepage/badge" alt="OpenSSF Scorecard"></a>
-  <a href="https://github.com/jbogaert-labs/homepage/actions/workflows/codeql.yml"><img src="https://github.com/jbogaert-labs/homepage/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/jbogaert-labs/labbeacon"><img src="https://api.scorecard.dev/projects/github.com/jbogaert-labs/labbeacon/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://github.com/jbogaert-labs/labbeacon/actions/workflows/codeql.yml"><img src="https://github.com/jbogaert-labs/labbeacon/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
   <a href="https://www.bestpractices.dev/projects/PROJECT_ID"><img src="https://www.bestpractices.dev/projects/PROJECT_ID/badge" alt="OpenSSF Best Practices"></a>
   -->
 </p>
 
 <p align="center">
-  <a href="https://docs.jbogaert.be/homepage/"><b>📖 Documentation</b></a> ·
-  <a href="https://github.com/jbogaert-labs/homepage/issues">💬 Questions &amp; ideas</a> ·
+  <a href="https://docs.jbogaert.be/labbeacon/"><b>📖 Documentation</b></a> ·
+  <a href="https://github.com/jbogaert-labs/labbeacon/issues">💬 Questions &amp; ideas</a> ·
   <a href="https://github.com/sponsors/Jonasz1996">💖 Sponsor</a> ·
   <a href="https://buymeacoffee.com/jbogaertlabs">☕ Buy me a coffee</a>
 </p>
@@ -62,13 +62,13 @@
 
 **Linux** (Debian, Ubuntu, Proxmox LXC, … with or without Docker installed):
 ```bash
-curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
+curl -fsSL https://docs.jbogaert.be/labbeacon/install.sh | bash
 ```
 On a minimal Debian: `apt install curl` first; as root, leave out sudo.
 
 **Windows** (PowerShell, Docker Desktop):
 ```powershell
-irm https://docs.jbogaert.be/homepage/install.ps1 | iex
+irm https://docs.jbogaert.be/labbeacon/install.ps1 | iex
 ```
 
 The script checks your system, offers to install Docker, creates a `.env` with random secrets and starts LabBeacon.
@@ -86,16 +86,16 @@ Then open the URL it prints and create the first admin account with the setup co
 
 ## Other ways to install
 
-- **Docker Compose by hand**: download [`compose.yaml`](compose.yaml) and [`deploy/docker/env.example`](deploy/docker/env.example) (save it as `.env`), fill in the secrets, `docker compose up -d`. See [Installation](https://docs.jbogaert.be/homepage/install/).
+- **Docker Compose by hand**: download [`compose.yaml`](compose.yaml) and [`deploy/docker/env.example`](deploy/docker/env.example) (save it as `.env`), fill in the secrets, `docker compose up -d`. See [Installation](https://docs.jbogaert.be/labbeacon/install/).
 - **High availability with ClusterForge**: install LabBeacon as an app on a 3-node ClusterForge cluster. See [ClusterForge](https://github.com/jbogaert-labs/clusterforge).
 
 ## Documentation
 
-[Installation](https://docs.jbogaert.be/homepage/install/) ·
-[Configuration](https://docs.jbogaert.be/homepage/configuration/) ·
-[Backup](https://docs.jbogaert.be/homepage/backup/) ·
-[Updating](https://docs.jbogaert.be/homepage/updating/) ·
-[Security](https://docs.jbogaert.be/homepage/security/)
+[Installation](https://docs.jbogaert.be/labbeacon/install/) ·
+[Configuration](https://docs.jbogaert.be/labbeacon/configuration/) ·
+[Backup](https://docs.jbogaert.be/labbeacon/backup/) ·
+[Updating](https://docs.jbogaert.be/labbeacon/updating/) ·
+[Security](https://docs.jbogaert.be/labbeacon/security/)
 
 ## Security
 

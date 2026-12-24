@@ -56,7 +56,7 @@ def test_readme_links():
     koppen = {}
     for name in ("README.md", "README.nl.md"):
         text = (ROOT / name).read_text(encoding="utf-8")
-        assert "https://docs.jbogaert.be/homepage/" in text and "SECURITY.md" in text
+        assert "https://docs.jbogaert.be/labbeacon/" in text and "SECURITY.md" in text
         koppen[name] = re.findall(r"^## ", text, re.M)
         for img in re.findall(r'(docs/assets/[\w./-]+\.(?:png|svg))', text):
             assert (ROOT / img).exists(), f"{name}: {img}"

@@ -1,6 +1,6 @@
 # LabBeacon: install or update with Docker Desktop in one line (Windows, PowerShell 5.1 or 7).
 #
-#   irm https://docs.jbogaert.be/homepage/install.ps1 | iex
+#   irm https://docs.jbogaert.be/labbeacon/install.ps1 | iex
 #
 # Running the same command again updates: the existing .env is never overwritten, only compose.yaml (from the
 # latest release, or the version pinned in .env) and the images are refreshed. Options (environment variables): HOMEPAGE_DIR (default %USERPROFILE%\homepage), HTTP_PORT (8080),
@@ -10,11 +10,10 @@
 $ErrorActionPreference = 'Stop'
 
 & {
-    $Repo = 'homepage'
-    $Owner = if ($env:HOMEPAGE_REPO) { ($env:HOMEPAGE_REPO -split '/')[0] } else { 'jbogaert-labs' }
+    $Owner, $Repo = if ($env:HOMEPAGE_REPO) { $env:HOMEPAGE_REPO -split '/' } else { 'jbogaert-labs', 'labbeacon' }
     $Raw = $env:HOMEPAGE_RAW
-    $Docs = "https://docs.jbogaert.be/$Repo/"
-    $Dir = if ($env:HOMEPAGE_DIR) { $env:HOMEPAGE_DIR } else { Join-Path $env:USERPROFILE $Repo }
+    $Docs = 'https://docs.jbogaert.be/labbeacon/'
+    $Dir = if ($env:HOMEPAGE_DIR) { $env:HOMEPAGE_DIR } else { Join-Path $env:USERPROFILE 'homepage' }
 
     # Minimum and recommended requirements: the same values as the table in README.md and docs/install.md.
     $MinRamMB = 1024; $RecRamMB = 2048

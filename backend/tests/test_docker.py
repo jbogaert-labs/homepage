@@ -57,6 +57,9 @@ def test_installer_een_regel():
     for need in ("RandomNumberGenerator", "winget install -e --id Docker.DockerDesktop", "Test-Path $envFile",
                  "USERPROFILE", "compose.yaml", "docker compose pull", "Start-Process"):
         assert need in ps, need
+    # De repository heet labbeacon, de map van een bestaande installatie blijft homepage.
+    assert "HOMEPAGE_REPO:-jbogaert-labs/labbeacon" in sh and "'jbogaert-labs', 'labbeacon'" in ps
+    assert "Join-Path $env:USERPROFILE 'homepage'" in ps
     env = (ROOT / "deploy" / "docker" / "env.example").read_text()
     assert "POSTGRES_PASSWORD=\n" in env
     # Alleen docs.jbogaert.be van het eigen domein, geen interne adressen.
