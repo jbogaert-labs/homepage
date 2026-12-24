@@ -109,6 +109,15 @@ een geheim dat alleen NPM kent; wie NPM overslaat (bv. rechtstreeks op het IP) m
 account hier*. Een beheerder moet 2FA hebben in het dashboard; de eerste gevaarlijke actie (terminal, updates, ...)
 vraagt die code toch nog.
 
+**Een andere header voor de naam**: standaard leest het dashboard `X-authentik-username`. Wil je koppelen op iets
+dat niet verandert als iemand bij Authentik een andere gebruikersnaam krijgt, vul dan bij *Header met de
+gebruikersnaam* bv. `X-authentik-uid` in en zet de vaste ID's bij *Naam bij Authentik = account hier*. Bij het bewaren
+krijg je een nieuw geheim met het stukje voor die header; zet dat in NPM in de plaats van het oude (dat werkt niet
+meer). Het stukje haalt ook die header uit het antwoord van Authentik (`auth_request_set`), waar je het binnen
+`location /` ook zet. Koos je in een eerdere versie al een andere header, dan vraagt *Aandacht* na de update om een
+nieuw geheim; tot het nieuwe stukje in NPM staat, meldt forward-auth niemand aan en log je in met je eigen wachtwoord
+en 2FA.
+
 **Afmelden** stuurt je naar `/outpost.goauthentik.io/sign_out` op hetzelfde adres: dan ben je ook bij de outpost
 afgemeld.
 
@@ -195,6 +204,9 @@ Een browserextensie of script kan niet via Authentik aanmelden en heeft geen 2FA
   niet* en toont meteen je eigen login. Het vraagt dat hoogstens om de 30 seconden na (2 seconden wachten).
 - **Ontkoppelen** (⚿ → authentik) meldt ook de sessies af die via dat Authentik-account binnenkwamen; je eigen sessie
   met wachtwoord en 2FA blijft.
+- **Uitzetten of intrekken** doet hetzelfde: zet je inloggen via Authentik of forward-auth uit, maak je een nieuw
+  geheim voor forward-auth, of haal je daar een naam of groep weg, dan is wie zo binnenkwam meteen afgemeld. De
+  sessie waarmee je het wijzigt, blijft.
 - **Niemand kan nog zonder Authentik beheren**: staat OIDC of forward-auth aan en heeft geen enkele beheerder een eigen
   wachtwoord met 2FA, dan is dat rood in Aandacht. Een kijker telt niet mee.
 
@@ -308,5 +320,7 @@ groep waar het service account in zit.
 - OIDC: handtekening van het ID-token (JWKS), issuer, audience, nonce, PKCE en (standaard) `amr` met een tweede factor.
   Alleen een gekoppeld account (vaste ID) komt binnen.
 - Forward-auth: de naam en groepen tellen alleen met het juiste geheim (`X-Homepage-Forward-Secret`, versleuteld
-  bewaard, vergeleken in constante tijd). Een fout geheim telt als poging en staat in het auditlog.
+  bewaard, vergeleken in constante tijd). Een fout geheim telt als poging en staat in het auditlog. Het stukje voor
+  NPM zet de naam en de groepen uit het antwoord van Authentik; komt de naam toch met twee verschillende waarden aan,
+  dan meldt het dashboard niemand aan.
 - Elke aanmelding staat in het auditlog met de methode (wachtwoord, authentik, forward) en eventueel de groep.

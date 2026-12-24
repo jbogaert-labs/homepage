@@ -96,6 +96,10 @@ async def id_range(conn: HTTPConnection) -> None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Niet gevonden")
 
 
+def _expired(sess: Session) -> bool:
+    return sess.expires_at.replace(tzinfo=sess.expires_at.tzinfo or timezone.utc) < datetime.now(timezone.utc)
+
+
 async def viewer_guard(conn: HTTPConnection, db: AsyncSession = Depends(get_db)) -> None:
     """Op elk verzoek (ook websockets): een alleen-lezen account komt alleen bij wat viewer.py toelaat, ook bij routes
     die zelf alleen current_session vragen. Zonder sessiecookie is er niets na te gaan."""
@@ -103,6 +107,8 @@ async def viewer_guard(conn: HTTPConnection, db: AsyncSession = Depends(get_db))
 
     token = conn.cookies.get(COOKIE)
     sess = await db.get(Session, token_id(token)) if token else None
+    if sess is not None and _expired(sess):
+        sess = None  # verlopen maar nog niet opgeruimd: geen sessie, zoals in _cookie_session
     if sess is None:
         # Ronde 27 nr. 1: met een API-token (zonder geldige sessie) alleen GET op wat een kijker mag, op elke route:
         # ook routes die zelf alleen current_session vragen. Security review 20/12 (HP-13): ook als er een cookie

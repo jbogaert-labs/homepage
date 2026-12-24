@@ -25,12 +25,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import viewer, zonderlogin
+from .. import bestanden, viewer, zonderlogin
 from ..db import get_db
 from ..deps import audit, client_ip, current_session, current_user, limit_ip, recent_auth
 from ..models import AppState, Session, User
 from ..security import decrypt, encrypt, limiter
-from .auth import _start_session, first_group_login, revoke_group_sessions
+from .auth import _start_session, first_group_login, revoke_group_sessions, revoke_sso_sessions
 
 router = APIRouter(prefix="/api/auth/forward", tags=["auth"])
 
@@ -38,6 +38,9 @@ KEY = "forward_auth"
 SECRET_HEADER = "x-homepage-forward-secret"  # noqa: S105 (de naam van de header; het geheim zelf staat in de instellingen)
 DEFAULT_USER_HEADER = "X-authentik-username"
 GROUPS_HEADER = "X-authentik-groups"
+# Welke vorm van snippet() bij het geheim hoort (in de instellingen bewaard als "snippet"). Vanaf 2 haalt het stukje
+# ook een eigen header uit het antwoord van Authentik. Een geheim van daarvoor heeft het kenmerk niet: zie snippet_fits.
+SNIPPET_VERSION = 2
 
 
 async def _settings(db: AsyncSession) -> dict:
@@ -57,13 +60,31 @@ def enabled(cfg: dict) -> bool:
     return bool(cfg.get("enabled") and cfg.get("secret"))
 
 
+def snippet_fits(cfg: dict) -> bool:
+    """Zet het stukje dat bij dit geheim gemaakt is de header met de naam uit het antwoord van Authentik? Voor de
+    standaardheader altijd. Voor een eigen header pas vanaf SNIPPET_VERSION: tot er een nieuw geheim is (en dus het
+    stukje van nu in NPM staat) meldt login() dan niemand aan, probeert het loginscherm het niet (usable), en vraagt
+    Aandacht erom (attention.forward_stukje)."""
+    header = str(cfg.get("user_header") or DEFAULT_USER_HEADER)
+    return header.lower() == DEFAULT_USER_HEADER.lower() or (cfg.get("snippet") or 0) >= SNIPPET_VERSION
+
+
+def usable(cfg: dict) -> bool:
+    """Aan, en het stukje bij het geheim past bij de header: alleen dan probeert het loginscherm forward-auth."""
+    return enabled(cfg) and snippet_fits(cfg)
+
+
 def snippet(secret: str, user_header: str = DEFAULT_USER_HEADER) -> str:
-    """Wat er in NPM bij de proxy host van het dashboard bij Advanced komt, onder het blok van Authentik."""
-    var = "$authentik_username" if user_header.lower() == DEFAULT_USER_HEADER.lower() else "$http_" + \
-        user_header.lower().replace("-", "_")
-    return (f'proxy_set_header X-Homepage-Forward-Secret "{secret}";\n'
-            f"proxy_set_header {user_header} {var};\n"
-            f"proxy_set_header {GROUPS_HEADER} $authentik_groups;")
+    """Wat er in NPM bij de proxy host van het dashboard bij Advanced komt, onder het blok van Authentik. De naam komt
+    altijd uit het antwoord van Authentik op auth_request, nooit uit een header van het verzoek zelf: het blok van
+    Authentik zet $authentik_username zo, en voor een andere header (bv. X-authentik-uid) doet dit stukje hetzelfde."""
+    if user_header.lower() == DEFAULT_USER_HEADER.lower():
+        name = [f"proxy_set_header {user_header} $authentik_username;"]
+    else:
+        name = [f"auth_request_set $homepage_forward_user $upstream_http_{user_header.lower().replace('-', '_')};",
+                f"proxy_set_header {user_header} $homepage_forward_user;"]
+    return "\n".join([f'proxy_set_header X-Homepage-Forward-Secret "{secret}";', *name,
+                      f"proxy_set_header {GROUPS_HEADER} $authentik_groups;"])
 
 
 @router.get("/settings")
@@ -90,7 +111,8 @@ class SettingsIn(BaseModel):
 async def put_settings(data: SettingsIn, request: Request, user: User = Depends(recent_auth),
                        sess: Session = Depends(current_session), db: AsyncSession = Depends(get_db)):
     """Aan/uit, welke header de naam draagt, en wie wie is. Met new_secret een nieuw geheim: dat komt één keer terug,
-    met het stukje voor NPM (het oude werkt dan niet meer)."""
+    met het stukje voor NPM (het oude werkt dan niet meer). Een andere header kiezen doet dat ook: het stukje in NPM
+    zet alleen de header waarvoor het gemaakt is."""
     await zonderlogin.need_login_outside(request, db, sess)
     cfg = await _settings(db)
     users = {k.strip().lower()[:64]: v.strip()[:64] for k, v in data.users.items() if k.strip() and v.strip()}
@@ -101,19 +123,35 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
         raise HTTPException(422, f"Onbekend account: {', '.join(unknown)}")
     new = {**cfg, "enabled": data.enabled, "user_header": data.user_header, "users": users, "groups": groups}
     out: dict = {"ok": True}
-    if data.new_secret or not cfg.get("secret"):
+    other_header = data.user_header.lower() != str(cfg.get("user_header") or DEFAULT_USER_HEADER).lower()
+    if data.new_secret or not cfg.get("secret") or other_header or not snippet_fits(new):
         plain = secrets.token_urlsafe(32)
         new["secret"] = encrypt(plain)
+        new["snippet"] = SNIPPET_VERSION
         out.update(secret=plain, snippet=snippet(plain, data.user_header))
     if data.enabled and not new.get("secret"):
         raise HTTPException(422, "Eerst een geheim maken")
     await _save(db, new)
     revoked = await revoke_group_sessions(db, "forward", cfg.get("groups") or {}, groups)
+    # Zoals ontkoppelen bij OIDC: is wat de toegang gaf weg, dan ook de sessies die erdoor binnenkwamen. Uit of een
+    # nieuw geheim: alle sessies via forward-auth. Een naam die weg is of naar een ander account wijst: de sessies
+    # zonder groep van dat account. De sessie van wie dit wijzigt, blijft.
+    if not data.enabled or ("secret" in out and cfg.get("secret")):
+        gone = await revoke_sso_sessions(db, "forward", keep=sess.id)
+    else:
+        lost = {str(acc).strip().lower() for name, acc in (cfg.get("users") or {}).items()
+                if str(users.get(str(name).strip().lower(), "")).lower() != str(acc).strip().lower()}
+        ids = set((await db.execute(select(User.id).where(func.lower(User.username).in_(lost)))).scalars()) \
+            if lost else set()
+        gone = await revoke_sso_sessions(db, "forward", keep=sess.id, user_ids=ids)
+    revoked += len(gone)
     if revoked:
         out["sessions_revoked"] = revoked
     await audit(db, request, user, "forward_auth_settings", enabled=data.enabled, new_secret="secret" in out,
                 users=sorted(users), groups=sorted(groups), **({"sessions_revoked": revoked} if revoked else {}))
     await db.commit()
+    if gone:
+        await bestanden.close_where(lambda f: f.sess_id in gone)
     return out
 
 
@@ -161,7 +199,21 @@ async def login(request: Request, response: Response, db: AsyncSession = Depends
             await audit(db, request, None, "login_failed", method="forward", reason="fout geheim")
             await db.commit()
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Niet via NPM met forward-auth")
-    name = (request.headers.get(cfg.get("user_header") or DEFAULT_USER_HEADER) or "").strip()[:64]
+    if not snippet_fits(cfg):
+        # Het loginscherm komt hier dan niet (usable): wie het toch probeert, staat in het auditlog.
+        await audit(db, request, None, "login_failed", method="forward", reason="oud stukje")
+        await db.commit()
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Het stukje in NPM is van een oudere versie: maak onder ⚿ → "
+                            "authentik → forward-auth een nieuw geheim en zet het nieuwe stukje in NPM")
+    # NPM geeft de naam één keer door (of twee keer dezelfde: het blok van Authentik en het stukje zetten hem allebei).
+    # Twee verschillende waarden: dan komt er een niet van Authentik, en geloven we geen van beide.
+    names = {v.strip()[:64] for v in request.headers.getlist(cfg.get("user_header") or DEFAULT_USER_HEADER)} - {""}
+    if len(names) > 1:
+        await audit(db, request, None, "login_failed", method="forward", reason="twee namen")
+        await db.commit()
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "NPM gaf twee verschillende gebruikersnamen door: zet het "
+                            "stukje uit ⚿ → forward-auth opnieuw in NPM (nieuw geheim)")
+    name = names.pop() if names else ""
     if not name:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "NPM gaf geen gebruikersnaam van Authentik door")
     groups = groups_of(request.headers.get(GROUPS_HEADER) or "")
