@@ -704,6 +704,23 @@ async def revoke_group_sessions(db: AsyncSession, method: str, old: dict, new: d
     return len(hit)
 
 
+async def revoke_sso_sessions(db: AsyncSession, method: str, keep: str | None = None,
+                              user_ids: set[int] | None = None) -> list[str]:
+    """Trekt sessies in die via Authentik binnenkwamen (OIDC: method "authentik", forward-auth: "forward") als wat hun
+    toegang gaf er niet meer is: allemaal (uitgezet, een nieuw geheim), of met user_ids alleen de sessies zonder groep
+    van die accounts (een naamkoppeling die weg is; een groep doet revoke_group_sessions). keep: de sessie van wie dit
+    wijzigt, die blijft altijd. Geeft de id's terug: de aanroeper sluit er de bestandenvensters van."""
+    stmt = select(Session).where(Session.method == method)
+    if user_ids is not None:
+        if not user_ids:
+            return []
+        stmt = stmt.where(Session.user_id.in_(user_ids), Session.via_group.is_(None))
+    gone = [s for s in (await db.execute(stmt)).scalars() if s.id != keep]
+    for s in gone:
+        await db.delete(s)
+    return [s.id for s in gone]
+
+
 @router.get("/sessions")
 async def list_sessions(sess: Session = Depends(current_session), user: User = Depends(current_user),
                         db: AsyncSession = Depends(get_db)):

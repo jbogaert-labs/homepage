@@ -20,6 +20,7 @@ from app.routers import oidc as oidc_router
 
 from .conftest import PASSWORD
 from .test_capacity import _db
+from .test_forward_auth import _browser
 
 ISSUER = "https://auth.example.com/application/o/homepage/"
 # Subject mode "Based on the User's hashed ID" in Authentik: een vaste hash, los van naam en e-mail.
@@ -638,6 +639,35 @@ async def test_oidc_groep_weg_sessies_weg(authed, provider):
     assert (await _audit("oidc_settings_changed"))[-1].detail["sessions_revoked"] == 1
     authed.cookies.set("hp_session", viewer)
     assert (await authed.get("/api/auth/state")).json()["user"] is None
+
+
+async def test_oidc_uit_sessies_weg(authed, provider):
+    """Zet je inloggen via Authentik uit, dan is wie zo binnenkwam meteen afgemeld: via de koppeling en via een groep.
+    De sessie met wachtwoord en 2FA blijft."""
+    assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
+    groups = {"homepage-kijkers": "kijkers"}
+    assert (await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "groups": groups})).status_code == 200
+    assert "open=security" in (await _link(authed, provider)).text
+
+    async def wie(c):
+        user = (await c.get("/api/auth/state")).json()["user"]
+        return user and user["username"]
+
+    async with _browser() as lid, _browser() as tweede:
+        provider.claims = {"sub": "iemand-anders", "preferred_username": "gast", "groups": ["homepage-kijkers"]}
+        await _login(lid, provider)
+        provider.claims = {}
+        await _login(tweede, provider)
+        assert (await wie(lid), await wie(tweede)) == ("kijkers", "alex")
+        # Bewaren met Authentik aan: iedereen blijft.
+        assert (await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "groups": groups})).status_code == 200
+        assert "sessions_revoked" not in (await _audit("oidc_settings_changed"))[-1].detail
+        assert (await wie(lid), await wie(tweede)) == ("kijkers", "alex")
+        r = await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "enabled": False, "groups": groups})
+        assert r.status_code == 200, r.text
+        assert (await _audit("oidc_settings_changed"))[-1].detail["sessions_revoked"] == 2
+        assert (await wie(lid), await wie(tweede)) == (None, None)
+    assert await wie(authed) == "alex" and (await authed.get("/api/layout")).status_code == 200
 
 
 async def test_oidc_laatst_en_test(authed, provider):

@@ -195,6 +195,9 @@ Een browserextensie of script kan niet via Authentik aanmelden en heeft geen 2FA
   niet* en toont meteen je eigen login. Het vraagt dat hoogstens om de 30 seconden na (2 seconden wachten).
 - **Ontkoppelen** (⚿ → authentik) meldt ook de sessies af die via dat Authentik-account binnenkwamen; je eigen sessie
   met wachtwoord en 2FA blijft.
+- **Uitzetten of intrekken** doet hetzelfde: zet je inloggen via Authentik of forward-auth uit, maak je een nieuw
+  geheim voor forward-auth, of haal je daar een naam of groep weg, dan is wie zo binnenkwam meteen afgemeld. De
+  sessie waarmee je het wijzigt, blijft.
 - **Niemand kan nog zonder Authentik beheren**: staat OIDC of forward-auth aan en heeft geen enkele beheerder een eigen
   wachtwoord met 2FA, dan is dat rood in Aandacht. Een kijker telt niet mee.
 

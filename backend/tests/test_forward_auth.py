@@ -1,12 +1,20 @@
 """Aanmelden via forward-auth van Authentik in NPM, ook thuis (testronde 30/11)."""
 
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
+from app.main import app
 from app.models import AuditLog, Notification, Session
 
+from .conftest import H
 from .test_buitenaf import _db
 
 USER = "X-authentik-username"
+
+
+def _browser() -> AsyncClient:
+    """Een andere browser op hetzelfde dashboard: eigen cookies."""
+    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test", headers=H)
 
 
 async def _setup(authed, **extra):
@@ -167,10 +175,12 @@ async def test_groep_weg_sessies_weg(authed):
     r = await authed.post("/api/auth/login", json={"username": "alex", "password": PASSWORD,
                                                    "code": pyotp.TOTP(authed.totp_secret).now()})
     assert r.status_code == 200
-    r = await authed.put("/api/auth/forward/settings", json={"enabled": True, "groups": {"homepage-kijkers": "kijkers"}})
+    users = {"alex": "alex"}
+    r = await authed.put("/api/auth/forward/settings",
+                         json={"enabled": True, "users": users, "groups": {"homepage-kijkers": "kijkers"}})
     assert r.status_code == 200 and "sessions_revoked" not in r.json()
     # Weg: de kijker is afgemeld, alex (zonder groep) niet.
-    r = await authed.put("/api/auth/forward/settings", json={"enabled": True, "groups": {}})
+    r = await authed.put("/api/auth/forward/settings", json={"enabled": True, "users": users, "groups": {}})
     assert r.json()["sessions_revoked"] == 1
     agen, db = await _db()
     left = (await db.execute(select(Session))).scalars().all()
@@ -184,6 +194,91 @@ async def test_groep_weg_sessies_weg(authed):
     authed.cookies.set("hp_session", own)
     assert (await authed.get("/api/auth/state")).json()["user"]["username"] == "alex"
 
+
+
+async def test_naam_weg_nieuw_geheim_of_uit_sessies_weg(authed):
+    """Zoals een groep die weg is, en zoals ontkoppelen bij OIDC: haal je een naam weg (of wijst hij naar een ander
+    account), maak je een nieuw geheim of zet je forward-auth uit, dan zijn de sessies die zo binnenkwamen meteen
+    afgemeld. Een sessie met wachtwoord en 2FA blijft."""
+    for naam in ("jan", "kijkers"):
+        assert (await authed.post("/api/users", json={"username": naam})).status_code == 201
+    users, groups = {"jan.authentik": "jan", "akadmin": "alex"}, {"homepage-kijkers": "kijkers"}
+    secret = (await _setup(authed, users=users, groups=groups))["secret"]
+
+    async def via(c, naam, groep=""):
+        r = await c.post("/api/auth/forward", headers={"X-Homepage-Forward-Secret": secret, USER: naam,
+                                                        "X-authentik-groups": groep})
+        assert r.status_code == 200, r.text
+        return r.json()["username"]
+
+    async def wie(c):
+        user = (await c.get("/api/auth/state")).json()["user"]
+        return user and user["username"]
+
+    async def bewaar(**extra):
+        r = await authed.put("/api/auth/forward/settings",
+                             json={"enabled": True, "users": users, "groups": groups, **extra})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    async with _browser() as jan, _browser() as admin, _browser() as lid:
+        assert await via(jan, "jan.authentik") == "jan"
+        assert await via(admin, "akadmin") == "alex"
+        assert await via(lid, "gast", "homepage-kijkers") == "kijkers"
+
+        # Bewaren zonder iets te wijzigen: iedereen blijft.
+        assert "sessions_revoked" not in await bewaar()
+        assert (await wie(jan), await wie(admin), await wie(lid)) == ("jan", "alex", "kijkers")
+
+        # Een naam weg: de sessies van dat account die zonder groep binnenkwamen.
+        users = {"akadmin": "alex"}
+        assert (await bewaar())["sessions_revoked"] == 1
+        assert (await wie(jan), await wie(admin), await wie(lid)) == (None, "alex", "kijkers")
+
+        # Een naam die naar een ander account wijst: de sessies van het vorige account.
+        users = {"akadmin": "jan"}
+        assert (await bewaar())["sessions_revoked"] == 1
+        assert (await wie(admin), await wie(lid)) == (None, "kijkers")
+        assert await via(jan, "akadmin") == "jan"
+
+        # Een nieuw geheim: alles wat met het oude binnenkwam, ook via een groep.
+        out = await bewaar(new_secret=True)
+        assert out["sessions_revoked"] == 2 and out["secret"] != secret
+        secret = out["secret"]
+        assert (await wie(jan), await wie(lid)) == (None, None)
+
+        # Uitzetten: ook dan, en een groep die tegelijk weg is telt niet dubbel.
+        assert await via(jan, "akadmin") == "jan"
+        assert await via(lid, "gast", "homepage-kijkers") == "kijkers"
+        groups = {}
+        assert (await bewaar(enabled=False))["sessions_revoked"] == 2
+        assert (await wie(jan), await wie(lid)) == (None, None)
+
+    assert await wie(authed) == "alex" and (await authed.get("/api/layout")).status_code == 200
+    agen, db = await _db()
+    log = (await db.execute(select(AuditLog).where(AuditLog.action == "forward_auth_settings")
+                            .order_by(AuditLog.id.desc()))).scalars().first()
+    assert log.detail["sessions_revoked"] == 2 and log.detail["enabled"] is False
+    assert [s.method for s in (await db.execute(select(Session))).scalars()] == ["wachtwoord"]
+    await agen.aclose()
+
+
+async def test_eigen_sessie_via_forward_auth_blijft(authed):
+    """Wie zelf via forward-auth binnen is en daar de instellingen wijzigt, blijft aangemeld (zoals bij ontkoppelen)."""
+    import pyotp
+
+    secret = (await _setup(authed, users={"akadmin": "alex"}))["secret"]
+    h = {"X-Homepage-Forward-Secret": secret, USER: "akadmin"}
+    async with _browser() as eigen, _browser() as ander:
+        for c in (eigen, ander):
+            assert (await c.post("/api/auth/forward", headers=h)).status_code == 200
+        # De instellingen vragen een verse 2FA, ook met een sessie via Authentik.
+        r = await eigen.post("/api/auth/reauth", json={"code": pyotp.TOTP(authed.totp_secret).now()})
+        assert r.status_code == 200, r.text
+        r = await eigen.put("/api/auth/forward/settings", json={"enabled": False})
+        assert r.status_code == 200 and r.json()["sessions_revoked"] == 1, r.text
+        assert (await eigen.get("/api/layout")).status_code == 200
+        assert (await ander.get("/api/layout")).status_code == 401
 
 
 async def test_kijker_met_wachtwoord_zonder_2fa(authed):

@@ -25,12 +25,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import viewer, zonderlogin
+from .. import bestanden, viewer, zonderlogin
 from ..db import get_db
 from ..deps import audit, client_ip, current_session, current_user, limit_ip, recent_auth
 from ..models import AppState, Session, User
 from ..security import decrypt, encrypt, limiter
-from .auth import _start_session, first_group_login, revoke_group_sessions
+from .auth import _start_session, first_group_login, revoke_group_sessions, revoke_sso_sessions
 
 router = APIRouter(prefix="/api/auth/forward", tags=["auth"])
 
@@ -109,11 +109,25 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
         raise HTTPException(422, "Eerst een geheim maken")
     await _save(db, new)
     revoked = await revoke_group_sessions(db, "forward", cfg.get("groups") or {}, groups)
+    # Zoals ontkoppelen bij OIDC: is wat de toegang gaf weg, dan ook de sessies die erdoor binnenkwamen. Uit of een
+    # nieuw geheim: alle sessies via forward-auth. Een naam die weg is of naar een ander account wijst: de sessies
+    # zonder groep van dat account. De sessie van wie dit wijzigt, blijft.
+    if not data.enabled or (data.new_secret and cfg.get("secret")):
+        gone = await revoke_sso_sessions(db, "forward", keep=sess.id)
+    else:
+        lost = {str(acc).strip().lower() for name, acc in (cfg.get("users") or {}).items()
+                if str(users.get(str(name).strip().lower(), "")).lower() != str(acc).strip().lower()}
+        ids = set((await db.execute(select(User.id).where(func.lower(User.username).in_(lost)))).scalars()) \
+            if lost else set()
+        gone = await revoke_sso_sessions(db, "forward", keep=sess.id, user_ids=ids)
+    revoked += len(gone)
     if revoked:
         out["sessions_revoked"] = revoked
     await audit(db, request, user, "forward_auth_settings", enabled=data.enabled, new_secret="secret" in out,
                 users=sorted(users), groups=sorted(groups), **({"sessions_revoked": revoked} if revoked else {}))
     await db.commit()
+    if gone:
+        await bestanden.close_where(lambda f: f.sess_id in gone)
     return out
 
 
