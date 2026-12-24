@@ -19,8 +19,9 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 Upgrade notes: migration 0044 keeps the experimental plugins switched on for an installation that already has an
 account; 0045 adds six indexes. Nothing to configure. Docker: the database is now tuned for 1 GB at its first start;
 for an existing installation see *Installation → Requirements*. Forward auth with a name header other than
-`X-authentik-username`: create a new secret under ⚿ → authentik → forward-auth and replace the snippet in NPM
-(*Attention* shows it).
+`X-authentik-username`: choose *new secret* under ⚿ → authentik → forward auth via NPM and replace the dashboard's
+snippet in NPM (proxy host → Advanced) with the new one. Until then forward auth signs nobody in (*Attention* shows
+it); signing in with your password and 2FA keeps working.
 
 ### Added
 - Light mode: every user chooses dark, light or the system setting (Settings → Mode, or ◐ for read-only
