@@ -38,7 +38,8 @@ def _herstel_uitleg(tmp_path: Path, ts: str) -> list[str]:
     start = script.index("herstel_uitleg() {")
     safe = tmp_path / "kopie.dump"
     Path(f"{safe}.versie").write_text(f"commit=\nversie=v1\ntimescaledb={ts}\n")
-    bash = "\n".join([f"DB=homepage EIGENAAR=homepage APP_DIR={shlex.quote(str(tmp_path))} "
+    # Op een cluster zonder taalinstelling; LEESMIJ.txt weet niet op welk cluster je terugzet en vraagt altijd UTF-8.
+    bash = "\n".join(['nieuwe_db_opties() { echo "-E UTF8 --locale=C.UTF-8"; }', f"DB=homepage EIGENAAR=homepage APP_DIR={shlex.quote(str(tmp_path))} "
                       f"SAFE={shlex.quote(str(safe))}", *script[start:script.index("}", start) + 1], "herstel_uitleg"])
     r = subprocess.run(["bash", "-c", bash], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr

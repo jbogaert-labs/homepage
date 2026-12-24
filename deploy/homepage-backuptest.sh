@@ -11,6 +11,9 @@
 # Om te testen: BACKUP_DIR, BACKUPTEST_DB, BACKUPTEST_MAX_PCT, BACKUPTEST_TIMEOUT, BACKUPTEST_DF_PATH, HERSTELFOUTEN,
 # DUMPINFO en de gewone PostgreSQL-variabelen (PGDATABASE, PGHOST, PGPORT).
 set -u
+# Een LANG die in de container niet bestaat, geeft bij elke opdracht een waarschuwing van perl, en die kwam zo mee in
+# het resultaat (de lijst van tabellen, de versie van PostgreSQL). C.UTF-8 zit altijd in Debian.
+export LC_ALL=C.UTF-8
 
 BK=${BACKUP_DIR:-/var/backups/homepage}
 LIVE=${PGDATABASE:-homepage}
@@ -117,7 +120,12 @@ fi
 # Terugzetten, met dezelfde eigenaar als de echte database.
 OWNER=$(q -d "$LIVE" -c "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = current_database()")
 # Uit template0, zoals pg_restore het wil: in template1 kan TimescaleDB al staan (in een andere versie).
-if ! e=$(createdb -T template0 -O "${OWNER:-postgres}" "$TEST" 2>&1); then
+# Altijd UTF-8, zoals install.sh de echte maakt: een cluster zonder taalinstelling (LANG=C) staat in SQL_ASCII.
+UTF8=""
+[ "$(q -d "$LIVE" -c "SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname = 'template0'")" = UTF8 ] \
+  || UTF8="-E UTF8 --locale=C.UTF-8"
+# shellcheck disable=SC2086  # losse opties, of geen
+if ! e=$(createdb -T template0 $UTF8 -O "${OWNER:-postgres}" "$TEST" 2>&1); then
   klaar 0 "testdatabase aanmaken mislukt: $e"
 fi
 # Of de dump TimescaleDB nodig heeft, zegt homepage-dumpinfo (net als bij homepage-terugzetten).

@@ -36,6 +36,11 @@ warn() { printf '\033[1;33m!! %s\033[0m\n' "$*"; }
 pg() { runuser -u postgres -- "$@"; }
 q() { pg psql -XAtq -v ON_ERROR_STOP=1 -d "$DB" "$@"; }
 qp() { pg psql -XAtq -v ON_ERROR_STOP=1 -d postgres "$@"; }
+# Altijd UTF-8: een cluster zonder taalinstelling (LANG=C) staat in SQL_ASCII, en een nieuwe database daar anders ook.
+nieuwe_db_opties() {
+  [ "$(qp -c "SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname = 'template0'")" = UTF8 ] \
+    || echo "-E UTF8 --locale=C.UTF-8"
+}
 datamap() { qp -c "SHOW data_directory"; }
 
 # Kopieën van voor een update met hun versie ernaast, nieuwste eerst.
@@ -203,7 +208,8 @@ db_terugzetten() {
   STAP=weg
   pg dropdb --force --if-exists "$DB"
   # Uit template0, zoals pg_restore het wil: in template1 kan TimescaleDB al staan (in een andere versie).
-  pg createdb -T template0 -O "$EIGENAAR" "$DB"
+  # shellcheck disable=SC2046  # losse opties, of geen
+  pg createdb -T template0 $(nieuwe_db_opties) -O "$EIGENAAR" "$DB"
   if [ -n "$TS" ]; then
     q -c "CREATE EXTENSION timescaledb VERSION '$TS'" -c "SELECT timescaledb_pre_restore()" >/dev/null \
       || afbreken "TimescaleDB $TS klaarzetten mislukt."
@@ -224,11 +230,12 @@ db_terugzetten() {
 # Hoe je de database van voor het terugzetten zelf terugzet: dezelfde stappen als db_terugzetten.
 # shellcheck disable=SC2317  # loopt via bij_fout (trap), dat ziet shellcheck niet
 herstel_uitleg() {
-  local ts commit
+  local ts commit opties
+  opties=$(nieuwe_db_opties 2>/dev/null)
   ts=$(sed -n 's/^timescaledb=//p' "$SAFE.versie" 2>/dev/null | tail -1 || true)
   commit=$(sed -n 's/^commit=//p' "$SAFE.versie" 2>/dev/null | tail -1 || true)
   echo "  runuser -u postgres -- dropdb --force --if-exists $DB"
-  echo "  runuser -u postgres -- createdb -T template0 -O $EIGENAAR $DB"
+  echo "  runuser -u postgres -- createdb -T template0${opties:+ $opties} -O $EIGENAAR $DB"
   [ -z "$ts" ] || echo "  runuser -u postgres -- psql -X -d $DB -c \"CREATE EXTENSION timescaledb VERSION '$ts'\"" \
     "-c \"SELECT timescaledb_pre_restore()\""
   echo "  runuser -u postgres -- pg_restore -d $DB $SAFE 2> /root/pg_restore.log"

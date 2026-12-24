@@ -1,6 +1,7 @@
 <script>
   import { t } from './i18n.js'
   import { layer } from './nav.js'
+  import { schuifbaar } from './schuifbaar.js'
   import { PROMPT } from './prompt.js'
 
   // Groot venster over het hele scherm (terminal, logs, cron, gezondheid, API-beheer). Blijft geladen als het dicht is
@@ -16,7 +17,7 @@
 </script>
 
 <div class="ov" class:hidden={!open}>
-  <div class="win card glow" role="dialog" aria-modal="true" aria-label={label}>
+  <div class="win card glow" role="dialog" aria-modal="true" aria-label={label} use:schuifbaar>
     <div class="bar">
       <div class="dots"><i></i><i></i><i></i></div>
       <span class="title"><span class="pr">{prompt} {title}</span><span class="lb">{label}</span></span>
