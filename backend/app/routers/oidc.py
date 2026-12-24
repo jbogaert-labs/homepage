@@ -24,7 +24,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import nodesleutel, outside, viewer, zonderlogin
+from .. import bestanden, nodesleutel, outside, viewer, zonderlogin
 from ..config import get_settings
 from ..db import get_db
 from ..deps import audit, client_ip, current_session, current_user, notify, recent_auth, secure_cookie
@@ -32,7 +32,7 @@ from ..models import AppState, Session, User
 from ..oidc import (OidcError, allowed_algs, check_claims, discovery, has_mfa, jwks, pkce_pair, subject_is_name,
                     verify_signature)
 from ..security import DEVICE_COOKIE, decrypt, device_ok, encrypt, read_device
-from .auth import _start_session, first_group_login, new_ip_notice, revoke_group_sessions
+from .auth import _start_session, first_group_login, new_ip_notice, revoke_group_sessions, revoke_sso_sessions
 
 router = APIRouter(prefix="/api/auth/oidc", tags=["oidc"])
 
@@ -199,7 +199,7 @@ async def public_config(request: Request, db: AsyncSession = Depends(get_db)):
     return {"enabled": on, "label": cfg.get("label") or "Authentik", "buiten": buiten,
             "voorkeur": voorkeur and not plat, "plat": plat,
             # Forward-auth via NPM: het loginscherm probeert eerst dat (routers/forwardauth.py).
-            "forward": forwardauth.enabled(await forwardauth._settings(db))}
+            "forward": forwardauth.usable(await forwardauth._settings(db))}
 
 
 class SettingsIn(BaseModel):
@@ -288,10 +288,16 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
         db.add(AppState(key=KEY, value=new))
     # Een groep die weg is (of naar een ander account wijst): wie daarmee binnenkwam, is meteen afgemeld.
     revoked = await revoke_group_sessions(db, "authentik", cfg.get("groups") or {}, new["groups"])
+    # Uitgezet: wie via Authentik binnenkwam, is afgemeld (zoals bij ontkoppelen). De sessie van wie dit wijzigt,
+    # blijft.
+    gone = [] if data.enabled else await revoke_sso_sessions(db, "authentik", keep=sess.id)
+    revoked += len(gone)
     await nodesleutel.report(db)
     await audit(db, request, user, "oidc_settings_changed", enabled=data.enabled, issuer=data.issuer,
                 **({"sessions_revoked": revoked} if revoked else {}))
     await db.commit()
+    if gone:
+        await bestanden.close_where(lambda f: f.sess_id in gone)
     return await read_settings(request, user, db)
 
 

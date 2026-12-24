@@ -15,7 +15,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from .. import bestanden, herstel, outside, sharedlimits, viewer, zonderlogin
 from ..config import get_settings
 from ..db import get_db
-from ..deps import (COOKIE, GROUP_SESSION, audit, full_login, group_session_days, client_country, client_ip, current_session, current_user, limit_ip, notify,
+from ..deps import (COOKIE, GROUP_SESSION, SSO_METHODS, audit, full_login, group_session_days, client_country, client_ip, current_session, current_user, limit_ip, notify,
                     optional_session, recent_auth, secure_cookie)
 from ..models import AppState, AuditLog, HerstelVerzoek, Session, User
 from ..monitoring import webpush
@@ -315,11 +315,20 @@ def _need_own_password(user: User) -> None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Kies eerst een nieuw wachtwoord")
 
 
+def _need_password_login(sess: Session) -> None:
+    """Een eigen wachtwoord kiezen en 2FA instellen hoort bij de login met het wachtwoord van het account (na de setup,
+    of met het tijdelijke wachtwoord). Wie via Authentik binnenkwam (OIDC of forward-auth), meldt daar aan en kiest
+    hier niets."""
+    if (sess.method or "") in SSO_METHODS:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Dit kan alleen na inloggen met het wachtwoord van dit account")
+
+
 @router.get("/totp/enroll")
 async def totp_enroll(sess: Session = Depends(current_session), db: AsyncSession = Depends(get_db)):
     user = sess.user
     if user.totp_enabled:
         raise HTTPException(status.HTTP_409_CONFLICT, "2FA staat al aan")
+    _need_password_login(sess)
     _need_own_password(user)
     if not user.totp_secret or not readable(user.totp_secret):
         user.totp_secret = encrypt(pyotp.random_base32())
@@ -337,6 +346,7 @@ async def totp_enable(data: CodeIn, request: Request, response: Response, sess: 
     user = sess.user
     if user.totp_enabled:
         raise HTTPException(status.HTTP_409_CONFLICT, "2FA staat al aan")
+    _need_password_login(sess)
     _need_own_password(user)
     if not await _claim_totp(db, user, data.code):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Code klopt niet")
@@ -621,6 +631,7 @@ async def first_password(data: NewPasswordIn, request: Request, response: Respon
     user = sess.user
     if getattr(sess, "vluchtig", False) or user.password_temp_until is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Er is geen tijdelijk wachtwoord om te vervangen")
+    _need_password_login(sess)
     if temp_expired(user):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED,
                             "Het tijdelijke wachtwoord is verlopen. Vraag je beheerder om het herstelcommando "
@@ -691,6 +702,23 @@ async def revoke_group_sessions(db: AsyncSession, method: str, old: dict, new: d
     for s in hit:
         await db.delete(s)
     return len(hit)
+
+
+async def revoke_sso_sessions(db: AsyncSession, method: str, keep: str | None = None,
+                              user_ids: set[int] | None = None) -> list[str]:
+    """Trekt sessies in die via Authentik binnenkwamen (OIDC: method "authentik", forward-auth: "forward") als wat hun
+    toegang gaf er niet meer is: allemaal (uitgezet, een nieuw geheim), of met user_ids alleen de sessies zonder groep
+    van die accounts (een naamkoppeling die weg is; een groep doet revoke_group_sessions). keep: de sessie van wie dit
+    wijzigt, die blijft altijd. Geeft de id's terug: de aanroeper sluit er de bestandenvensters van."""
+    stmt = select(Session).where(Session.method == method)
+    if user_ids is not None:
+        if not user_ids:
+            return []
+        stmt = stmt.where(Session.user_id.in_(user_ids), Session.via_group.is_(None))
+    gone = [s for s in (await db.execute(stmt)).scalars() if s.id != keep]
+    for s in gone:
+        await db.delete(s)
+    return [s.id for s in gone]
 
 
 @router.get("/sessions")

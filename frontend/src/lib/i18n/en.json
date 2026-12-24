@@ -729,7 +729,7 @@
  "fwauth.titel": "forward auth via NPM",
  "fwauth.uitleg": "If Authentik is the forward auth for the dashboard in NPM (proxy host → Advanced, the block from Authentik's guide for nginx), the dashboard can sign you in with it right away, at home too. It only believes Authentik's name together with a secret that NPM sends along: whoever bypasses NPM (e.g. on the IP) simply has to sign in. Want to always sign in at home too: above, at <i>from outside</i>, set sign-in to <i>always with 2FA</i>.",
  "fwauth.toestaan": "allow signing in via forward auth",
- "fwauth.header": "Header with the username",
+ "fwauth.header": "Header with the username (choosing another one gives a new secret and a new snippet for NPM)",
  "fwauth.users": "Name at Authentik = account here (one per line). Only who is listed here or in a group gets in: never automatically on the same name.",
  "fwauth.groups": "Group at Authentik = account here, for a name without its own account (one per line, the first that matches wins). A read-only account makes it a viewer, without 2FA; an administrator needs 2FA.",
  "fwauth.geweigerd": "{naam} came in via Authentik ({tijd}), but is not linked to any account. Is that you?",

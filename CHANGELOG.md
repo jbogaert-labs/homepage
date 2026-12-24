@@ -18,7 +18,9 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 Upgrade notes: migration 0044 keeps the experimental plugins switched on for an installation that already has an
 account; 0045 adds six indexes. Nothing to configure. Docker: the database is now tuned for 1 GB at its first start;
-for an existing installation see *Installation → Requirements*.
+for an existing installation see *Installation → Requirements*. Forward auth with a name header other than
+`X-authentik-username`: create a new secret under ⚿ → authentik → forward-auth and replace the snippet in NPM
+(*Attention* shows it).
 
 ### Added
 - Light mode: every user chooses dark, light or the system setting (Settings → Mode, or ◐ for read-only
@@ -279,6 +281,17 @@ for an existing installation see *Installation → Requirements*.
 - Python dependencies are installed with `--require-hashes` from hash-pinned lock files.
 - The self-update checks the signature of the new release tag before it runs anything as root, as soon as a release
   ships a publisher key in `deploy/allowed_signers`. Until then tags are not checked.
+- Signing in via Authentik: switching off OIDC or forward auth, creating a new forward-auth secret, or removing a
+  name from the forward-auth list now signs out the sessions that came in that way, as unlinking an account and
+  removing a group already did. The session that makes the change stays.
+- Choosing an account's first own password and setting up 2FA require a sign-in with that account's password.
+- Forward auth: the snippet for NPM sets the name header from Authentik's auth response for every header, and choosing
+  another header gives a new secret with the matching snippet. With a header other than `X-authentik-username` and a
+  secret from an earlier version, forward auth signs nobody in until you create a new secret and put the new snippet
+  in NPM; signing in with your password and 2FA keeps working. A name header that arrives with two different values
+  is refused.
+- The request guard for API tokens and read-only accounts ignores a session that has expired, like the session lookup
+  already did.
 - Upgrading from a version before 0.12.0: replace any secret that was in a monitored cron script and delete database
   dumps made before 0.12.0 (see the security guide).
 
