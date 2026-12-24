@@ -596,6 +596,23 @@ async def test_oidc_groep_wordt_kijker(authed, provider):
     assert (await authed.get("/api/auth/state")).json()["user"] is None
 
 
+async def test_oidc_groepslid_kiest_geen_wachtwoord_of_2fa(authed, provider):
+    """Zoals bij forward-auth: met een sessie via een groep kies je het wachtwoord en de 2FA van het account niet."""
+    assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
+    r = await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "groups": {"homepage-kijkers": "kijkers"}})
+    assert r.status_code == 200, r.text
+    await authed.post("/api/auth/logout")
+    provider.claims = {"sub": "iemand-anders", "preferred_username": "gast", "groups": ["homepage-kijkers"]}
+    await _login(authed, provider)
+    st = (await authed.get("/api/auth/state")).json()
+    assert st["user"]["username"] == "kijkers" and st["user"]["nieuw_wachtwoord"] is False
+    r = await authed.post("/api/auth/password/nieuw", json={"new": "een-ander-lang-wachtwoord"})
+    assert r.status_code == 403 and "wachtwoord van dit account" in r.json()["detail"], r.text
+    assert (await authed.get("/api/auth/totp/enroll")).status_code == 403
+    assert (await authed.post("/api/auth/totp/enable", json={"code": "123456"})).status_code == 403
+    assert (await authed.get("/api/layout")).status_code == 200
+
+
 async def test_oidc_groep_weg_sessies_weg(authed, provider):
     """Ronde 3 nr. 1: zelfde voor inloggen met Authentik (OIDC): groep weg = sessies via die groep weg."""
     assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201

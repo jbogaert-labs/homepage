@@ -2565,6 +2565,7 @@
  "Er bestaat al een account": "An account already exists",
  "Ongeldige setup-code": "Invalid setup code",
  "Kies eerst een nieuw wachtwoord": "Choose a new password first",
+ "Dit kan alleen na inloggen met het wachtwoord van dit account": "This is only possible after signing in with this account's password",
  "2FA staat al aan": "2FA is already on",
  "Code klopt niet": "Code is wrong",
  "2FA ingeschakeld": "2FA enabled",

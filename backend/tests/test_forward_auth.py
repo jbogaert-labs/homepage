@@ -198,6 +198,42 @@ async def test_kijker_met_wachtwoord_zonder_2fa(authed):
     assert (await authed.get("/api/layout")).status_code == 401
 
 
+async def test_groepslid_kiest_geen_wachtwoord_of_2fa(authed):
+    """Een eigen wachtwoord en 2FA kies je na een login met het (tijdelijke) wachtwoord van het account, niet met een
+    sessie via Authentik: op een gedeeld alleen-lezen account is dat elk lid van de groep."""
+    import pyotp
+
+    nieuw = "een-ander-lang-wachtwoord"
+    pw = (await authed.post("/api/users", json={"username": "kijkers"})).json()["password"]
+    secret = (await _setup(authed, groups={"homepage-kijkers": "kijkers"}))["secret"]
+    h = {"X-Homepage-Forward-Secret": secret, USER: "gast", "X-authentik-groups": "homepage-kijkers"}
+    authed.cookies.clear()
+    assert (await authed.post("/api/auth/forward", headers=h)).json()["username"] == "kijkers"
+    assert (await authed.get("/api/layout")).status_code == 200
+    r = await authed.post("/api/auth/password/nieuw", json={"new": nieuw})
+    assert r.status_code == 403 and "wachtwoord van dit account" in r.json()["detail"], r.text
+    assert (await authed.get("/api/auth/totp/enroll")).status_code == 403
+    assert (await authed.post("/api/auth/totp/enable", json={"code": "123456"})).status_code == 403
+    assert (await authed.get("/api/layout")).status_code == 200  # de sessie zelf blijft gewoon werken
+
+    # Het tijdelijke wachtwoord geldt nog. Wie daarmee inlogt, kiest wel een eigen wachtwoord.
+    authed.cookies.clear()
+    r = await authed.post("/api/auth/login", json={"username": "kijkers", "password": pw})
+    assert r.status_code == 200 and r.json()["nieuw_wachtwoord"] is True, r.text
+    assert (await authed.post("/api/auth/password/nieuw", json={"new": nieuw})).status_code == 200
+
+    # Een eigen wachtwoord maar nog geen 2FA: ook dan stelt een sessie via Authentik ze niet in.
+    authed.cookies.clear()
+    assert (await authed.post("/api/auth/forward", headers=h)).status_code == 200
+    assert (await authed.get("/api/auth/totp/enroll")).status_code == 403
+    assert (await authed.post("/api/auth/totp/enable", json={"code": "123456"})).status_code == 403
+    authed.cookies.clear()
+    assert (await authed.post("/api/auth/login", json={"username": "kijkers", "password": nieuw})).status_code == 200
+    totp = (await authed.get("/api/auth/totp/enroll")).json()["secret"]
+    assert (await authed.post("/api/auth/totp/enable", json={"code": pyotp.TOTP(totp).now()})).status_code == 200
+    assert (await authed.get("/api/layout")).status_code == 200
+
+
 async def test_eerste_login_via_groep_geeft_melding(authed):
     """Ronde 4 nr. 3: de eerste keer dat iemand via een groep binnenkomt (per groep en naam bij Authentik), een
     melding met naam, groep en IP. De tweede keer niet meer; een andere naam in dezelfde groep wel."""
