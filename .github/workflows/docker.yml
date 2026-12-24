@@ -31,9 +31,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: image name (GHCR wants lowercase)
+      # Fixed image name, not derived from the repository name: compose.yaml and existing installations pull
+      # ghcr.io/jbogaert-labs/homepage(-web), so a renamed repository must keep publishing there.
+      - name: image name
         id: name
-        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}${{ matrix.suffix }}" >> "$GITHUB_OUTPUT"
+        run: echo "image=ghcr.io/jbogaert-labs/homepage${{ matrix.suffix }}" >> "$GITHUB_OUTPUT"
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:
