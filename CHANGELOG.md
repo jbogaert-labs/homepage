@@ -14,6 +14,8 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-24
+
 Upgrade notes: migration 0044 keeps the experimental plugins switched on for an installation that already has an
 account; 0045 adds six indexes. Nothing to configure. Docker: the database is now tuned for 1 GB at its first start;
 for an existing installation see *Installation → Requirements*.
@@ -154,7 +156,7 @@ for an existing installation see *Installation → Requirements*.
 - When the database server disappears (power or network loss), the API, the worker and the syslog receiver no longer
   wait forever: they give up on their side after a time limit and reconnect once it is back. After a failover, a
   connection to a server that only allows reading is replaced.
-- The installer no longer stops when `HOMEPAGE_NPM_IP` contains a network such as `192.168.1.4/30`.
+- The installer no longer stops when `HOMEPAGE_NPM_IP` contains a network such as `192.0.2.4/30`.
 - The ClusterForge safety brake notifies once (again when the list changes, or after a day) instead of every five
   minutes.
 - Cluster: "the worker still runs the old version" no longer appears on nodes that built the same code at another
@@ -587,7 +589,8 @@ lists below are what changed while preparing the public release.
 - Unsafe API requests that a browser marks as `Sec-Fetch-Site: cross-site` are refused, on top of the existing
   custom-header check.
 
-[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/jbogaert-labs/homepage/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/jbogaert-labs/homepage/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/jbogaert-labs/homepage/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/jbogaert-labs/homepage/compare/v0.10.1...v0.10.2
