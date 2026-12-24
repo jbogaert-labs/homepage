@@ -4,7 +4,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
 from app.main import app
-from app.models import AuditLog, Notification, Session
+from app.models import AppState, AuditLog, Notification, Session
 
 from .conftest import H
 from .test_buitenaf import _db
@@ -65,6 +65,128 @@ async def test_onbekende_naam_en_nieuw_geheim(authed):
     assert r.status_code == 403 and "iemand" in r.json()["detail"]
     r = await authed.post("/api/auth/forward", headers={"X-Homepage-Forward-Secret": first})
     assert r.status_code == 403
+
+
+async def test_stukje_bij_een_eigen_header(authed):
+    """Een andere header voor de naam (bv. de vaste ID bij Authentik): het stukje voor NPM haalt ook die uit het
+    antwoord van Authentik (auth_request_set), zoals het blok van Authentik met $authentik_username doet, en niet uit
+    het verzoek zelf ($http_...). tests/test_forward_auth_nginx.py test het stukje in een echte nginx."""
+    out = await _setup(authed, user_header="X-authentik-uid", users={"abc123": "alex"})
+    assert out["snippet"].splitlines() == [
+        f'proxy_set_header X-Homepage-Forward-Secret "{out["secret"]}";',
+        "auth_request_set $homepage_forward_user $upstream_http_x_authentik_uid;",
+        "proxy_set_header X-authentik-uid $homepage_forward_user;",
+        "proxy_set_header X-authentik-groups $authentik_groups;"]
+    assert (await authed.get("/api/auth/forward/settings")).json()["user_header"] == "X-authentik-uid"
+    # Het dashboard leest de naam uit de gekozen header, niet meer uit de standaardheader.
+    async with _browser() as npm:
+        h = {"X-Homepage-Forward-Secret": out["secret"]}
+        assert (await npm.post("/api/auth/forward", headers={**h, USER: "abc123"})).status_code == 403
+        r = await npm.post("/api/auth/forward", headers={**h, "X-authentik-uid": "abc123"})
+        assert r.status_code == 200 and r.json()["username"] == "alex"
+    # De standaardheader: zoals altijd uit $authentik_username.
+    std = await _setup(authed, new_secret=True)
+    assert std["snippet"].splitlines()[1:] == ["proxy_set_header X-authentik-username $authentik_username;",
+                                               "proxy_set_header X-authentik-groups $authentik_groups;"]
+    assert "$http_" not in out["snippet"] + std["snippet"]
+
+
+async def test_andere_header_geeft_nieuw_geheim(authed):
+    """Het stukje in NPM zet alleen de header waarvoor het gemaakt is. Kies je een andere header, dan komt er een nieuw
+    geheim met het stukje voor die header, en werkt het oude niet meer: zo leest het dashboard nooit een header die
+    het stukje in NPM niet zet. Dezelfde header anders gespeld is geen andere header."""
+    first = await _setup(authed, users={"akadmin": "alex"})
+    assert "secret" not in await _setup(authed, users={"akadmin": "alex"}, user_header="x-AUTHENTIK-username")
+    other = await _setup(authed, users={"akadmin": "alex"}, user_header="X-authentik-uid")
+    assert other["secret"] != first["secret"] and "$upstream_http_x_authentik_uid;" in other["snippet"]
+    assert "secret" not in await _setup(authed, users={"akadmin": "alex"}, user_header="X-authentik-uid")
+    async with _browser() as npm:
+        r = await npm.post("/api/auth/forward", headers={"X-Homepage-Forward-Secret": first["secret"],
+                                                         "X-authentik-uid": "akadmin"})
+        assert r.status_code == 403 and (await npm.get("/api/layout")).status_code == 401
+        r = await npm.post("/api/auth/forward", headers={"X-Homepage-Forward-Secret": other["secret"],
+                                                         "X-authentik-uid": "akadmin"})
+        assert r.status_code == 200, r.text
+    # Terug naar de standaardheader: weer een nieuw geheim, en wie via het oude binnenkwam is afgemeld.
+    back = await _setup(authed, users={"akadmin": "alex"})
+    assert back["secret"] not in (first["secret"], other["secret"]) and back["sessions_revoked"] == 1
+    agen, db = await _db()
+    rows = (await db.execute(select(AuditLog.detail).where(AuditLog.action == "forward_auth_settings"))).scalars().all()
+    assert [d["new_secret"] for d in rows] == [True, False, True, False, True]
+    await agen.aclose()
+
+
+async def test_twee_verschillende_namen_geweigerd(authed):
+    """NPM geeft de naam één keer door. Komt de header met twee verschillende waarden binnen, dan is er een niet van
+    Authentik, en telt geen van beide. Twee keer dezelfde is gewoon: het blok van Authentik en het stukje zetten hem
+    allebei."""
+    secret = (await _setup(authed, users={"akadmin": "alex"}))["secret"]
+    authed.cookies.clear()
+    h = [("X-Homepage-Forward-Secret", secret)]
+    for names in (("akadmin", "mallory"), ("mallory", "akadmin")):
+        r = await authed.post("/api/auth/forward", headers=[*h, *((USER, n) for n in names)])
+        assert r.status_code == 403 and "twee verschillende" in r.json()["detail"], r.text
+        assert (await authed.get("/api/layout")).status_code == 401
+    agen, db = await _db()
+    rows = (await db.execute(select(AuditLog.detail).where(AuditLog.action == "login_failed"))).scalars().all()
+    assert [d.get("reason") for d in rows] == ["twee namen", "twee namen"]
+    await agen.aclose()
+    r = await authed.post("/api/auth/forward", headers=[*h, (USER, "akadmin"), (USER, " akadmin ")])
+    assert r.status_code == 200 and r.json()["username"] == "alex", r.text
+
+
+async def _staat(**wijzig):
+    """De bewaarde instellingen van forward-auth rechtstreeks aanpassen (None haalt een sleutel weg)."""
+    agen, db = await _db()
+    st = await db.get(AppState, "forward_auth")
+    st.value = {k: v for k, v in {**st.value, **wijzig}.items() if v is not None}
+    await db.commit()
+    await agen.aclose()
+
+
+async def test_oud_stukje_bij_een_eigen_header(authed):
+    """Een eigen header met een geheim van vóór forwardauth.SNIPPET_VERSION: het stukje dat daarbij hoort, haalt die
+    header niet uit het antwoord van Authentik. Tot er een nieuw geheim is (met het stukje van nu) meldt forward-auth
+    dan niemand aan, probeert het loginscherm het niet, en vraagt Aandacht erom. Met de standaardheader verandert er
+    niets."""
+    async def punten():
+        items = (await authed.get("/api/attention")).json()["items"]
+        return [i for i in items if i["key"] == "forward-stukje"]
+
+    async def via_npm(secret, header):
+        async with _browser() as npm:
+            r = await npm.post("/api/auth/forward", headers={"X-Homepage-Forward-Secret": secret, header: "akadmin"})
+            return r.status_code, r.json().get("detail", ""), (await npm.get("/api/layout")).status_code
+
+    async def loginscherm_probeert():
+        return (await authed.get("/api/auth/oidc")).json()["forward"]
+
+    old = (await _setup(authed, user_header="X-authentik-uid", users={"akadmin": "alex"}))["secret"]
+    assert not await punten() and (await via_npm(old, "X-authentik-uid"))[0] == 200  # het stukje van nu
+    assert await loginscherm_probeert() is True
+    await _staat(snippet=None)  # een geheim van een oudere versie
+    code, detail, layout = await via_npm(old, "X-authentik-uid")
+    assert code == 403 and "oudere versie" in detail and layout == 401
+    assert await loginscherm_probeert() is False
+    found = await punten()
+    assert len(found) == 1 and found[0]["level"] == "warn" and "X-authentik-uid" in found[0]["text"]
+    assert found[0]["fix"] == {"window": "security", "tab": "sso"}
+    agen, db = await _db()
+    rows = (await db.execute(select(AuditLog.detail).where(AuditLog.action == "login_failed"))).scalars().all()
+    assert [d.get("reason") for d in rows] == ["oud stukje"]
+    await agen.aclose()
+    # Uit: geen punt. Met de standaardheader was het oude stukje al goed: geen punt, en aanmelden werkt.
+    await _staat(enabled=False)
+    assert not await punten()
+    await _staat(enabled=True, user_header=USER)
+    assert not await punten() and (await via_npm(old, USER))[0] == 200 and await loginscherm_probeert() is True
+    # Bewaren met de eigen header geeft vanzelf een nieuw geheim met het stukje van nu; het oude geheim werkt niet meer.
+    await _staat(user_header="X-authentik-uid")
+    assert len(await punten()) == 1
+    new = await _setup(authed, user_header="X-authentik-uid", users={"akadmin": "alex"})
+    assert new["secret"] != old and "$upstream_http_x_authentik_uid;" in new["snippet"]
+    assert not await punten() and await loginscherm_probeert() is True
+    assert (await via_npm(old, "X-authentik-uid"))[0] == 403 and (await via_npm(new["secret"], "X-authentik-uid"))[0] == 200
 
 
 async def test_uit_en_onbekend_account(authed):

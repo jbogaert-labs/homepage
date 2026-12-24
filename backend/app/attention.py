@@ -1029,6 +1029,24 @@ async def sso_groups(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     return out
 
 
+async def forward_stukje(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Forward-auth met een eigen header voor de naam en een geheim van vóór forwardauth.SNIPPET_VERSION: het stukje
+    dat toen voor NPM gemaakt werd, leest die header niet uit het antwoord van Authentik. Tot er een nieuw geheim is,
+    meldt forward-auth niemand aan (forwardauth.snippet_fits)."""
+    from .routers import forwardauth as fa
+
+    cfg = await _state(db, fa.KEY)
+    if not fa.enabled(cfg) or fa.snippet_fits(cfg):
+        return []
+    header = str(cfg.get("user_header") or fa.DEFAULT_USER_HEADER)
+    return [item("forward-stukje", "warn", "beveiliging", "Forward-auth: zet het nieuwe stukje in NPM",
+                 f"Forward-auth leest de naam uit de header {header}. Het stukje voor NPM is veranderd: het haalt die "
+                 "header nu uit het antwoord van Authentik. Tot het nieuwe stukje in NPM staat, meldt forward-auth "
+                 "niemand aan; inloggen met je eigen wachtwoord en 2FA blijft werken. Maak in ⚿ → authentik → "
+                 "forward-auth een nieuw geheim en zet het stukje dat je dan krijgt in NPM, in de plaats van het oude.",
+                 {"window": "security", "tab": "sso"}, sig=header.lower())]
+
+
 async def lokale_beheerder(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     """Ronde 28 nr. 2 (SSO-principe): met Authentik aan moet er minstens één beheerder zijn die ook zonder Authentik
     binnenkan, met eigen wachtwoord en 2FA. Anders kan niemand nog iets beheren als Authentik of NPM wegvalt."""
@@ -1265,7 +1283,7 @@ async def cloud_quota(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_insecure, oidc_redirect_http, worker_slot, proxy_untrusted, proxy_no_xff, proxy_direct, node_klok, node_schijf, cloud_quota)
+           clusterforge_incidents, check_webhooks, sso_groups, forward_stukje, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_insecure, oidc_redirect_http, worker_slot, proxy_untrusted, proxy_no_xff, proxy_direct, node_klok, node_schijf, cloud_quota)
 
 
 # Wat de bronnen uit app_state lezen (appstate.py). Eentje vergeten kan geen kwaad: dat is dan een eigen vraag. Niet

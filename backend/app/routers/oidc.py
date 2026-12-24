@@ -199,7 +199,7 @@ async def public_config(request: Request, db: AsyncSession = Depends(get_db)):
     return {"enabled": on, "label": cfg.get("label") or "Authentik", "buiten": buiten,
             "voorkeur": voorkeur and not plat, "plat": plat,
             # Forward-auth via NPM: het loginscherm probeert eerst dat (routers/forwardauth.py).
-            "forward": forwardauth.enabled(await forwardauth._settings(db))}
+            "forward": forwardauth.usable(await forwardauth._settings(db))}
 
 
 class SettingsIn(BaseModel):
