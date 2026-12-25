@@ -14,6 +14,10 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-25
+
+Upgrade notes: nothing to configure and no migrations.
+
 ### Changed
 - The repository is now `jbogaert-labs/labbeacon` and the documentation is at https://docs.jbogaert.be/labbeacon/. The
   README, the documentation, both installers, `bootstrap.sh` and the emergency plan use the new addresses. The old ones
@@ -610,7 +614,8 @@ lists below are what changed while preparing the public release.
 - Unsafe API requests that a browser marks as `Sec-Fetch-Site: cross-site` are refused, on top of the existing
   custom-header check.
 
-[Unreleased]: https://github.com/jbogaert-labs/labbeacon/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/jbogaert-labs/labbeacon/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/jbogaert-labs/labbeacon/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/jbogaert-labs/labbeacon/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/jbogaert-labs/labbeacon/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/jbogaert-labs/labbeacon/compare/v0.10.2...v0.11.0
