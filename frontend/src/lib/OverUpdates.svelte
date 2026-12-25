@@ -140,9 +140,9 @@
         <div class="cf dk">
           <b>{t('over.docker_titel')}</b>
           <p class="small">{t('over.docker_uitleg')}</p>
-          <CopyCmd cmd="curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash" />
+          <CopyCmd cmd="curl -fsSL https://docs.jbogaert.be/labbeacon/install.sh | bash" />
           <p class="small">{t('over.docker_windows')}</p>
-          <CopyCmd cmd="irm https://docs.jbogaert.be/homepage/install.ps1 | iex" />
+          <CopyCmd cmd="irm https://docs.jbogaert.be/labbeacon/install.ps1 | iex" />
           <p class="hint small">{t('over.docker_hand')}</p>
           <p class="hint small">{t('over.docker_vast', { tag: d.laatste?.tag || 'v1.2.3' })}</p>
         </div>

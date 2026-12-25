@@ -40,10 +40,10 @@ def test_vaste_instellingen():
     i18n = next(p["i18n"] for p in cfg["plugins"] if isinstance(p, dict) and "i18n" in p)
     assert i18n["docs_structure"] == "suffix"
     assert [(lang["locale"], lang.get("default", False)) for lang in i18n["languages"]] == [("en", True), ("nl", False)]
-    assert cfg["site_url"].endswith("/homepage/") and cfg["repo_url"].endswith("/homepage")
+    assert cfg["site_url"].endswith("/labbeacon/") and cfg["repo_url"].endswith("/labbeacon")
     # Bovenaan de README (startpagina jbogaert-labs, 14/12): logo, titel, zin, badges en dan de Documentation-link.
     kop = (ROOT / "README.md").read_text().split("## ", 1)[0]
-    assert '<a href="https://docs.jbogaert.be/homepage/"><b>📖 Documentation</b></a>' in kop
+    assert '<a href="https://docs.jbogaert.be/labbeacon/"><b>📖 Documentation</b></a>' in kop
     assert kop.index("📖 Documentation") < kop.index("screenshots/dashboard.png")
 
 

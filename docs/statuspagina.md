@@ -121,7 +121,7 @@ bottom of `/status` also has a link *follow (feed)*.
 
 Visitors from outside only reach `/status` if your reverse proxy (or tunnel) lets them through. If Authentik sits in
 front of the dashboard as forward auth, add an exception without login in Nginx Proxy Manager (Advanced), as in
-[Authentik, B step 4](https://github.com/jbogaert-labs/homepage/blob/main/docs/authentik.md#b-forward-auth-via-npm)
+[Authentik, B step 4](https://github.com/jbogaert-labs/labbeacon/blob/main/docs/authentik.md#b-forward-auth-via-npm)
 (in Dutch):
 
 ```nginx

@@ -9,7 +9,7 @@ kies die API op de tegel: dan staan adres en sleutels op één plek en kunnen me
 - Zet de check van de tegel op **API van de tegel** ([Checks](checks.md)): dan wordt hij rood als de app
   niet antwoordt of zelf een probleem meldt.
 
-Meer uitleg per integratie staat in de [handleiding](https://github.com/jbogaert-labs/homepage/blob/main/docs/handleiding.md#integraties).
+Meer uitleg per integratie staat in de [handleiding](https://github.com/jbogaert-labs/labbeacon/blob/main/docs/handleiding.md#integraties).
 
 ---
 
@@ -285,7 +285,7 @@ Sleutels:
 
 **Authentik.** Authentik: de login voor de apps (SSO), via zijn API v3 met een API-token. Wat de tegel en het mini
 dashboard tonen (logins, outposts, certificaten, applicaties, taken, beheerders) en welke rechten het token daarvoor
-nodig heeft: [Authentik](https://github.com/jbogaert-labs/homepage/blob/main/docs/authentik.md#welke-rechten-het-token-nodig-heeft).
+nodig heeft: [Authentik](https://github.com/jbogaert-labs/labbeacon/blob/main/docs/authentik.md#welke-rechten-het-token-nodig-heeft).
 
 Instellingen:
 

@@ -3,7 +3,7 @@
 # - check: the release has notes (docs/releases/vX.Y.Z.md or "## [X.Y.Z]" in CHANGELOG.md) without internal addresses,
 #   and the backend passes ruff check
 # - image: ghcr.io/jbogaert-labs/homepage (API) and homepage-web (nginx + frontend), amd64 and arm64
-# - docs: docs/ + mkdocs.yml to GitHub Pages (https://docs.jbogaert.be/homepage/)
+# - docs: docs/ + mkdocs.yml to GitHub Pages (https://docs.jbogaert.be/labbeacon/)
 name: release
 
 on:

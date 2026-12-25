@@ -122,7 +122,7 @@ ook een link *volgen (feed)*.
 
 Bezoekers van buitenaf komen pas op `/status` als NPM (of de tunnel) dat doorlaat. Staat Authentik als forward-auth
 voor het dashboard, zet dan in NPM (Advanced) een uitzondering zonder login, zoals in
-[Authentik, B stap 4](https://github.com/jbogaert-labs/homepage/blob/main/docs/authentik.md#b-forward-auth-via-npm):
+[Authentik, B stap 4](https://github.com/jbogaert-labs/labbeacon/blob/main/docs/authentik.md#b-forward-auth-via-npm):
 
 ```nginx
 location ~ ^/(status$|api/openbaar/|assets/|favicon\.svg$|manifest\.webmanifest$) {

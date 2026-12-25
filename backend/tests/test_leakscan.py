@@ -44,7 +44,7 @@ def test_catches_leaks(tmp_path, monkeypatch, text):
 
 
 def test_allows_examples(tmp_path, monkeypatch):
-    ok = ("docs: https://docs.jbogaert.be/homepage/\nallow 192.168.0.0/16;\nhost 192.168.40.12\n"
+    ok = ("docs: https://docs.jbogaert.be/labbeacon/\nallow 192.168.0.0/16;\nhost 192.168.40.12\n"
           "placeholder='-----BEGIN OPENSSH PRIVATE KEY-----'\n")
     assert not _scan_one(tmp_path, monkeypatch, "app/x.py", ok)
     # Made-up test networks only pass in test files.

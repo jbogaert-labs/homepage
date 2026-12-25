@@ -1,7 +1,7 @@
 # Bijwerken
 
 Versies volgen [semantic versioning](https://semver.org). Wat er veranderde, staat in de
-[changelog](https://github.com/jbogaert-labs/homepage/blob/main/CHANGELOG.md) en in de releasenotes, die het dashboard
+[changelog](https://github.com/jbogaert-labs/labbeacon/blob/main/CHANGELOG.md) en in de releasenotes, die het dashboard
 ook toont onder *Beheer → Over & updates*.
 
 ## Met één klik (Debian-installatie)
@@ -27,10 +27,10 @@ Voer het installatiescript opnieuw uit op de Docker-host. Het ververst `compose.
 staan (het vorige bestand blijft ernaast staan als `compose.yaml.previous`):
 
 ```bash
-curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
+curl -fsSL https://docs.jbogaert.be/labbeacon/install.sh | bash
 ```
 
-Op Windows, in PowerShell: `irm https://docs.jbogaert.be/homepage/install.ps1 | iex`. Installeerde je in een andere map, zet dan eerst `HOMEPAGE_DIR`.
+Op Windows, in PowerShell: `irm https://docs.jbogaert.be/labbeacon/install.ps1 | iex`. Installeerde je in een andere map, zet dan eerst `HOMEPAGE_DIR`.
 
 Alleen `docker compose pull && docker compose up -d` in de map met `compose.yaml` kan ook, maar houdt je oude
 `compose.yaml`. Nieuwe instellingen in dat bestand ontbreken dan. Eén daarvan is de vaste nodenaam: zonder die meldt

@@ -283,7 +283,7 @@ Keys:
 
 **Authentik.** Authentik: the login for your apps (SSO), via its API v3 with an API token. What the tile and the mini
 dashboard show (logins, outposts, certificates, applications, tasks, administrators) and which permissions the token
-needs for that: [Authentik](https://github.com/jbogaert-labs/homepage/blob/main/docs/authentik.md#welke-rechten-het-token-nodig-heeft)
+needs for that: [Authentik](https://github.com/jbogaert-labs/labbeacon/blob/main/docs/authentik.md#welke-rechten-het-token-nodig-heeft)
 (in Dutch).
 
 Settings:

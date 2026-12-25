@@ -9,7 +9,7 @@ Linux, as a user with sudo or as root. Installs Docker with get.docker.com first
 `NONINTERACTIVE=1` to skip the question):
 
 ```bash
-curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
+curl -fsSL https://docs.jbogaert.be/labbeacon/install.sh | bash
 ```
 
 On a minimal Debian: `apt install curl` first; as root, leave out sudo.
@@ -17,7 +17,7 @@ On a minimal Debian: `apt install curl` first; as root, leave out sudo.
 Windows 10/11 with Docker Desktop (PowerShell; offers `winget install -e --id Docker.DockerDesktop` if it is missing):
 
 ```powershell
-irm https://docs.jbogaert.be/homepage/install.ps1 | iex
+irm https://docs.jbogaert.be/labbeacon/install.ps1 | iex
 ```
 
 The installer (v2):
@@ -37,7 +37,7 @@ The installer (v2):
 **Run the same command again to update**: an existing `.env` is never overwritten. Options go after `bash -s --`:
 
 ```bash
-curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash -s -- --https
+curl -fsSL https://docs.jbogaert.be/labbeacon/install.sh | bash -s -- --https
 ```
 
 | Option | Meaning |
@@ -126,7 +126,7 @@ Requirements: an empty Debian 12 or 13, for example a Proxmox LXC (unprivileged,
 2 GB RAM free during the first installation (it builds the app; afterwards about 400 MB with the database). As root:
 
 ```bash
-apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/jbogaert-labs/homepage/main/deploy/bootstrap.sh)
+apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/jbogaert-labs/labbeacon/main/deploy/bootstrap.sh)
 ```
 
 The installer sets up PostgreSQL with TimescaleDB, nginx, the app (in `/opt/homepage`, settings in `/etc/homepage`)

@@ -9,7 +9,7 @@ Linux, als gebruiker met sudo of als root. Installeert eerst Docker met get.dock
 het; `NONINTERACTIVE=1` slaat de vraag over):
 
 ```bash
-curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
+curl -fsSL https://docs.jbogaert.be/labbeacon/install.sh | bash
 ```
 
 Op een minimale Debian: eerst `apt install curl`; als root laat je sudo weg.
@@ -18,7 +18,7 @@ Windows 10/11 met Docker Desktop (PowerShell; biedt `winget install -e --id Dock
 ontbreekt):
 
 ```powershell
-irm https://docs.jbogaert.be/homepage/install.ps1 | iex
+irm https://docs.jbogaert.be/labbeacon/install.ps1 | iex
 ```
 
 Het script controleert CPU, RAM en vrije schijfruimte, zet `compose.yaml` en een `.env` met willekeurige geheimen
@@ -98,7 +98,7 @@ Nodig: een lege Debian 12 of 13, bv. een Proxmox-LXC (unprivileged, `nesting=1`)
 en 2 GB vrij RAM tijdens de eerste installatie (die bouwt de app; daarna ongeveer 400 MB met de database). Als root:
 
 ```bash
-apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/jbogaert-labs/homepage/main/deploy/bootstrap.sh)
+apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/jbogaert-labs/labbeacon/main/deploy/bootstrap.sh)
 ```
 
 De installer zet PostgreSQL met TimescaleDB, nginx, de app (in `/opt/homepage`, instellingen in `/etc/homepage`) en de

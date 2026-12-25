@@ -47,4 +47,4 @@ English and Dutch. A new language is two files: the interface texts in `frontend
 
 ## How do I report a security problem?
 
-Privately, as described in [SECURITY.md](https://github.com/jbogaert-labs/homepage/blob/main/SECURITY.md).
+Privately, as described in [SECURITY.md](https://github.com/jbogaert-labs/labbeacon/blob/main/SECURITY.md).

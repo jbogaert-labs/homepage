@@ -82,6 +82,20 @@ def test_repo_lezen():
         assert ou.parse_repo(bad) is None, bad
 
 
+async def test_hernoemde_repository(monkeypatch):
+    """Een bestaande installatie vraagt nog de oude naam op: GitHub stuurt door (301) naar het nummer van de repository."""
+    def github(req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/repos/acme/oud/releases":
+            return httpx.Response(301, headers={"Location": "https://api.github.com/repositories/1/releases?per_page=30"})
+        assert req.url.path == "/repositories/1/releases"
+        return httpx.Response(200, json=RELEASES)
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(github), **kw))
+    lijst = await ou.fetch_releases(ou.parse_repo("acme/oud")["api"])
+    assert [x["tag"] for x in lijst] == ["v1.2.0-rc1", "v1.1.0", "v1.0.0"]
+
+
 async def test_over_toont_versie_en_nieuwe_release(authed, env):
     r = await authed.get("/api/over")
     assert r.status_code == 200, r.text

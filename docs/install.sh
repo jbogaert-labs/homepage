@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LabBeacon installer v2: install or update with Docker in one line (Linux).
 #
-#   curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
+#   curl -fsSL https://docs.jbogaert.be/labbeacon/install.sh | bash
 #
 # What it does:
 #   1. shows this machine next to the minimum and recommended requirements (CPU, memory, disk);
@@ -33,7 +33,7 @@
 #   HOMEPAGE_TLS_NAMES   extra host names or IP addresses for the certificate, comma separated
 #   NONINTERACTIVE=1     no questions: install Docker when it is missing, take the next free port
 #   HOMEPAGE_SKIP_CHECKS=1  continue when this machine is below the minimum requirements
-#   HOMEPAGE_REPO        owner/repo for releases and compose.yaml (a fork; default jbogaert-labs/homepage)
+#   HOMEPAGE_REPO        owner/repo for releases and compose.yaml (a fork; default jbogaert-labs/labbeacon)
 #   HOMEPAGE_RAW         base URL of the repository files (a mirror); skips the release lookup
 #
 # Everything runs inside main(), so a download that breaks off halfway does nothing.
@@ -48,8 +48,8 @@ REC_RAM_MB=2048
 MIN_DISK_MB=5120
 REC_DISK_MB=10240
 
-DOCS_URL="https://docs.jbogaert.be/homepage/"
-REPO="${HOMEPAGE_REPO:-jbogaert-labs/homepage}"
+DOCS_URL="https://docs.jbogaert.be/labbeacon/"
+REPO="${HOMEPAGE_REPO:-jbogaert-labs/labbeacon}"
 
 say() { printf '==> %s\n' "$*"; }
 warn() { printf 'Warning: %s\n' "$*" >&2; }
