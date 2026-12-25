@@ -1,2 +1,4 @@
 # Placeholder badge inside an HTML comment: the OpenSSF Best Practices project id does not exist yet.
 ^README(\.nl)?\.md:18:https://www\.bestpractices\.dev/projects/PROJECT_ID(/badge)? \(HTTP 404\)$
+# Links to the v0.13.1 tag, which exists only once the release is published. Remove after publishing.
+^(CHANGELOG\.md|docs/releases/v0\.13\.1\.md):[0-9]+:https://github\.com/jbogaert-labs/labbeacon/(compare/v0\.13\.1\.\.\.HEAD|compare/v0\.13\.0\.\.\.v0\.13\.1|blob/v0\.13\.1/CHANGELOG\.md) \(HTTP 404\)$
